@@ -1,6 +1,6 @@
 {
   "name": "hope-bot",
-  "version": "3.0.3",
+  "version": "3.0.5",
   "description": "Hope Bot — Baileys WhatsApp bot for The Syndicate",
   "main": "index.js",
   "scripts": {
@@ -30,7 +30,7 @@
   },
   "bot": {
     "name": "Hope Bot",
-    "version": "3.0.3",
+    "version": "3.0.5",
     "prefix": ".",
     "mode": "public",
     "language": "en",
