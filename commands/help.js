@@ -38,7 +38,7 @@ const CATEGORIES = [
     ["🎬 Media & Download", {
         names: ["call", "facebook", "file", "gif", "instagram", "lyrics", "meme",
             "pinterest", "publicvideo", "qawwali", "qr", "readqr", "reel",
-            "setdp", "spotify", "status", "statussave", "statusview", "sticker",
+            "setdp", "spotify", "status", "statussave", "statusview", "sticker", "screenshot",
             "removebg", "take", "thumbnail", "tiktok", "toimg", "tourl",
             "tovideo", "tts", "voice",
             "voicezip", "song", "video", "download", "ytmp3", "ytmp4", "play",
@@ -66,7 +66,7 @@ const CATEGORIES = [
         names: ["api", "calc", "commandstats", "commands", "contact",
             "fancytext", "health", "json", "textstyle", "timer",
             "define", "github", "help", "menu", "notes", "npm", "ping",
-            "reminder", "schedule", "shorturl", "todo", "weather", "time",
+            "reminder", "remind", "schedule", "shorturl", "todo", "weather", "time", "currency",
             "owner", "alive", "prefix", "fancy", "style", "ascii", "url",
             "vaporwave", "gennum", "anon", "gta", "hack", "info", "id",
             "wikipedia"],

@@ -162,6 +162,7 @@ if (commands.has("t")) commands.set("telegram", commands.get("t"));
 if (commands.has("t2")) commands.set("telegram2", commands.get("t2"));
 if (commands.has("t3")) commands.set("telegram3", commands.get("t3"));
 if (commands.has("d")) { commands.set("dis", commands.get("d")); commands.set("discord", commands.get("d")); }
+if (commands.has("reminder")) commands.set("remind", commands.get("reminder"));
 // Gist-installed plugins (.install/.plugins/.remove, owner only): load any
 // previously installed plugins and give the manager the dispatcher Map so
 // install/remove hot-load without a restart.
