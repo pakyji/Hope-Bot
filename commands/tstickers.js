@@ -1,11 +1,11 @@
 // .tstickers <t.me/addstickers/<pack> link or pack name> —
 // Professor only: download a Telegram sticker pack through the
-// logged-in own account (.t first, then .t2). Sends a preview of
-// the first stickers, then the whole pack as a ZIP document.
+// logged-in own account (.t first, then .t2, then .t3) and send
+// every sticker in the pack one by one as a WhatsApp sticker.
+// No ZIP, no preview cap — the whole pack. Oversize stickers are
+// compressed into WhatsApp's sticker limits by the bridge.
 const B = require("../utils/bigPack");
 const telegram = require("../utils/telegramBridge");
-
-const PREVIEW_CAP = 10;
 
 function parsePackName(raw) {
     const text = String(raw || "").trim();
@@ -15,69 +15,50 @@ function parsePackName(raw) {
     return "";
 }
 
-async function buildZip(pack) {
-    const JSZip = require("jszip");
-    const zip = new JSZip();
-    pack.stickers.forEach((s, i) => {
-        const name = "sticker-" + String(i + 1).padStart(3, "0") + "." + s.ext;
-        zip.file(name, s.buffer);
-    });
-    if (pack.tgsCount) {
-        const converted = pack.tgsConverted || 0;
-        const failed = pack.tgsCount - converted;
-        zip.file("README.txt",
-            pack.tgsCount + " sticker(s) in this pack were Telegram lottie (.tgs) files.\n" +
-            (converted ? converted + " converted to animated WebP stickers (WhatsApp-ready).\n" : "") +
-            (failed ? failed + " could not be converted; the original .tgs files are included as-is (WhatsApp cannot show them).\n" : ""));
-    }
-    return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });
-}
-
-const command = B.safe("tstickers", "Download a Telegram sticker pack (Professor only): preview + ZIP. Usage: .tstickers <t.me/addstickers/<pack> link or pack name>", async (sock, msg, sender, args) => {
+const command = B.safe("tstickers", "Download a Telegram sticker pack and send every sticker one by one (Professor only). Usage: .tstickers <t.me/addstickers/<pack> link or pack name>", async (sock, msg, sender, args) => {
     if (!(await B.requireOwner(sock, msg, sender))) return;
     const shortName = parsePackName((args || []).join(" "));
     if (!shortName) {
         return B.send(sock, msg, sender, "Usage: .tstickers https://t.me/addstickers/<pack>\nor .tstickers <pack name>");
     }
-    await B.send(sock, msg, sender, "✈️ Downloading sticker pack \"" + shortName + "\" from Telegram…");
+    let sent = 0, sendFailed = 0, announced = false;
+    const onPack = async ({ title, total }) => {
+        announced = true;
+        await B.send(sock, msg, sender,
+            "\u2708\ufe0f Sticker pack \"" + title + "\" \u2014 " + total + " stickers. Sending them one by one\u2026");
+    };
+    const onSticker = async (sticker) => {
+        try {
+            await sock.sendMessage(sender, { sticker: sticker.buffer }, { quoted: msg });
+            sent++;
+        } catch (e) { sendFailed++; }
+    };
     let pack = null, lastErr = null;
     for (const account of [telegram.account1, telegram.account2, telegram.account3]) {
-        try { pack = await account.fetchStickerPack(shortName); break; }
-        catch (e) {
+        try {
+            pack = await account.fetchStickerPack(shortName, { onPack, onSticker });
+            break;
+        } catch (e) {
             lastErr = e;
-            // Only fall through to the second account when the first
-            // simply is not logged in / not in own-account mode.
-            if (!/not logged in|not in own-account mode/i.test(e.message)) break;
+            // Only fall through to the next account when this one
+            // simply is not logged in / not in own-account mode,
+            // and nothing was announced or sent yet.
+            if (announced || sent || !/not logged in|not in own-account mode/i.test(e.message)) break;
         }
     }
     if (!pack) {
-        return B.send(sock, msg, sender, "❌ " + (lastErr ? lastErr.message : "Sticker pack download failed."));
+        return B.send(sock, msg, sender, "\u274c " + (lastErr ? lastErr.message : "Sticker pack download failed."));
     }
-    const preview = pack.stickers.filter((s) => s.ext === "webp").slice(0, PREVIEW_CAP);
-    for (const s of preview) {
-        try { await sock.sendMessage(sender, { sticker: s.buffer }, { quoted: msg }); } catch (e) {}
-        await new Promise((r) => setTimeout(r, 700));
+    // Fallback for a bridge build without streaming callbacks.
+    if (!announced) {
+        await onPack({ title: pack.title, total: pack.total });
+        for (const sticker of pack.stickers) await onSticker(sticker);
     }
-    const zip = await buildZip(pack);
-    const notes = [];
-    if (pack.skipped) notes.push(pack.skipped + " sticker(s) skipped (size limit)");
-    if (pack.tgsConverted) notes.push(pack.tgsConverted + " lottie (.tgs) sticker(s) converted to animated WebP");
-    if (pack.tgsCount && pack.tgsCount - (pack.tgsConverted || 0) > 0) {
-        notes.push((pack.tgsCount - (pack.tgsConverted || 0)) + " lottie (.tgs) sticker(s) could not be converted — original files included, WhatsApp cannot show them");
-    }
-    const caption =
-        "✈️ Sticker pack: " + pack.title + "\n" +
-        "Downloaded " + pack.stickers.length + "/" + pack.total + " stickers" +
-        (preview.length ? " · preview: first " + preview.length : "") +
-        (notes.length ? "\n" + notes.join("\n") : "");
-    await sock.sendMessage(sender, {
-        document: zip,
-        fileName: pack.shortName + "-stickers.zip",
-        mimetype: "application/zip",
-        caption,
-    }, { quoted: msg });
+    const failed = (pack.failed || 0) + sendFailed;
+    await B.send(sock, msg, sender,
+        "\u2705 Done \u2014 sent " + sent + "/" + pack.total + " stickers from \"" + pack.title + "\"." +
+        (failed ? "\n" + failed + " sticker(s) could not be converted or sent and were skipped." : ""));
 });
 
 command._parsePackName = parsePackName;
-command._buildZip = buildZip;
 module.exports = command;

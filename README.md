@@ -8,7 +8,7 @@
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Version](https://img.shields.io/badge/Version-1.1.2-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-234-f0b429?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.1.3-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-234-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -51,7 +51,7 @@ appears on the site and is also sent to your own WhatsApp chat.
 | Telegram relay | Optional | Chosen-chat messages relay to WhatsApp with a sender label: text, links (including hidden links), stickers, photos, video, voice and documents up to 16 MB. |
 | Bridge status | Optional | `.bridge` shows the real status of every bridge (Telegram `.t`/`.t2`, Discord `.d`, PS `.ps`) in one message. |
 | PS relay | Optional | `.psrelay on/off/status` controls the PS group to WhatsApp auto-relay. |
-| Sticker packs | Optional | `.tstickers <t.me/addstickers/<pack>>` downloads a Telegram sticker pack: preview stickers plus a ZIP of the whole pack. |
+| Sticker packs | Optional | `.tstickers <t.me/addstickers/<pack>>` downloads a Telegram sticker pack and sends every sticker one by one as a WhatsApp sticker (oversize stickers are compressed to fit, no ZIP). |
 | All bridges | Optional | `.all <text>` sends one owner message to every connected bridge (Telegram, Discord and PS) at once. |
 | Song on bridges | Optional | `.song <name>` sends the song audio to WhatsApp and every connected bridge (Telegram, Discord and PS). |
 | Pin on bridges | Optional | `.pin` pins the quoted message on WhatsApp and every connected bridge that supports pinning. |

@@ -63,8 +63,10 @@ const SEND_CAP_PER_HOUR = 30;      // ban-protection caps (per account)
 const RELAY_CAP_PER_HOUR = 30;
 const RELAY_GAP_MS = 2000;         // pacing between media relays to WA
 const MEDIA_CAP_BYTES = 16 * 1024 * 1024;   // WhatsApp media limit
-const STICKER_DOWNLOAD_CAP = 5 * 1024 * 1024;
-const STICKER_SEND_CAP = 950 * 1024;        // WhatsApp animated sticker limit
+const STICKER_DOWNLOAD_CAP = 25 * 1024 * 1024; // per-sticker download guard
+const STICKER_SEND_CAP = 950 * 1024;        // hard cap, never send bigger
+const STATIC_STICKER_CAP = 100 * 1024;      // WhatsApp static sticker limit
+const ANIMATED_STICKER_CAP = 500 * 1024;    // WhatsApp animated sticker target
 const MEDIA_DOWNLOAD_TIMEOUT_MS = 60000;
 const LOGIN_CODE_CAP_PER_HOUR = 3; // code requests per hour (per account)
 const LOGIN_TRIES_CAP = 5;         // wrong code/password tries per flow
@@ -139,30 +141,86 @@ function runFfmpeg(args, timeoutMs) {
         });
     });
 }
-async function webmToAnimatedSticker(buffer) {
+async function animatedToSticker(buffer, inExt) {
     const stamp = Date.now() + "-" + Math.floor(Math.random() * 1e6);
-    const inPath = path.join(os.tmpdir(), "tg-sticker-" + stamp + ".webm");
+    const inPath = path.join(os.tmpdir(), "tg-sticker-" + stamp + "." + (inExt || "webm"));
     const outs = [];
+    let best = null;
     try {
         fs.writeFileSync(inPath, buffer);
-        for (const quality of [90, 75, 60, 45, 30]) {
-            const outPath = path.join(os.tmpdir(), "tg-sticker-" + stamp + "-" + quality + ".webp");
+        // Quality / fps / duration ladder: stop at the first encode
+        // inside WhatsApp's animated-sticker target, otherwise keep
+        // the smallest encode under the hard cap. Oversize stickers
+        // are compressed, never skipped for size alone.
+        const ladder = [
+            { scale: 512, fps: 20, quality: 75, seconds: 4 },
+            { scale: 512, fps: 15, quality: 55, seconds: 4 },
+            { scale: 512, fps: 12, quality: 40, seconds: 3 },
+            { scale: 448, fps: 10, quality: 28, seconds: 2.5 },
+            { scale: 384, fps: 8, quality: 18, seconds: 2 },
+            { scale: 320, fps: 6, quality: 10, seconds: 1.5 },
+        ];
+        for (let i = 0; i < ladder.length; i++) {
+            const step = ladder[i];
+            const outPath = path.join(os.tmpdir(), "tg-sticker-" + stamp + "-" + i + ".webp");
             outs.push(outPath);
-            await runFfmpeg([
-                "-y", "-i", inPath, "-t", "4",
-                "-vf", "fps=20,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0",
-                "-c:v", "libwebp", "-loop", "0", "-q:v", String(quality),
-                "-preset", "default", "-an", outPath,
-            ]);
-            if (fs.statSync(outPath).size <= STICKER_SEND_CAP) return fs.readFileSync(outPath);
+            try {
+                await runFfmpeg([
+                    "-y", "-i", inPath, "-t", String(step.seconds),
+                    "-vf", "fps=" + step.fps + ",scale=" + step.scale + ":" + step.scale + ":force_original_aspect_ratio=decrease,pad=" + step.scale + ":" + step.scale + ":(ow-iw)/2:(oh-ih)/2:color=black@0",
+                    "-c:v", "libwebp", "-loop", "0", "-q:v", String(step.quality),
+                    "-preset", "default", "-an", outPath,
+                ]);
+            } catch (e) { continue; }
+            const out = fs.readFileSync(outPath);
+            if (out.length <= ANIMATED_STICKER_CAP) return out;
+            if (out.length <= STICKER_SEND_CAP && (!best || out.length < best.length)) best = out;
         }
-        return null;
+        return best;
     } catch (e) {
-        return null;
+        return best;
     } finally {
         try { fs.unlinkSync(inPath); } catch (e) {}
         for (const p of outs) try { fs.unlinkSync(p); } catch (e) {}
     }
+}
+function webmToAnimatedSticker(buffer) {
+    return animatedToSticker(buffer, "webm");
+}
+
+// Static sticker (webp/png/other image) -> 512x512 WebP inside
+// WhatsApp's ~100 KB static limit. Already-small webp passes
+// through untouched (fast path); oversize images are resized and
+// re-encoded at stepping quality instead of being skipped.
+// Returns null only when the image cannot be decoded at all.
+async function compressStaticSticker(buffer, mime) {
+    if (!buffer || !buffer.length) return null;
+    if (mime === "image/webp" && buffer.length <= STATIC_STICKER_CAP) return buffer;
+    let sharp;
+    try { sharp = require("sharp"); } catch (e) { return null; }
+    try {
+        const meta = await sharp(buffer).metadata();
+        if ((meta.pages || 1) > 1) {
+            // Animated webp: keep if it fits, else re-encode smaller.
+            if (buffer.length <= ANIMATED_STICKER_CAP) return buffer;
+            return await animatedToSticker(buffer, "webp");
+        }
+    } catch (e) { return null; }
+    let best = null;
+    for (const size of [512, 448, 384, 320]) {
+        for (const quality of [85, 70, 55, 40, 28, 18, 10]) {
+            try {
+                const out = await sharp(buffer)
+                    .resize(size, size, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                    .webp({ quality, alphaQuality: Math.max(quality, 50), effort: 4 })
+                    .toBuffer();
+                if (out.length <= STATIC_STICKER_CAP) return out;
+                if (!best || out.length < best.length) best = out;
+            } catch (e) { return null; }
+        }
+        if (best && best.length <= STATIC_STICKER_CAP) break;
+    }
+    return best && best.length <= STICKER_SEND_CAP ? best : null;
 }
 
 // Telegram tgs (lottie) stickers -> animated WebP via
@@ -1108,16 +1166,19 @@ function createBridge(cfg) {
     }
 
     // Download a whole sticker pack by short name (t.me/addstickers/<name>)
-    // through this logged-in own account. Returns converted buffers:
-    // static webp as-is, animated webm and tgs (lottie) -> animated
-    // WebP when possible (original file kept in the zip when
-    // conversion fails). Caps keep the ZIP under WhatsApp's
-    // 16 MB document limit; anything skipped is counted honestly.
+    // through this logged-in own account. Every sticker in the pack
+    // is fetched — no preview cap and no total-size cap. Downloads
+    // and conversions run with bounded concurrency; oversize
+    // stickers are compressed into WhatsApp's sticker limits
+    // (static ~100 KB, animated ~500 KB) instead of being skipped.
+    // A sticker is only counted failed when its download or
+    // conversion truly fails. Optional opts.onPack({title,total})
+    // fires once the pack is known and opts.onSticker(sticker,
+    // index) fires in pack order as stickers become ready, so the
+    // caller can start sending while the rest still download.
     let packDownloadTimes = [];
     async function fetchStickerPack(shortName, opts) {
         const o = opts || {};
-        const maxStickers = Math.min(Number(o.maxStickers) || 120, 200);
-        const maxTotalBytes = Math.min(Number(o.maxTotalBytes) || 14 * 1024 * 1024, 15 * 1024 * 1024);
         if (mode() !== "userbot") throw new Error(label + " is not in own-account mode, so sticker packs cannot be downloaded. Log in with " + cmd + " login in private chat first.");
         if (!withinCap(packDownloadTimes, 5)) throw new Error("Too many sticker pack downloads this hour (ban protection). Try again later.");
         const client = await connectUserbot();
@@ -1136,50 +1197,86 @@ function createBridge(cfg) {
         const set = (res && res.set) || {};
         const docs = (res && res.documents) || [];
         if (!docs.length) throw new Error("That sticker pack is empty or could not be read.");
-        const stickers = [];
-        let totalBytes = 0, skipped = 0, tgsCount = 0, tgsConverted = 0, animatedCount = 0;
-        for (const doc of docs.slice(0, maxStickers)) {
+        const title = String(set.title || shortName);
+        if (typeof o.onPack === "function") {
+            try { await o.onPack({ title, total: docs.length }); } catch (e) {}
+        }
+
+        const results = new Array(docs.length).fill(undefined);
+        let failed = 0, tgsCount = 0, tgsConverted = 0, animatedCount = 0, compressed = 0;
+
+        // Ordered streaming emit: stickers leave in pack order as
+        // soon as they and everything before them are ready.
+        let nextEmit = 0;
+        let emitChain = Promise.resolve();
+        const emitReady = () => {
+            emitChain = emitChain.then(async () => {
+                while (nextEmit < docs.length && results[nextEmit] !== undefined) {
+                    const sticker = results[nextEmit];
+                    const index = nextEmit;
+                    nextEmit++;
+                    if (sticker && typeof o.onSticker === "function") {
+                        try { await o.onSticker(sticker, index); } catch (e) {}
+                    }
+                }
+            });
+            return emitChain;
+        };
+
+        async function processDoc(doc) {
             const mime = String(doc.mimeType || "");
             const size = Number(doc.size || 0);
-            if (size > STICKER_DOWNLOAD_CAP || totalBytes + size > maxTotalBytes) { skipped++; continue; }
+            if (size > STICKER_DOWNLOAD_CAP) return null;
             let buffer;
             try {
                 buffer = await Promise.race([
                     client.downloadMedia(doc, {}),
                     new Promise((_, rej) => setTimeout(() => rej(new Error("download timed out")), MEDIA_DOWNLOAD_TIMEOUT_MS)),
                 ]);
-            } catch (e) { skipped++; continue; }
+            } catch (e) { return null; }
             if (buffer && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer);
-            if (!buffer || !buffer.length) { skipped++; continue; }
-            let ext = "webp", animated = false;
+            if (!buffer || !buffer.length) return null;
+            const originalBytes = buffer.length;
+            let animated = false, out = null;
             if (mime === "video/webm") {
                 animated = true; animatedCount++;
-                const webp = await webmToAnimatedSticker(buffer).catch(() => null);
-                if (webp) { buffer = webp; ext = "webp"; } else { ext = "webm"; }
+                out = await webmToAnimatedSticker(buffer).catch(() => null);
             } else if (mime === "application/x-tgsticker") {
                 animated = true; tgsCount++;
-                // Convert to animated WebP for preview + zip; cap
-                // conversions per pack so a huge pack cannot stall
-                // the bot — the rest keep the original .tgs file.
-                const webp = tgsConverted < 60
-                    ? await tgsToAnimatedSticker(buffer).catch(() => null)
-                    : null;
-                if (webp) { buffer = webp; ext = "webp"; tgsConverted++; }
-                else ext = "tgs";
-            } else if (mime === "image/png") ext = "png";
-            else if (mime && mime !== "image/webp") ext = mime.split("/")[1] || "bin";
-            if (totalBytes + buffer.length > maxTotalBytes) { skipped++; continue; }
-            totalBytes += buffer.length;
-            stickers.push({ buffer, ext, animated, mime });
-            await new Promise((r) => setTimeout(r, 120)); // gentle pacing
+                out = await tgsToAnimatedSticker(buffer).catch(() => null);
+                if (out) tgsConverted++;
+            } else if (mime.startsWith("image/")) {
+                out = await compressStaticSticker(buffer, mime).catch(() => null);
+            }
+            if (!out || !out.length || out.length > STICKER_SEND_CAP) return null;
+            if (out.length < originalBytes) compressed++;
+            return { buffer: out, ext: "webp", animated, mime };
         }
-        if (!stickers.length) throw new Error("No stickers could be downloaded from that pack (too large or unavailable).");
+
+        // Bounded-concurrency workers: parallel download + convert
+        // without spiking memory/CPU on a big pack.
+        const CONCURRENCY = 4;
+        let cursor = 0;
+        async function worker() {
+            while (cursor < docs.length) {
+                const index = cursor++;
+                let sticker = null;
+                try { sticker = await processDoc(docs[index]); } catch (e) { sticker = null; }
+                if (!sticker) failed++;
+                results[index] = sticker;
+                emitReady();
+            }
+        }
+        await Promise.all(Array.from({ length: Math.min(CONCURRENCY, docs.length) }, worker));
+        await emitChain;
+        const stickers = results.filter(Boolean);
+        if (!stickers.length) throw new Error("No stickers could be downloaded from that pack (unavailable or conversion failed).");
         return {
-            title: String(set.title || shortName),
+            title,
             shortName: String(set.shortName || shortName),
             total: docs.length,
-            stickers, skipped: skipped + Math.max(0, docs.length - maxStickers),
-            tgsCount, tgsConverted, tgsFailed: tgsCount - tgsConverted, animatedCount, totalBytes,
+            stickers, failed, skipped: failed,
+            tgsCount, tgsConverted, tgsFailed: tgsCount - tgsConverted, animatedCount, compressed,
             account: label, username: (tgMe && tgMe.username) || "",
         };
     }
@@ -1375,6 +1472,8 @@ module.exports = {
     sendToTelegram3: account3.sendToTelegram,
     statusAll,
     // test hooks
+    _compressStaticSticker: compressStaticSticker,
+    _webmToAnimatedSticker: webmToAnimatedSticker,
     _setSock: (s) => { sockRef = s; },
     _setChat: account1._setChat,
     _rememberChat: account1._rememberChat,
