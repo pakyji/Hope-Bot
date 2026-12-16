@@ -3,7 +3,7 @@
 async function findImage(query) {
     const res = await fetch(
         "https://api.openverse.org/v1/images/?q=" + encodeURIComponent(query) + "&page_size=3",
-        { headers: { "User-Agent": "GAYBot/1.0" }, signal: AbortSignal.timeout(15000) });
+        { headers: { "User-Agent": "HopeBot/1.0" }, signal: AbortSignal.timeout(15000) });
     if (!res.ok) return null;
     const d = await res.json();
     const results = (d && d.results) || [];
