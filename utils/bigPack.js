@@ -10,13 +10,13 @@ try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (
 
 const statePath = path.join(__dirname, "bigState.json");
 let state = {};
-try { state = JSON.parse(fs.readFileSync(statePath, "utf8")); } catch (e) { state = {}; }
+try { state = JSON.parse(fs.readFileSync(statePath, "utf8")); if (!state || typeof state!=="object" || Array.isArray(state)) throw new Error("bad state"); } catch (e) { try { if (fs.existsSync(statePath)) fs.renameSync(statePath, statePath+".corrupt-"+Date.now()); } catch(_){} state = {}; }
 let saveTimer = null;
 function saveState() {
     if (saveTimer) return;
     saveTimer = setTimeout(() => {
         saveTimer = null;
-        try { fs.writeFileSync(statePath + ".tmp", JSON.stringify(state, null, 1)); fs.renameSync(statePath + ".tmp", statePath); } catch (e) {}
+        try { const tmp=statePath+".tmp-"+process.pid; const fd=fs.openSync(tmp,"w"); fs.writeSync(fd, JSON.stringify(state,null,1)); fs.fsyncSync(fd); fs.closeSync(fd); fs.renameSync(tmp,statePath); } catch (e) {}
     }, 500);
 }
 function bucket(name) { if (!state[name]) state[name] = {}; return state[name]; }
@@ -77,10 +77,10 @@ async function isAdmin(sock, msg, sender) {
 async function isOwner(sock, msg) {
     try {
         if (await isClearSender(sock, msg)) return true;
-        const allowed = (process.env.CLEAR_NUMBERS || "").split(",").map(x => x.replace(/\D/g, ""));
+        const allowed = (process.env.CLEAR_NUMBERS || "").split(",").map(x => x.replace(/\D/g, "")).filter(x => x.length >= 7);
         const key = msg.key || {};
         for (const cand of [key.remoteJid, key.remoteJidAlt, key.participant, key.participantAlt]) {
-            if (cand && allowed.includes(digits(cand))) return true;
+            if (cand && String(cand).endsWith("@s.whatsapp.net") && allowed.includes(digits(cand))) return true;
         }
         return false;
     } catch (e) { return false; }

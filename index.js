@@ -82,7 +82,7 @@ const TARGET_PHONE_NUMBER = process.env.OWNER_NUMBER || config.bot?.ownerNumber 
 // the default list below applies so the block survives without env config.
 // The check runs at the top of messages.upsert, before auto-reply AND
 // command dispatch, so a blocked sender gets zero replies anywhere.
-const BLOCKED_NUMBERS_DEFAULT = []; // set BLOCKED_NUMBERS env on the deployment // set BLOCKED_NUMBERS env on the deployment
+const BLOCKED_NUMBERS_DEFAULT = []; // set BLOCKED_NUMBERS env on the deployment
 
 function blockedNumberList() {
     const raw = process.env.BLOCKED_NUMBERS;
@@ -156,7 +156,6 @@ for (const file of commandFiles) {
         console.log(`✅ Loaded command: ${command.name}`);
     }
 }
-
 // Gist-installed plugins (.install/.plugins/.remove, owner only): load any
 // previously installed plugins and give the manager the dispatcher Map so
 // install/remove hot-load without a restart.
@@ -194,6 +193,8 @@ async function startBot() {
         },
         getMessage: async () => undefined,
         logger: pino({ level: "silent" }),
+        markOnlineOnConnect: false,
+        syncFullHistory: false,
         browser: sessionBrowser || ["Syndicate", "Android", "14"], // SESSION_ID sessions keep pairing identity; live Android session untouched
         // NOTE (2026-12-06): Baileys 6.7.24's fetchLatestBaileysVersion() is broken
         // (its version JSON URL 404s), so it falls back to the stale WA version
@@ -245,46 +246,49 @@ async function startBot() {
             console.log("⚠️ Watchdog: WhatsApp socket is dead (no messages arriving) — reconnecting...");
             try { sock.ev.removeAllListeners(); } catch (e) {}
             try { ws && ws.close && ws.close(); } catch (e) {}
-            scheduleReconnect();
+            const _wd = reconnectGuard.decide(null); if (_wd.allow) scheduleReconnect(_wd.delayMs);
         }
     }, 60 * 1000);
     // Don't let the watchdog alone keep the process alive.
     if (watchdog.unref) watchdog.unref();
 
     const originalSendMessage = sock.sendMessage.bind(sock);
-    sock.sendMessage = async (jid, content, options) => {
-        if (content && typeof content === 'object' && content.text) {
-            content.text = translateText(content.text);
-        } else if (content && typeof content === 'string') {
-            content = translateText(content);
-        }
-        // Ban-protection pacing: text/media sends are rate-paced
-        // (chat+global token buckets); deletes/reactions/edits exempt
-        // so clear/anti-delete still work. Denial = wait, never drop.
+    // Serialized send queue (60-agent audit): re-acquire until allowed,
+    // min inter-send gap, bounded queue, stale low-priority drop.
+    let _sendChain = Promise.resolve(); let _sendQueued = 0; let _lastSendAt = 0;
+    const _hourWindow = [];
+    sock.sendMessage = (jid, content, options) => {
+        if (content && typeof content === 'object' && content.text) content.text = translateText(content.text);
+        else if (typeof content === 'string') content = translateText(content);
         const _exempt = content && (content.delete || content.react || content.edit);
-        if (!_exempt && jid && jid !== "status@broadcast") {
-            try {
-                if (content && typeof content.text === "string" && content.text.length > 3500) {
-                    content.text = protectContent.capText(content.text, { maxChars: 3500 }).text;
+        const job = async () => {
+            if (!_exempt && jid && jid !== "status@broadcast") {
+                if (content && typeof content.text === "string" && content.text.length > 3500) content.text = protectContent.capText(content.text, { maxChars: 3500 }).text;
+                if (content && typeof content.caption === "string" && content.caption.length > 1024) content.caption = content.caption.slice(0, 1024);
+                const _t0 = Date.now();
+                while (true) {
+                    const _now = Date.now();
+                    while (_hourWindow.length && _now - _hourWindow[0] > 3600000) _hourWindow.shift();
+                    if (_hourWindow.length >= 900) { if (_now - _t0 > 60000) return undefined; await new Promise(r=>setTimeout(r,5000)); continue; }
+                    const gate = protectRate.tryAcquire({ chat: jid });
+                    if (gate.allowed) break;
+                    if (_now - _t0 > 90000) return undefined; // stale drop, no burst dump
+                    await new Promise(r => setTimeout(r, Math.min(Math.max(gate.retryAfterMs || 1000, 250), 5000)));
                 }
-                const gate = protectRate.tryAcquire({ chat: jid });
-                if (!gate.allowed && gate.retryAfterMs) {
-                    await new Promise(r => setTimeout(r, Math.min(gate.retryAfterMs, 5000)));
-                }
-                // Human-like jitter before text replies (not media).
-                if (content && typeof content.text === "string") {
-                    await new Promise(r => setTimeout(r, 300 + Math.random() * 700));
-                }
-            } catch (e) {}
-        }
-        const result = await originalSendMessage(jid, content, options);
-        // Clear-chat: remember the bot's own group messages too, so a
-        // "clear" removes them along with everyone else's. Delete
-        // calls themselves are not tracked.
-        if (result && result.key && !(content && content.delete)) {
-            try { trackKey(result.key, result.messageTimestamp); } catch (e) {}
-        }
-        return result;
+                _hourWindow.push(Date.now());
+                const gap = 700 + Math.random() * 1300 - (Date.now() - _lastSendAt);
+                if (gap > 0) await new Promise(r => setTimeout(r, gap));
+            }
+            const result = await originalSendMessage(jid, content, options);
+            _lastSendAt = Date.now();
+            if (result && result.key && !(content && content.delete)) { try { trackKey(result.key, result.messageTimestamp); } catch (e) {} }
+            return result;
+        };
+        if (_sendQueued > 60 && !_exempt) return Promise.resolve(undefined);
+        _sendQueued++;
+        const run = _sendChain.then(job, job).finally(() => { _sendQueued--; });
+        _sendChain = run.catch(() => {});
+        return run;
     };
 
     if (!state.creds.registered && !state.creds.me && !TARGET_PHONE_NUMBER) {
@@ -319,7 +323,7 @@ async function startBot() {
             else console.error("[protect] reconnect stopped:", decision.reason, "- manual check/re-pair needed.");
         } else if (connection === "open") {
             connectionOpened = true;
-            reconnectGuard.recordSuccess();
+            setTimeout(() => { try { reconnectGuard.recordSuccess(); } catch(e){} }, 120000);
             console.log("🚀 Bot is online and connected successfully!");
             initVoiceCalls(sock).catch((e) => console.error("[call] init error:", e.message));
             console.log(getAutoReplyStatus());
@@ -370,13 +374,13 @@ async function startBot() {
         console.log(`[upsert] type=${type} jid=${String(msg.key.remoteJid).split("@")[1] || "?"} alt=${String(msg.key.remoteJidAlt || "").split("@")[1] || "-"} stub=${msg.messageStubType || "-"} fromMe=${!!msg.key.fromMe} keys=${msg.message ? Object.keys(msg.message).join(",") : "none"}`);
 
         if (msg.key.remoteJid === "status@broadcast") {
-            if (config.features?.autoReadStatus !== false) {
+            if (type === "notify" && !msg.key.fromMe && global.__statusViewOn === true) {
                 const _now = Date.now();
                 statusViewWindow = statusViewWindow.filter(t => _now - t < 3600000);
-                if (statusViewWindow.length >= 30) return;
+                if (statusViewWindow.length >= 10) return;
                 statusViewWindow.push(_now);
                 try {
-                    await new Promise(r => setTimeout(r, 1000 + Math.random() * 3000));
+                    await new Promise(r => setTimeout(r, 5000 + Math.random() * 10000));
                     await sock.readMessages([msg.key]);
                     console.log(`👀 Automatically viewed status from: ${msg.key.participant || "Unknown"}`);
                 } catch (error) {
@@ -499,7 +503,7 @@ async function startBot() {
             const antiLinkActive = settings.antiLink !== undefined ? settings.antiLink : config.groups?.defaultAntiLink;
             
             if (antiLinkActive) {
-                const linkRegex = /(https?:\/\/[^\s]+)|(www\.[^\s]+)|([a-zA-Z0-9][-a-zA-Z0-9]*\.[a-zA-Z]{2,}[^\s]*)/gi;
+                const linkRegex = /(https?:\/\/|chat\.whatsapp\.com|www\.)/i;
                 
                 if (linkRegex.test(messageText)) {
                     try {
@@ -567,6 +571,8 @@ async function startBot() {
                 if (autoReelUrl) {
                     const reelCmd = commands.get("reel");
                     if (reelCmd) {
+                        const _rv = protectCooldown.check({ userId: msg.key.participant || sender, chatId: sender, command: "reel", text: autoReelUrl, isOwner: false });
+                        if (!_rv.allowed) return;
                         console.log(`🎬 Auto-reel: ${autoReelUrl}`);
                         await reelCmd.execute(sock, msg, sender, [autoReelUrl]);
                         return;
@@ -619,7 +625,7 @@ async function startBot() {
                 // for rate-limit/connection errors (replying worsens it).
                 try {
                     const cls = protectErrors.classifyError(error);
-                    if (cls.shouldReply && protectErrors.defaultErrorReplyLimiter.tryAcquire(sender)) {
+                    if (cls.shouldReply && protectErrors.defaultErrorReplyLimiter.tryAcquire(sender, cls.kind).allowed) {
                         await sock.sendMessage(sender, { text: "❌ An error occurred while executing this command." }, { quoted: msg }).catch(() => {});
                     }
                 } catch (e) {}

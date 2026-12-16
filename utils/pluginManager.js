@@ -119,6 +119,7 @@ const BANNED = [
     [/\bwhile\s*\(\s*true\s*\)/, "infinite loop"],
     [/\bfor\s*\(\s*;\s*;\s*\)/, "infinite loop"],
     [/\brequire\s*\(\s*[^"']/, "dynamic require"],
+    [/\bmodule\b/, "module access"], [/\bfetch\s*\(/, "fetch"], [/\bBuffer\b/, "Buffer"], [/\bconstructor\b/, "constructor"], [/\\u[0-9a-fA-F]{4}/, "unicode escape"], [/\bglobalThis\b/, "globalThis"], [/\bwhile\s*\(\s*1\s*\)/, "infinite loop"],
 ];
 const ALLOWED_REQUIRE = "../../utils/bigPack";
 

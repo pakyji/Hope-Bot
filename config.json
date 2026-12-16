@@ -1,7 +1,7 @@
 {
   "bot": {
     "name": "Hope Bot",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "prefix": ".",
     "mode": "public",
     "language": "en",
@@ -19,10 +19,10 @@
   "groups": {
     "defaultAntiLink": true,
     "defaultWelcome": false,
-    "welcomeMessage": "Welcome @user to the group! 🎉 Be sure to read the rules."
+    "welcomeMessage": "Welcome @user to the group! \ud83c\udf89 Be sure to read the rules."
   },
   "media": {
-    "stickerPackName": "⚡ SYND",
+    "stickerPackName": "\u26a1 SYND",
     "stickerAuthor": "Made by Syndicate",
     "maxDownloadSizeMB": 50
   },
@@ -33,7 +33,9 @@
   "autoReply": {
     "enabled": true,
     "groups": [
-      "The Syndicate"
+      "The Syndicate",
+      ""
     ]
-  }
+  },
+  "version": "1.0.2"
 }

@@ -126,7 +126,7 @@ async function sendToDiscord(text) {
 async function relayToWhatsApp(d) {
     if (!sockRef || !d || (d.author && d.author.bot)) return;
     const ch = channelCache;
-    if (ch && String(d.channel_id) !== String(ch.id)) return;
+    if (!ch || String(d.channel_id) !== String(ch.id)) return; { const now=Date.now(); global.__dcRelay=(global.__dcRelay||[]).filter(t=>now-t<60000); if(global.__dcRelay.length>=10) return; global.__dcRelay.push(now); }
     const content = String(d.content || "").trim();
     if (!content) return;
     const name = (d.member && d.member.nick) || (d.author && (d.author.global_name || d.author.username)) || "Discord";

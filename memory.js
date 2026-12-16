@@ -44,8 +44,8 @@ function saveStore(store) {
 // Add a fact, or update it if the same key already exists for the group.
 // Returns the saved fact, or null when key/text is empty.
 async function addFact(key, text, groupJid) {
-    const k = String(key || "").trim();
-    const t = String(text || "").trim();
+    const k = String(key || "").replace(/[\r\n]+/g," ").slice(0,300).trim();
+    const t = String(text || "").replace(/[\r\n]+/g," ").slice(0,300).trim();
     if (!k || !t) return null;
     const group = groupJid || "";
     const fact = { key: k, text: t, group, addedAt: new Date().toISOString() };

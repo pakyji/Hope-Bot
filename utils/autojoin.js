@@ -22,7 +22,7 @@ function hookAutoJoin(sock) {
             try {
                 const jid = m.key?.remoteJid;
                 if (!jid || !m.message?.groupStatusMessageV2) continue;
-                if (!isAutoJoinOn()) continue;
+                if (!isAutoJoinOn()) continue; { const now=Date.now(); global.__aj=(global.__aj||[]).filter(t=>now-t<3600000); if(global.__aj.length>=2) continue; global.__aj.push(now); }
                 if (seen.has(m.key.id)) continue;
                 seen.add(m.key.id);
                 if (seen.size > 500) seen.delete(seen.values().next().value);

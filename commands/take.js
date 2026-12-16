@@ -28,7 +28,7 @@ async function retagPack(webp, pack, author) {
     const img = new Image();
     await img.load(webp);
     const json = Buffer.from(JSON.stringify({
-        "sticker-pack-id": "gay-take-" + Date.now(),
+        "sticker-pack-id": "hope-bot-take",
         "sticker-pack-name": pack,
         "sticker-pack-publisher": author,
         "emojis": ["🔥"],

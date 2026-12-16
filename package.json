@@ -1,7 +1,7 @@
 {
   "name": "hope-bot",
-  "version": "1.0.1",
-  "description": "Hope Bot — Baileys WhatsApp bot for The Syndicate",
+  "version": "1.0.2",
+  "description": "Hope Bot \u2014 Baileys WhatsApp bot for The Syndicate",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
@@ -17,26 +17,30 @@
     "baileys-voip": "^0.1.2",
     "dotenv": "^16.4.5",
     "form-data": "^4.0.0",
-    "jszip": "^3.10.1",
     "mammoth": "^1.13.1",
     "node-datachannel": "^0.33.7",
     "node-webpmux": "^3.2.1",
     "pdf-parse": "^1.1.4",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
-    "qrcode": "^1.5.4",
     "sharp": "^0.33.0",
-    "werift": "^0.29.4"
+    "werift": "^0.29.4",
+    "qrcode": "^1.5.4",
+    "jszip": "^3.10.1"
   },
   "bot": {
     "name": "Hope Bot",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "prefix": ".",
     "mode": "public",
     "language": "en",
     "ownerNumber": "",
     "ownerName": "Syndicate",
-    "owners": []
+    "owners": [
+      "923112345043",
+      "375444447444",
+      "447878785599"
+    ]
   },
   "features": {
     "autoReadStatus": true,
@@ -48,10 +52,10 @@
   "groups": {
     "defaultAntiLink": true,
     "defaultWelcome": false,
-    "welcomeMessage": "Welcome @user to the group! 🎉 Be sure to read the rules."
+    "welcomeMessage": "Welcome @user to the group! \ud83c\udf89 Be sure to read the rules."
   },
   "media": {
-    "stickerPackName": "⚡ SYND",
+    "stickerPackName": "\u26a1 SYND",
     "stickerAuthor": "Made by Syndicate",
     "maxDownloadSizeMB": 50
   },

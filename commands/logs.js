@@ -6,14 +6,14 @@ const B = require("../utils/bigPack");
 
 function scrub(line) {
     return String(line)
-        .replace(/\b(api[_-]?key|access[_-]?token|auth|bearer|cookie|credential|npsso|password|passwd|secret|session|token)\b\s*[:=]?\s*\S+/gi, "$1=[redacted]")
+        .replace(/([A-Za-z0-9_-]*(api[_-]?key|access[_-]?token|auth|bearer|cookie|credential|npsso|password|passwd|secret|session|token)[A-Za-z0-9_-]*)\s*[:=]\s*\S+/gi, "$1=[redacted]")
         .replace(/\b(sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{8,}|AIza[A-Za-z0-9_-]{8,})\b/g, "[redacted]")
         .replace(/\b[A-Za-z0-9+/=_-]{40,}\b/g, "[redacted]")
         .slice(0, 200);
 }
 
 module.exports = B.safe("logs", "Owner only: last lines of bot.log. Usage: .logs [1-50]", async (sock, msg, sender, args) => {
-    if (!(await B.requireOwner(sock, msg, sender))) return;
+    if (!(await B.requireOwner(sock, msg, sender))) return; if (String(sender).endsWith("@g.us")) return B.send(sock,msg,sender,"Use this command in private chat only.");
     let n = parseInt(args && args[0], 10);
     if (!Number.isFinite(n)) n = 30;
     n = Math.min(50, Math.max(1, n));
