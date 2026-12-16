@@ -4,11 +4,11 @@
 
 # Hope Bot
 
-**Hope Community WhatsApp bot — 219 commands, one session, live in minutes.**
+**Hope Community WhatsApp bot — 220 commands, one session, live in minutes.**
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Commands](https://img.shields.io/badge/Commands-219-f0b429?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-220-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -71,7 +71,7 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
 ## Commands
 
-219 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
+220 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
 animated menu, `.help <name>` for one command.
 
 | Category | Examples |
@@ -83,6 +83,7 @@ animated menu, `.help <name>` for one command.
 | Tools & Info | `.weather` `.search` `.calc` `.ping` `.qr` |
 | Economy & Levels | `.balance` `.daily` `.shop` `.rank` |
 | Plugins (owner) | `.install <gist link>` `.plugins` `.remove <name>` |
+| Auto-update (owner) | `.autoupdate on/off` — bot pulls repo updates itself and restarts |
 
 Talk to it naturally too — call it **hope** in the group and it answers
 in English. Example: `hope how are you` or `hope menu`.
@@ -117,7 +118,7 @@ the group immediately, and the bot checks this repo for new commits.
 ## Project layout
 
 ```text
-commands/   219 command files, one per command
+commands/   220 command files, one per command
 utils/      pairing, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point
