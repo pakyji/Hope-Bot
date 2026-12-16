@@ -85,6 +85,7 @@ animated menu, `.help <name>` for one command.
 | Plugins (owner) | `.install <gist link>` `.plugins` `.remove <name>` |
 | Auto-update (owner) | `.autoupdate on/off` — bot pulls repo updates itself and restarts |
 | Backup (owner) | `.backup` `.restore` `.health` `.logs` — settings backup/restore, bot health and log tail |
+| Schedule (owner) | `.schedule 10m <message>` `.schedule list` `.schedule cancel <id>` — message sent at the set time |
 
 Talk to it naturally too — call it **hope** in the group and it answers
 in English. Example: `hope how are you` or `hope menu`.
