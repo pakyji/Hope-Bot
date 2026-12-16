@@ -1,6 +1,6 @@
 {
   "name": "hope-bot",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Hope Bot \u2014 Baileys WhatsApp bot for Hope Community",
   "main": "index.js",
   "scripts": {
@@ -31,17 +31,13 @@
   },
   "bot": {
     "name": "Hope Bot",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "prefix": ".",
     "mode": "public",
     "language": "en",
     "ownerNumber": "",
     "ownerName": "Hope",
-    "owners": [
-      "923112345043",
-      "375444447444",
-      "447878785599"
-    ]
+    "owners": []
   },
   "features": {
     "autoReadStatus": true,

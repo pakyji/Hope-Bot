@@ -1,6 +1,6 @@
 // .autoupdate on/off — owner only. When ON, the bot pulls new repo
 // commits itself (safe code files only, syntax-checked, backed up) and
-// restarts. When OFF, repo updates only send a notification.
+// restarts. Automatic update notifications are off by default.
 // Usage: .autoupdate on | off | now | status
 const B = require("../utils/bigPack");
 const AU = require("../utils/autoUpdate");
@@ -11,7 +11,7 @@ module.exports = B.safe("autoupdate", "Auto-update from GitHub repo on/off (owne
 
     if (arg === "off") {
         AU.setEnabled(false);
-        return B.send(sock, msg, sender, "Auto-update OFF. Repo updates will only send a notification.");
+        return B.send(sock, msg, sender, "Auto-update OFF. Automatic update notifications are off.");
     }
     if (arg === "status") {
         const s = AU.status();

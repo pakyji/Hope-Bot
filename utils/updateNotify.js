@@ -1,8 +1,16 @@
 // updateNotify.js — Hope Bot update notifications.
 //
+// Automatic notifications are OFF by default (owner order): the
+// after-deploy "New features added" message, the repo-check
+// "Please update the bot" message and the auto-update restart message
+// are all silent unless UPDATE_NOTIFY=on is set in the environment.
+// The repo check and auto-update pull still run; only the group
+// messages are suppressed. Manual owner-only .forceupdate always
+// sends, because the owner explicitly asked for it.
+//
 // Three routes, all English:
 // 1. Version bump: after deploy, once per utils/version.json version,
-//    notify the Hope Community group (original behaviour).
+//    notify the Hope Community group (only when UPDATE_NOTIFY=on).
 // 2. Force update: .forceupdate (owner only) sends the notification
 //    immediately, even before/without a version bump and even if this
 //    version was already notified.
@@ -25,6 +33,12 @@ const B = require("./bigPack");
 const REPO = process.env.HOPE_BOT_REPO || "pakyji/Hope-Bot";
 const REPO_URL = "https://github.com/" + REPO;
 const REPO_CHECK_MS = Math.max(5 * 60 * 1000, Number(process.env.UPDATE_REPO_CHECK_MS) || 30 * 60 * 1000);
+
+// Automatic update notifications: OFF unless explicitly enabled with
+// UPDATE_NOTIFY=on (or 1/true/yes). Manual .forceupdate is unaffected.
+function autoNotifyEnabled() {
+    return /^(1|true|on|yes)$/i.test(String(process.env.UPDATE_NOTIFY || "").trim());
+}
 
 function readVersion() {
     try {
@@ -124,6 +138,17 @@ async function sendUpdateNotificationLocked(sock, o) {
     const explicitForce = !!o.force && !o.repoOnly;
     const displayVersion = (repo && repo.repoVersion) ? repo.repoVersion : local.version;
     if (!groupJid()) return { sent: false, reason: "no-group-jid-env", version: displayVersion, repo };
+
+    // Automatic routes stay silent by default. Only an explicit owner
+    // .forceupdate (explicitForce) sends without UPDATE_NOTIFY=on.
+    // Mark the repo commit seen so the periodic check does not retry
+    // the same commit forever; the version claim is left untouched.
+    if (!explicitForce && !autoNotifyEnabled()) {
+        markSeen(st, repo);
+        B.saveState();
+        console.log("[updateNotify] automatic notifications off, suppressed v" + displayVersion);
+        return { sent: false, reason: "automatic-notifications-off", version: displayVersion, repo };
+    }
 
     if (!explicitForce) {
         let reason = null;
@@ -228,4 +253,4 @@ function hookUpdateNotify(sock) {
     if (timer.unref) timer.unref();
 }
 
-module.exports = { hookUpdateNotify, sendUpdateNotification, checkRepoUpdate, repoCheckOnce, readVersion, buildText, groupJid, REPO, REPO_URL };
+module.exports = { hookUpdateNotify, sendUpdateNotification, checkRepoUpdate, repoCheckOnce, readVersion, buildText, groupJid, autoNotifyEnabled, REPO, REPO_URL };
