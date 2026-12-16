@@ -13,9 +13,12 @@
 //    TELEGRAM_SESSION env, chat choice utils/telegramChat.json)
 //  - Account 2: .telegram2 (session utils/telegramSession2.txt or
 //    TELEGRAM_SESSION_2 env, chat choice utils/telegramChat2.json)
-// Both use the SAME TELEGRAM_API_ID + TELEGRAM_API_HASH app
-// credentials (from my.telegram.org — the API app belongs to the
-// developer, not to one account); only the login session differs.
+// Account 1 uses TELEGRAM_API_ID + TELEGRAM_API_HASH app
+// credentials (from my.telegram.org). Account 2 can use its own
+// TELEGRAM_API_ID_2 + TELEGRAM_API_HASH_2 pair; when neither _2
+// value is set it falls back to account 1's pair. Setting only
+// one half of a pair is an honest configuration error — a half
+// credential is never mixed with the other account's half.
 // Login is owner-only from WhatsApp private chat:
 // .telegram login <phone>, then .telegram code <code>, and
 // .telegram password <2FA> if asked (same with .telegram2).
@@ -36,7 +39,7 @@
 // Never log the token, API hash, login code, password or session.
 const fs = require("fs");
 const path = require("path");
-const HOPE_JID = process.env.WA_HOPE_JID || process.env.HOPE_GROUP_JID || "";
+const HOPE_JID = process.env.WA_HOPE_JID || "";
 
 const SEND_GAP_MS = 2000;          // pacing between WA -> Telegram sends
 const SEND_CAP_PER_HOUR = 30;      // ban-protection caps (per account)
@@ -52,12 +55,12 @@ let sharedSentIds = new Set();     // "chatId:messageId" either account sent
 let sharedRelayedKeys = new Set(); // "chatId:messageId" already relayed to WA
 let ownAccountIds = new Set();     // Telegram user ids of both own accounts
 
-function apiId() {
-    const n = Number(String(process.env.TELEGRAM_API_ID || "").trim());
+function envApiId(name) {
+    const n = Number(String(process.env[name] || "").trim());
     return Number.isInteger(n) && n > 0 ? n : 0;
 }
-function apiHash() {
-    return String(process.env.TELEGRAM_API_HASH || "").trim();
+function envApiHash(name) {
+    return String(process.env[name] || "").trim();
 }
 
 function withinCap(times, cap) {
@@ -129,13 +132,35 @@ function createBridge(cfg) {
         if (main) return main;
         return cfg.tokenEnvAlt ? String(process.env[cfg.tokenEnvAlt] || "").trim() : "";
     }
+    // Own-account API credentials for this instance. Account 2
+    // prefers its own _2 pair and falls back to account 1's pair
+    // only when neither _2 value is set. One half set = partial:
+    // never mix halves from two different API apps.
+    function apiCreds() {
+        const id = envApiId(cfg.apiIdEnv);
+        const hash = envApiHash(cfg.apiHashEnv);
+        if (id && hash) return { id, hash, state: "ok", source: cfg.apiIdEnv };
+        if (id || hash) return { id: 0, hash: "", state: "partial", idEnv: cfg.apiIdEnv, hashEnv: cfg.apiHashEnv };
+        if (cfg.apiIdFallbackEnv && cfg.apiHashFallbackEnv) {
+            const fid = envApiId(cfg.apiIdFallbackEnv);
+            const fhash = envApiHash(cfg.apiHashFallbackEnv);
+            if (fid && fhash) return { id: fid, hash: fhash, state: "ok", source: cfg.apiIdFallbackEnv };
+            if (fid || fhash) return { id: 0, hash: "", state: "partial", idEnv: cfg.apiIdFallbackEnv, hashEnv: cfg.apiHashFallbackEnv };
+        }
+        return { id: 0, hash: "", state: "none", idEnv: cfg.apiIdEnv, hashEnv: cfg.apiHashEnv };
+    }
+    function credsError() {
+        const c = apiCreds();
+        if (c.state === "partial") return label + " API credentials are incomplete: set BOTH " + c.idEnv + " and " + c.hashEnv + " on the deployment (only one is set now), then restart.";
+        return "Own-account mode needs " + cfg.apiIdEnv + " + " + cfg.apiHashEnv + " set on the deployment first.";
+    }
     function mode() {
         const explicit = String(process.env[cfg.modeEnv] || "").trim().toLowerCase();
         if (explicit === "bot") return token() ? "bot" : null;
-        if (explicit === "userbot") return apiId() && apiHash() ? "userbot" : null;
+        if (explicit === "userbot") return apiCreds().state === "ok" ? "userbot" : null;
         // Badge bot first: a BotFather token beats userbot env.
         if (token()) return "bot";
-        if (apiId() && apiHash()) return "userbot";
+        if (apiCreds().state === "ok") return "userbot";
         return null;
     }
     function configured() { return Boolean(mode()); }
@@ -255,7 +280,7 @@ function createBridge(cfg) {
 
     async function sendToTelegram(text) {
         const m = mode();
-        if (!m) throw new Error(label + " is not configured on the deployment. Set " + cfg.tokenEnv + " (BotFather bot token) or TELEGRAM_API_ID + TELEGRAM_API_HASH (own account).");
+        if (!m) throw new Error(label + " is not configured on the deployment. Set " + cfg.tokenEnv + " (BotFather bot token) or " + cfg.apiIdEnv + " + " + cfg.apiHashEnv + " (own account).");
         const chat = await discoverChat();
         if (!chat) throw new Error(m === "userbot"
             ? "No " + label + " chat chosen yet. Use " + cmd + " chats, then " + cmd + " set <number>."
@@ -387,10 +412,11 @@ function createBridge(cfg) {
             autoReconnect: true,
             deviceModel: "Hope Bot",
             systemVersion: "Hope Bot bridge",
-            appVersion: "1.0.4",
+            appVersion: "1.0.6",
         };
         if (gram.Logger && gram.LogLevel) opts.baseLogger = new gram.Logger(gram.LogLevel.ERROR);
-        tgClient = new gram.TelegramClient(new gram.StringSession(readSession()), apiId(), apiHash(), opts);
+        const creds = apiCreds();
+        tgClient = new gram.TelegramClient(new gram.StringSession(readSession()), creds.id, creds.hash, opts);
         tgClient._gram = gram;
         return tgClient;
     }
@@ -469,7 +495,7 @@ function createBridge(cfg) {
 
     // Step 1: "<cmd> login <phone>" — request the login code.
     async function startLogin(phoneRaw) {
-        if (mode() !== "userbot") throw new Error("Own-account mode needs TELEGRAM_API_ID + TELEGRAM_API_HASH set on the deployment first.");
+        if (mode() !== "userbot") throw new Error(credsError());
         const phone = String(phoneRaw || "").replace(/[\s()-]/g, "");
         if (!/^\+\d{7,15}$/.test(phone)) throw new Error("Usage: " + cmd + " login +<country code><number> (example format: +39xxxxxxxxx)");
         if (!withinCap(loginCodeTimes, LOGIN_CODE_CAP_PER_HOUR)) {
@@ -480,7 +506,8 @@ function createBridge(cfg) {
         loginCodeTimes.push(Date.now());
         let result;
         try {
-            result = await client.sendCode({ apiId: apiId(), apiHash: apiHash() }, phone);
+            const creds = apiCreds();
+            result = await client.sendCode({ apiId: creds.id, apiHash: creds.hash }, phone);
         } catch (e) {
             throw new Error("Telegram refused the code request (" + safeErr(e) + "). Check the number and try again later.");
         }
@@ -571,6 +598,9 @@ function createBridge(cfg) {
             chat: chatCache && chatMode === m ? chatCache : null,
             loginStage: flow ? flow.stage : null,
             hasSession: m === "userbot" ? Boolean(readSession()) : false,
+            apiCreds: apiCreds().state,
+            apiIdEnv: cfg.apiIdEnv,
+            apiHashEnv: cfg.apiHashEnv,
         };
     }
 
@@ -581,7 +611,8 @@ function createBridge(cfg) {
         loadState();
         const m = mode();
         if (!m) {
-            if (cfg.logWhenIdle) console.log(logTag + " no Telegram env set — bridge idle, " + cmd + " will explain.");
+            if (apiCreds().state === "partial") console.log(logTag + " API credentials incomplete — set both " + apiCreds().idEnv + " and " + apiCreds().hashEnv + ", bridge idle.");
+            else if (cfg.logWhenIdle) console.log(logTag + " no Telegram env set — bridge idle, " + cmd + " will explain.");
             return;
         }
         if (m === "userbot") {
@@ -603,7 +634,7 @@ function createBridge(cfg) {
     }
 
     return {
-        label, cmd, mode, configured, status, start,
+        label, cmd, mode, configured, status, start, apiCredsState: () => apiCreds().state, apiCredsSource: () => apiCreds().source || "",
         sendToTelegram, discoverChat, listChats, setChat,
         startLogin, submitCode, submitPassword, logoutUserbot,
         relayToWhatsApp, relayUserMessage,
@@ -630,6 +661,8 @@ const account1 = createBridge({
     tokenEnv: "TELEGRAM_BOT_TOKEN",
     tokenEnvAlt: "TELEGRAM_TOKEN",
     modeEnv: "TELEGRAM_MODE",
+    apiIdEnv: "TELEGRAM_API_ID",
+    apiHashEnv: "TELEGRAM_API_HASH",
     autoConnectWithoutSession: true,
     logWhenIdle: true,
 });
@@ -645,6 +678,10 @@ const account2 = createBridge({
     tokenEnv: "TELEGRAM_BOT_TOKEN_2",
     tokenEnvAlt: "",
     modeEnv: "TELEGRAM_MODE_2",
+    apiIdEnv: "TELEGRAM_API_ID_2",
+    apiHashEnv: "TELEGRAM_API_HASH_2",
+    apiIdFallbackEnv: "TELEGRAM_API_ID",
+    apiHashFallbackEnv: "TELEGRAM_API_HASH",
     autoConnectWithoutSession: false,
     logWhenIdle: false,
 });
