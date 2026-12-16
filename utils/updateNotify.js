@@ -29,6 +29,7 @@
 const fs = require("fs");
 const path = require("path");
 const B = require("./bigPack");
+const { getMainGroupJid } = require("./mainGroup");
 
 const REPO = process.env.HOPE_BOT_REPO || "pakyji/Hope-Bot";
 const REPO_URL = "https://github.com/" + REPO;
@@ -47,7 +48,8 @@ function readVersion() {
     } catch (e) { return { version: "0", features: [] }; }
 }
 function groupJid() {
-    return process.env.HOPE_GROUP_JID || "";
+    // Main group (.setmain) first, env group as fallback.
+    return getMainGroupJid();
 }
 function commandCount() {
     try { return fs.readdirSync(path.join(__dirname, "..", "commands")).filter((f) => f.endsWith(".js")).length; }
