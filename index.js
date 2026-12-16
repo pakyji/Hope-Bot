@@ -90,7 +90,7 @@ function blockedNumberList() {
     return BLOCKED_NUMBERS_DEFAULT.slice();
 }
 
-// Digits of a JID's user part ("1234567890:12@s.whatsapp.net" -> "1234567890").
+// Digits of a JID's user part (":12@s.whatsapp.net" -> "").
 function jidDigits(jid) {
     return String(jid || "").split("@")[0].split(":")[0].replace(/\D/g, "");
 }
