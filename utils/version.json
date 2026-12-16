@@ -1,8 +1,8 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "features": [
+    ".join <invite link> + .setmain: main group for bridge relays and bot logs (owner only)",
     ".song PS voice fix: song split into 50s voice parts, voice before caption text",
-    ".song asks: reply 1 = WhatsApp + all bridges, 2 = WhatsApp only (.song all/.song wa shortcuts)",
-    "Just say hope"
+    ".song asks: reply 1 = WhatsApp + all bridges, 2 = WhatsApp only (.song all/.song wa shortcuts)"
   ]
 }
