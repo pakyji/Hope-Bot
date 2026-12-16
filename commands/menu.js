@@ -60,7 +60,7 @@ ${H("Fun & Games")}
 .joke  .quiz  .roast  .8ball  .rps
 
 ${H("Tools & Info")}
-.weather  .search  .calc  .ping  .qr  .t  .t2
+.weather  .search  .calc  .ping  .qr  .t  .t2  .d
 
 ${H("Economy & Levels")}
 .balance  .daily  .shop  .rank

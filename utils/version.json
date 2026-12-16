@@ -1,7 +1,7 @@
 {
-  "version": "1.0.7",
+  "version": "1.0.8",
   "features": [
-    "Telegram group peer fix, .t and .t2 commands",
+    "Discord .d command (.dis/.discord aliases)",
     "228 commands",
     "Just say hope"
   ]

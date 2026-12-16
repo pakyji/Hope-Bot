@@ -22,7 +22,7 @@ const CATEGORIES = [
     }],
     ["👥 Group & Admin", {
         names: ["admins", "antidelete", "approve", "autojoin", "channel", "deleted",
-            "groupinfo", "hidetag", "linkgroup", "pending", "setdesc", "setname",
+            "groupinfo", "hidetag", "linkgroup", "pending", "setdesc", "setname", "del",
             "tag", "tagadmin", "tagall", "vv", "welcome", "goodbye", "kick", "add",
             "promote", "demote", "mute", "unmute", "lock", "unlock", "warn",
             "warnings", "clear", "poll", "broadcast", "antilink", "antispam",
@@ -62,7 +62,7 @@ const CATEGORIES = [
         match: (n) => /joke|game|fun/.test(n),
     }],
     ["🛠️ Tools & Info", {
-        names: ["api", "calc", "commandstats", "commands", "contact", "d",
+        names: ["api", "calc", "commandstats", "commands", "contact",
             "fancytext", "health", "json", "textstyle", "timer",
             "define", "github", "help", "menu", "notes", "npm", "ping",
             "reminder", "schedule", "shorturl", "todo", "weather", "time",
@@ -73,7 +73,7 @@ const CATEGORIES = [
     }],
     ["⚙️ Owner & Settings", {
         names: ["adduser", "backup", "ban", "debug", "eval", "exec", "install",
-            "logs", "pluginlist", "pluginreload", "plugins", "quietmode", "t", "t2",
+            "logs", "pluginlist", "pluginreload", "plugins", "quietmode", "t", "t2", "d",
             "restart", "restore", "runtime", "setlang", "shutdown", "system",
             "uninstall", "unban", "update"],
         match: (n) => n.startsWith("owner") || n.startsWith("plugin") ||
