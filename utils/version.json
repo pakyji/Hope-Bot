@@ -1,7 +1,7 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "features": [
-    "Bug fixes and full command scan",
+    "Telegram own-account userbot bridge",
     "227 commands",
     "Just say hope"
   ]

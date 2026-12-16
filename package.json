@@ -1,6 +1,6 @@
 {
   "name": "hope-bot",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Hope Bot \u2014 Baileys WhatsApp bot for Hope Community",
   "main": "index.js",
   "scripts": {
@@ -26,11 +26,12 @@
     "sharp": "^0.33.0",
     "werift": "^0.29.4",
     "qrcode": "^1.5.4",
-    "jszip": "^3.10.1"
+    "jszip": "^3.10.1",
+    "telegram": "^2.26.22"
   },
   "bot": {
     "name": "Hope Bot",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "prefix": ".",
     "mode": "public",
     "language": "en",

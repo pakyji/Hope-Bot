@@ -11,3 +11,5 @@ ffmpeg
 yt-dlp
 qjs
 *.log
+utils/telegramSession.txt
+utils/telegramChat.json
