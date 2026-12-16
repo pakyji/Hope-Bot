@@ -423,13 +423,13 @@ function handleQrRequest(req, res) {
   if (parts[0] === "bg-anime.mp4") {
     try {
       const data = fs.readFileSync(path.join(__dirname, "..", "assets", "menu-videos", "anime-fight-gen.mp4"));
-      res.writeHead(200, { "content-type": "video/mp4", "cache-control": "public, max-age=86400", "access-control-allow-origin": "*" });
+      res.writeHead(200, { "content-type": "video/mp4", "cache-control": "public, max-age=86400", "access-control-allow-origin": "https://hopebot.vercel.app" });
       res.end(data);
     } catch (e) { res.writeHead(404); res.end(); }
     return true;
   }
   if (parts[0] === "public" && parts[1] === "claim") {
-    const cors2 = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" };
+    const cors2 = { "access-control-allow-origin": "https://hopebot.vercel.app", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" };
     if (req.method === "OPTIONS") { res.writeHead(204, cors2); res.end(); return true; }
     const sendJ = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store", ...cors2 }); res.end(JSON.stringify(obj)); };
     const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
@@ -453,14 +453,14 @@ function handleQrRequest(req, res) {
     let sess = sessions.get(parts[1]);
     if (!sess && isEnvToken(parts[1]) && !expired()) {
       if (sessions.size >= MAX_CONCURRENT) {
-        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" });
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "https://hopebot.vercel.app" });
         res.end(JSON.stringify(parts[2] === "state" ? { status: "busy", note: "Server is busy right now. Keep this page open — it will start automatically." } : { ok: false, busy: true }));
         return true;
       }
       sess = createSession(parts[1], Number(process.env.QR_EXPIRES_AT || 0));
     }
     if (!sess) {
-      res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" });
+      res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "https://hopebot.vercel.app" });
       res.end(JSON.stringify({ ok: false }));
       return true;
     }
@@ -469,7 +469,7 @@ function handleQrRequest(req, res) {
   }
   if (parts[0] !== "s") return false;
   const cors = {
-    "access-control-allow-origin": "*",
+    "access-control-allow-origin": "https://hopebot.vercel.app",
     "access-control-allow-methods": "GET,POST,OPTIONS",
     "access-control-allow-headers": "content-type",
   };
@@ -537,7 +537,7 @@ function handleQrRequest(req, res) {
       out.sessionId = state.sessionId;
       if (!state.delivered) {
         state.delivered = true;
-        setTimeout(() => { state.sessionId = null; state.status = "done"; releaseSlot(); }, 90000);
+        setTimeout(() => { state.sessionId = null; state.status = "done"; releaseSlot(); }, 15000);
       }
     }
     sendJson(200, out);

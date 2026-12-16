@@ -9,8 +9,8 @@ const fs = require("fs");
 const path = require("path");
 
 const STORE_FILE = path.join(__dirname, "..", "data", "clear-keys.json");
-const MAX_PER_GROUP = 1000;
-const DELETE_DELAY_MS = 1000;
+const MAX_PER_GROUP = 200;
+const DELETE_DELAY_MS = 1500;
 
 // the owner's own numbers that may trigger a clear (env CLEAR_NUMBERS,
 // comma-separated digits, overrides). Default: his Italian "Hope"
@@ -76,7 +76,7 @@ async function isClearSender(sock, msg) {
         if (!d) continue;
         if (allowed.includes(d)) return true;
         if (String(cand).toLowerCase().includes("@s.whatsapp.net") &&
-            allowed.some((b) => b && d.endsWith(b))) return true;
+            allowed.some((b) => b && d === b)) return true;
     }
     // LID participant: resolve to phone via group metadata.
     if (key.participant && String(key.remoteJid || "").endsWith("@g.us")) {
@@ -95,7 +95,7 @@ async function isClearSender(sock, msg) {
                 lidPhoneCache.set(key.remoteJid, { map, at: Date.now() });
             }
             const phone = map.get(jidDigits(key.participant));
-            if (phone && allowed.some((b) => phone === b || phone.endsWith(b))) return true;
+            if (phone && allowed.some((b) => phone === b)) return true;
         } catch (e) { /* metadata failure must never break the handler */ }
     }
     return false;

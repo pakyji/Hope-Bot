@@ -25,7 +25,7 @@ module.exports = B.safe(
     "backup",
     "Owner only: download settings + bot state backup (JSON, no secrets). Usage: .backup",
     async (sock, msg, sender) => {
-        if (!(await B.requireOwner(sock, msg, sender))) return;
+        if (!(await B.requireOwner(sock, msg, sender))) return; if (String(sender).endsWith("@g.us")) return B.send(sock,msg,sender,"Use this command in private chat only.");
 
         let settings = {};
         try {

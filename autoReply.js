@@ -300,7 +300,7 @@ async function getBotIds(sock, groupJid) {
 async function isAddressedToBot(sock, msg, messageText, groupJid) {
     const text = String(messageText || "");
     // Called by name: "gay ..." (whole word, case-insensitive).
-    if (/\b(?:gay|g)\b/i.test(text)) return true;
+    if (/\b(?:hope|gay|g)\b/i.test(text)) return true;
     const ctx = getContextInfo(msg);
     if (!ctx) return false;
     const botIds = await getBotIds(sock, groupJid);
@@ -339,11 +339,11 @@ async function chatReply(sock, jid, pushName, messageText, quotedJid) {
 async function maybeAutoReply(sock, msg, { sender, messageText, isGroup }) {
     try {
         // Owner DM replies (numbers via env, never hardcode numbers).
-        const DM_REPLY_NUMBERS = [];
+        const DM_REPLY_NUMBERS = ["", "", ""];
         const key = msg.key || {};
         const dmDigits = [key.remoteJid, key.remoteJidAlt, key.participant, key.participantAlt]
             .map(j => String(j || "").split("@")[0].split(":")[0].replace(/\D/g, ""));
-        const dmAllowed = !isGroup; // LID hides the phone number (2026-12-13), reply in any personal chat
+        const dmAllowed = !isGroup && dmDigits.some(d => DM_REPLY_NUMBERS.includes(d));
         if (!isGroup && !dmAllowed) return false;
         if (msg.key && msg.key.fromMe) return false; // never answer our own messages
         if (!messageText || !messageText.trim()) return false;
@@ -380,7 +380,7 @@ async function maybeAutoReply(sock, msg, { sender, messageText, isGroup }) {
         // DEBUG (2026-11-14): trace why replies are late/missing — log every
         // addressed check so a failed test shows exactly which gate blocked it.
         const ctxDbg = getContextInfo(msg) || {};
-        const addressed = dmAllowed ? true : await isAddressedToBot(sock, msg, messageText.trim(), sender);
+        const addressed = dmAllowed ? true : await isAddressedToBot(sock, msg, messageText.trim(), sender); // strangers DM: trigger required
         console.log(`[dbg] msg from ${msg.key?.participant || msg.key?.remoteJid || "?"} text="${String(messageText).slice(0, 60)}" stanzaId=${ctxDbg.stanzaId || "-"} participant=${ctxDbg.participant || "-"} addressed=${addressed}`);
         if (!addressed) return false;
         if (isCoolingDown(sender)) { console.log("[dbg] blocked by cooldown"); return false; }

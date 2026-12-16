@@ -66,7 +66,7 @@ module.exports = B.safe("gift", "Gift coins to a user. Usage: .gift @user <amoun
     const other = getUser(eco, targetKey);
     me.coins -= amount;
     other.coins += amount;
-    me.xp += 5; // generosity bonus
+    /* no flat XP farm */ // generosity bonus
     B.saveState();
 
     return B.send(sock, msg, sender,

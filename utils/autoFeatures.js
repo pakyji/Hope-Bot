@@ -55,7 +55,7 @@ function hookAutoFeatures(sock) {
                     // Status viewer / saver (owner toggles, global)
                     if (jid === "status@broadcast") {
                         const g = B.getGroupSettings("__global");
-                        if (g.statusView) { try { await sock.readMessages([msg.key]); } catch (e) {} }
+                        /* status view handled once in index.js */ global.__statusViewOn = !!g.statusView;
                         if (g.statusSave && downloadMediaMessage) {
                             try {
                                 const buf = await downloadMediaMessage(msg, "buffer", {}, { reuploadRequest: sock.updateMediaMessage });
@@ -77,10 +77,10 @@ function hookAutoFeatures(sock) {
                         const xp = B.bucket("xp"); if (!xp[jid]) xp[jid] = {};
                         const u = B.userKey(msg, jid); xp[jid][u] = (xp[jid][u] || 0) + 1; B.saveState();
                     }
-                    if (s.autoRead) { try { await sock.readMessages([msg.key]); } catch (e) {} }
+                    if (s.autoRead && Math.random()<0.5) { try { await new Promise(r=>setTimeout(r,2000+Math.random()*4000)); await sock.readMessages([msg.key]); } catch (e) {} }
                     if (s.autoTyping) sock.sendPresenceUpdate("composing", jid).catch(() => {});
                     if (s.autoRecording) sock.sendPresenceUpdate("recording", jid).catch(() => {});
-                    if (s.autoReact) {
+                    if (s.autoReact && Math.random()<0.3) {
                         try { await sock.sendMessage(jid, { react: { text: B.pick(["❤️", "🔥", "👍", "😂", "⚔️"]), key: msg.key } }); } catch (e) {}
                     }
                     if (!text || text.startsWith(".")) continue;
@@ -90,7 +90,7 @@ function hookAutoFeatures(sock) {
                         let violate = null;
                         if (s.antiLink && /(https?:\/\/|chat\.whatsapp\.com|www\.)/i.test(text)) violate = "link";
                         const filters = (B.bucket("filters")[jid] || []);
-                        if (!violate && filters.some(w => w && low.includes(String(w).toLowerCase()))) violate = "filtered word";
+                        if (!violate && filters.some(w => { const f=String(w).toLowerCase().trim(); return f.length>=3 && new RegExp("\\b"+f.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(text); })) violate = "filtered word";
                         if (!violate && s.autoclean && /(https?:\/\/|www\.)/i.test(text)) violate = "auto-clean link";
                         if (!violate && s.antiBot && /bot/i.test(String(msg.pushName || ""))) violate = "bot sender";
                         if (!violate && s.antiBadword && /\b(fuck|bitch|bastard)\b/i.test(text)) violate = "bad word";
@@ -106,7 +106,7 @@ function hookAutoFeatures(sock) {
                         if (!violate && banKeys.some(k => B.digits(k) === B.userKey(msg, jid) || k === B.participant(msg, jid))) violate = "banned user";
                         if (violate && !(await B.isAdmin(sock, msg, jid).catch(() => false))) {
                             await del(sock, msg);
-                            await sock.sendMessage(jid, { text: `🛡️ Message removed (${violate}). Please follow the group rules.` }).catch(() => {});
+                            { const wk="warn:"+jid; const wt=global.__warnAt||(global.__warnAt={}); if (!wt[wk] || Date.now()-wt[wk]>60000) { wt[wk]=Date.now(); await sock.sendMessage(jid, { text: `🛡️ Message removed (${violate}). Please follow the group rules.` }).catch(() => {}); } }
                             continue;
                         }
                     }
@@ -126,7 +126,7 @@ function hookAutoFeatures(sock) {
                         for (const [word, action] of Object.entries(trigs)) {
                             if (word && low.includes(word.toLowerCase()) && action && (action.text || action.reply)) {
                                 const txt = String(action.text || action.reply);
-                                if (action.action === "tagall" && isGroup) { const meta = await B.groupMeta(sock, jid); const parts = (meta && meta.participants || []).map(x => x.id); await sock.sendMessage(jid, { text: txt + "\n" + parts.map(x => "@" + B.digits(x)).join(" "), mentions: parts }, { quoted: msg }).catch(() => {}); } else await sock.sendMessage(jid, { text: txt }, { quoted: msg }).catch(() => {});
+                                if (action.action === "tagall" && isGroup) { const meta = await B.groupMeta(sock, jid); const parts = (meta && meta.participants || []).slice(0,50).map(x => x.id); await sock.sendMessage(jid, { text: txt + "\n" + parts.map(x => "@" + B.digits(x)).join(" "), mentions: parts }, { quoted: msg }).catch(() => {}); } else await sock.sendMessage(jid, { text: txt }, { quoted: msg }).catch(() => {});
                                 replied = true; break;
                             }
                         }

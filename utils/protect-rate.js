@@ -38,9 +38,9 @@
 const MINUTE_MS = 60_000;
 
 const DEFAULTS = Object.freeze({
-  user: Object.freeze({ capacity: 10, refillPerMinute: 20 }),
-  chat: Object.freeze({ capacity: 20, refillPerMinute: 60 }),
-  global: Object.freeze({ capacity: 15, refillPerMinute: 60 }),
+  user: Object.freeze({ capacity: 5, refillPerMinute: 12 }),
+  chat: Object.freeze({ capacity: 6, refillPerMinute: 20 }),
+  global: Object.freeze({ capacity: 5, refillPerMinute: 30 }),
   // Memory hygiene: full buckets idle longer than this are pruned, and
   // each scope map is capped (oldest-idle evicted first).
   idlePruneMs: 10 * MINUTE_MS,

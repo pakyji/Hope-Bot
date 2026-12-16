@@ -48,11 +48,11 @@ const HEAVY_COMMANDS = [
   "song", "play", "ytmp3", "video", "tiktok", "instagram", "facebook",
   "spotify", "reel", "sticker", "gif", "image", "imagine", "genimage",
   "tts", "voice", "removebg", "tovideo", "toimg", "tourl", "file",
-  "pinterest", "publicvideo", "take", "autotranslate",
+  "pinterest", "publicvideo", "take", "autotranslate", "text2voice", "translatevoice", "qawwali", "thumbnail", "welcomecard", "menu", "help", "commands", "tag", "kick", "add", "promote", "demote", "ban", "setname", "setdesc", "setdp", "revoke",
 ];
 const CRITICAL_COMMANDS = [
   "broadcast", "tagall", "hidetag", "channel", "call", "voicezip",
-  "ytmp4", "gifmaker", "backup", "install", "update", "restart",
+  "ytmp4", "gifmaker", "backup", "install", "update", "restart", "forceupdate", "autoupdate",
 ];
 
 const DEFAULTS = Object.freeze({

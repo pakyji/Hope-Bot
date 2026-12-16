@@ -1,1 +1,8 @@
-{"version": "1.0.1", "features": ["Telegram bridge added", "227 commands", "Just say hope"]}
+{
+  "version": "1.0.2",
+  "features": [
+    "Bug fixes and full command scan",
+    "227 commands",
+    "Just say hope"
+  ]
+}

@@ -14,7 +14,7 @@
 //   from checkMembership(), so index.js needs no change; on reconnect
 //   checkMembership() refreshes the socket the timer uses.
 
-const GROUP_JID = process.env.HOPE_GROUP_JID || "";
+const GROUP_JID = "";
 let rejoining = false;
 let watchTimer = null;
 let latestSock = null;
@@ -54,11 +54,11 @@ async function isInGroup(sock) {
 function retryDelays() {
     const fromEnv = (process.env.AUTO_REJOIN_DELAYS_MS || "")
         .split(",").map((s) => parseInt(s, 10)).filter((n) => n >= 0);
-    return fromEnv.length ? fromEnv : [5000, 15000, 30000, 60000, 120000];
+    return fromEnv.length ? fromEnv : [30000];
 }
 
 async function tryRejoin(sock, reason) {
-    const code = (process.env.GROUP_INVITE_CODE || "FTSmzmSaLwvGLMtUZcfXfl").trim();
+    const code = (process.env.GROUP_INVITE_CODE || "").trim();
     if (!code || rejoining) return false;
     rejoining = true;
     try {

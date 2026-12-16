@@ -201,7 +201,7 @@ async function initVoiceCalls(sock) {
         callsSock = sock;
         testUdpEgress();
         calls.on("error", (e) => console.error("[call] manager error:", e?.message || e));
-        calls.on("incoming", async (offer) => {
+        calls.on("incoming", async (offer) => { { const now=Date.now(); global.__callIn=(global.__callIn||[]).filter(t=>now-t<3600000); if(global.__callIn.length>=10) return; global.__callIn.push(now); }
             console.log(`[call] incoming from=${offer.from || offer.peer || "?"} video=${!!offer.isVideo} group=${!!offer.isGroup}`);
             let call;
             try {
@@ -235,7 +235,7 @@ async function initVoiceCalls(sock) {
     }
 }
 
-async function placeCall(jid) {
+async function placeCall(jid) { { const now=Date.now(); global.__callOut=global.__callOut||{}; const k=String(jid); if(global.__callOut[k]&&now-global.__callOut[k]<3600000) throw new Error("call cooldown for this number (1/hour)"); global.__callOut[k]=now; }
     if (!calls || !voip) throw new Error("call manager not ready");
     const call = await calls.place(jid);
     call.on("debug", (ev) => console.log("[call] debug", ev?.type || ev?.kind || JSON.stringify(ev).slice(0, 160)));

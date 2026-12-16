@@ -17,7 +17,7 @@ const MAX_BYTES = 16 * 1024 * 1024;
 // Refuse loopback/private/link-local hosts so the bot can't be pointed
 // at internal addresses. (Hostname-only check; redirects re-checked.)
 function isPrivateHost(host) {
-    const h = host.toLowerCase();
+    const h = host.toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");
     if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal")) return true;
     const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
     if (m) {
@@ -25,7 +25,7 @@ function isPrivateHost(host) {
         return a === 0 || a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) ||
                (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224;
     }
-    return h === "::1" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80");
+    return h==="::1"||h==="::"||h.startsWith("fc")||h.startsWith("fd")||h.startsWith("fe8")||h.startsWith("fe9")||h.startsWith("fea")||h.startsWith("feb")||h.startsWith("::ffff:");
 }
 
 async function fetchDirectVideo(url) {
