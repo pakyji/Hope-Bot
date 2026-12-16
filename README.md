@@ -94,7 +94,7 @@ in English. Example: `hope how are you` or `hope menu`.
 
 - Anti-view-once and anti-delete reveal, in the same chat where it happened
 - Auto reel download, auto sticker, voice-note to text, song MP3
-- Fresh animated menu every time — anime, Marvel, racing and more styles
+- Fresh animated menu every time — realistic premium styles, never the same twice
 - Ban-protection pacing: cooldowns, jitter, reconnect backoff
 - Session pairing site with QR + pairing code, multi-visitor
 
