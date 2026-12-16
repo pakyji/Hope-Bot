@@ -1,1 +1,1 @@
-{"version": "3.0.3", "features": ["Gist plugins: .install <gist link>, .plugins, .remove <name> (owner only, safety scanned)", "219 commands", "Just say hope"]}
+{"version": "3.0.5", "features": [".backup and .health are owner only", "220 commands", "Just say hope"]}
