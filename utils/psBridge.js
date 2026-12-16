@@ -17,7 +17,9 @@ const http = require("http");
 const crypto = require("crypto");
 
 const OWNER_SENDER_NUMBER = process.env.OWNER_NUMBER || ""; // only sender allowed
-const SYNDICATE_JID = process.env.WA_SYNDICATE_JID || "";
+const { getMainGroupJid } = require("./mainGroup");
+// Relay target = main group (.setmain), env group as fallback.
+function SYNDICATE_JID() { return getMainGroupJid(); }
 const PENDING_TTL_MS = 10 * 60 * 1000;
 
 let pending = null; // {text, chatJid, at}
@@ -62,6 +64,7 @@ function relayCapOk() {
 // unrelayable media becomes an honest English note instead.
 async function handleWaSend(data) {
     if (!sockRef) return { code: 503, body: { ok: false, error: "whatsapp not connected" } };
+    if (!SYNDICATE_JID()) return { code: 503, body: { ok: false, error: "no main group set" } };
     data = data && typeof data === "object" ? data : {};
     const uid = data.uid ? String(data.uid) : "";
     if (uid && seenRelayUids.has(uid)) return { code: 200, body: { ok: true, duplicate: true } };
@@ -81,7 +84,7 @@ async function handleWaSend(data) {
 
     // Legacy payload: pre-labelled plain text, relay untouched.
     if (!structured && !media && !note) {
-        await sockRef.sendMessage(SYNDICATE_JID, { text: caption.slice(0, 1000) });
+        await sockRef.sendMessage(SYNDICATE_JID(), { text: caption.slice(0, 1000) });
         console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
         return { code: 200, body: { ok: true } };
     }
@@ -92,7 +95,7 @@ async function handleWaSend(data) {
 
     if (note && !media) {
         const text = head + ": " + note + (caption ? " — " + caption.slice(0, 900) : "");
-        await sockRef.sendMessage(SYNDICATE_JID, { text });
+        await sockRef.sendMessage(SYNDICATE_JID(), { text });
         console.log("[psBridge] PS -> WA relayed note");
         return { code: 200, body: { ok: true, note: true } };
     }
@@ -110,7 +113,7 @@ async function handleWaSend(data) {
             const why = buffer && buffer.length > MEDIA_CAP_BYTES
                 ? "that is too large to relay to WhatsApp (16 MB limit)"
                 : "that could not be relayed to WhatsApp";
-            await sockRef.sendMessage(SYNDICATE_JID, {
+            await sockRef.sendMessage(SYNDICATE_JID(), {
                 text: head + ": sent a " + what + " " + why + "." + (caption ? " — " + caption.slice(0, 900) : ""),
             });
             console.log("[psBridge] PS -> WA media note (" + kind + ", unusable payload)");
@@ -118,24 +121,24 @@ async function handleWaSend(data) {
         }
         try {
             if (kind === "image") {
-                await sockRef.sendMessage(SYNDICATE_JID, { image: buffer, caption: labelled });
+                await sockRef.sendMessage(SYNDICATE_JID(), { image: buffer, caption: labelled });
             } else if (kind === "video") {
-                await sockRef.sendMessage(SYNDICATE_JID, { video: buffer, caption: labelled });
+                await sockRef.sendMessage(SYNDICATE_JID(), { video: buffer, caption: labelled });
             } else if (kind === "sticker") {
-                await sockRef.sendMessage(SYNDICATE_JID, { text: labelled });
-                await sockRef.sendMessage(SYNDICATE_JID, { sticker: buffer });
+                await sockRef.sendMessage(SYNDICATE_JID(), { text: labelled });
+                await sockRef.sendMessage(SYNDICATE_JID(), { sticker: buffer });
             } else if (kind === "voice" || kind === "audio") {
-                await sockRef.sendMessage(SYNDICATE_JID, { text: labelled });
+                await sockRef.sendMessage(SYNDICATE_JID(), { text: labelled });
                 // PSN voice is audio/3gpp; WhatsApp voice notes want
                 // ogg/opus, so only mark ptt for opus, else plain audio.
                 const isOpus = /ogg|opus/i.test(mime);
-                await sockRef.sendMessage(SYNDICATE_JID, {
+                await sockRef.sendMessage(SYNDICATE_JID(), {
                     audio: buffer,
                     ptt: kind === "voice" && isOpus,
                     mimetype: mime || "audio/3gpp",
                 });
             } else {
-                await sockRef.sendMessage(SYNDICATE_JID, {
+                await sockRef.sendMessage(SYNDICATE_JID(), {
                     document: buffer, fileName,
                     mimetype: mime || "application/octet-stream", caption: labelled,
                 });
@@ -144,7 +147,7 @@ async function handleWaSend(data) {
             console.error("[psBridge] media relay send failed (" + kind + "):", e.message);
             const what = kind === "voice" ? "voice message" : kind;
             try {
-                await sockRef.sendMessage(SYNDICATE_JID, {
+                await sockRef.sendMessage(SYNDICATE_JID(), {
                     text: head + ": sent a " + what + " that could not be relayed to WhatsApp.",
                 });
             } catch (e2) {}
@@ -154,7 +157,7 @@ async function handleWaSend(data) {
         return { code: 200, body: { ok: true } };
     }
 
-    await sockRef.sendMessage(SYNDICATE_JID, { text: labelled.slice(0, 1000) });
+    await sockRef.sendMessage(SYNDICATE_JID(), { text: labelled.slice(0, 1000) });
     console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
     return { code: 200, body: { ok: true } };
 }
@@ -286,7 +289,7 @@ function startBridgeServer(sock) {
 }
 
 module.exports = {
-    isInayat, psRelay, psConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, SYNDICATE_JID,
+    isInayat, psRelay, psConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, mainGroupJid: SYNDICATE_JID,
     // Test hooks (not part of the bridge contract).
     handleWaSend,
     _setSock: (s) => { sockRef = s; },
