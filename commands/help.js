@@ -169,7 +169,7 @@ function buildListText(commands, filter) {
     lines.push("━━━━━━━━━━━━");
     lines.push("💡 Usage: put a dot before the command — like *.ping* or *.tagall hello*");
     lines.push("💡 Command details: *.help <command>* — like *.help tag*");
-    lines.push("💡 Works without a dot too: *gay ping*");
+    lines.push("💡 Works without a dot too: *hope ping*");
     lines.push("     𝓑𝔂 𝓟𝓻𝓸𝓯𝓮𝓼𝓼𝓸𝓻");
     return { text: lines.join("\n"), shown: shown.length };
 }

@@ -8,7 +8,7 @@
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Version](https://img.shields.io/badge/Version-1.1.0-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-234-f0b429?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.1.1-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-234-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -53,6 +53,9 @@ appears on the site and is also sent to your own WhatsApp chat.
 | PS relay | Optional | `.psrelay on/off/status` controls the PS group to WhatsApp auto-relay. |
 | Sticker packs | Optional | `.tstickers <t.me/addstickers/<pack>>` downloads a Telegram sticker pack: preview stickers plus a ZIP of the whole pack. |
 | All bridges | Optional | `.all <text>` sends one owner message to every connected bridge (Telegram, Discord and PS) at once. |
+| Song on bridges | Optional | `.song <name>` sends the song audio to WhatsApp and every connected bridge (Telegram, Discord and PS). |
+| Pin on bridges | Optional | `.pin` pins the quoted message on WhatsApp and every connected bridge that supports pinning. |
+| TGS stickers | Optional | Telegram TGS (Lottie) stickers are converted to animated WebP stickers on WhatsApp. |
 | Bridge schedules | Optional | `.bschedule` schedules bridge messages for later (owner only). |
 | Auto-translate | Optional | `.autotranslate on/off` auto-translates relayed bridge messages into English. |
 | Third Telegram | Optional | `.t3` connects a third Telegram account (own session and chosen chat, same login flow as `.t`). |

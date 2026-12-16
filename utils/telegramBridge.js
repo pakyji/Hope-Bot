@@ -43,8 +43,9 @@
 // Telegram -> WA: messages in the chosen chat relay to the
 // Syndicate group, labelled Telegram, Telegram2 or Telegram3 —
 // text plus media (stickers, photos, video/GIF, voice/audio,
-// documents up to 16 MB; animated webm stickers are converted to
-// animated WebP, tgs stickers get an honest note). Relay text /
+// documents up to 16 MB; animated webm and tgs (lottie) stickers
+// are converted to animated WebP, with an honest note only when
+// conversion fails). Relay text /
 // captions pass through utils/autoTranslate.js maybeTranslate(text)
 // when that module exists; otherwise the original text relays.
 // Loop guards are shared across all three accounts: a message any
@@ -161,6 +162,21 @@ async function webmToAnimatedSticker(buffer) {
     } finally {
         try { fs.unlinkSync(inPath); } catch (e) {}
         for (const p of outs) try { fs.unlinkSync(p); } catch (e) {}
+    }
+}
+
+// Telegram tgs (lottie) stickers -> animated WebP via
+// utils/tgsConvert.js (Skia Skottie WASM + ffmpeg). Lazy-required
+// and failure-proof: any problem returns null and the caller sends
+// the honest note instead of crashing the relay.
+async function tgsToAnimatedSticker(buffer) {
+    try {
+        const mod = require("./tgsConvert");
+        if (!mod || typeof mod.tgsToAnimatedSticker !== "function") return null;
+        const out = await mod.tgsToAnimatedSticker(buffer);
+        return out && out.length && out.length <= STICKER_SEND_CAP ? out : null;
+    } catch (e) {
+        return null;
     }
 }
 
@@ -571,6 +587,18 @@ function createBridge(cfg) {
                 await sockRef.sendMessage(SYNDICATE_JID, { text: cap });
                 if (webp) await sockRef.sendMessage(SYNDICATE_JID, { sticker: webp });
                 else await sockRef.sendMessage(SYNDICATE_JID, { video: buffer, gifPlayback: true });
+            } else if (media.kind === "sticker-tgs") {
+                const webp = await tgsToAnimatedSticker(buffer);
+                if (webp) {
+                    await sockRef.sendMessage(SYNDICATE_JID, { text: cap });
+                    await sockRef.sendMessage(SYNDICATE_JID, { sticker: webp });
+                } else {
+                    // Conversion failed — honest note fallback.
+                    await sockRef.sendMessage(SYNDICATE_JID, {
+                        text: head + ": sent an animated sticker (Telegram lottie stickers cannot be shown on WhatsApp)." +
+                            (caption ? " \u2014 " + caption.slice(0, 900) : ""),
+                    });
+                }
             } else if (media.kind === "photo") {
                 await sockRef.sendMessage(SYNDICATE_JID, { image: buffer, caption: cap });
             } else if (media.kind === "video") {
@@ -596,14 +624,14 @@ function createBridge(cfg) {
         } catch (e) {
             console.error(logTag + " media relay send failed (" + media.kind + "):", e.message);
             try {
-                await sockRef.sendMessage(SYNDICATE_JID, { text: head + ": sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be relayed to WhatsApp." });
+                await sockRef.sendMessage(SYNDICATE_JID, { text: head + ": sent a " + media.kind.replace("sticker-animated", "sticker").replace("sticker-tgs", "sticker") + " that could not be relayed to WhatsApp." });
             } catch (e2) {}
             return false;
         }
     }
 
     // Honest note for media we cannot or will not download
-    // (too large, tgs lottie sticker, location/poll/etc).
+    // (too large, location/poll/etc).
     async function relayNoteToWhatsApp(chatTitleText, name, note, caption) {
         const text = relayLabel(chatTitleText, name) + ": " + note + (caption ? " — " + caption.slice(0, 900) : "");
         if (!(await relayGate(true))) return false;
@@ -657,7 +685,7 @@ function createBridge(cfg) {
     }
     function tooLargeNote(media) {
         const mb = media.size ? " (" + Math.round(media.size / 1024 / 1024) + " MB)" : "";
-        const what = media.kind === "sticker-animated" ? "sticker" : media.kind;
+        const what = media.kind.startsWith("sticker") ? "sticker" : media.kind;
         return "sent a " + what + mb + " — too large to relay (16 MB limit).";
     }
 
@@ -688,7 +716,7 @@ function createBridge(cfg) {
         if (message.sticker) {
             const s = message.sticker;
             const kind = s.is_video ? "sticker-animated" : s.is_animated ? "sticker-tgs" : "sticker";
-            return { kind, fileId: s.file_id, size: Number(s.file_size || 0), mime: s.is_video ? "video/webm" : "image/webp" };
+            return { kind, fileId: s.file_id, size: Number(s.file_size || 0), mime: s.is_video ? "video/webm" : s.is_animated ? "application/x-tgsticker" : "image/webp" };
         }
         if (Array.isArray(message.photo) && message.photo.length) {
             const p = message.photo[message.photo.length - 1];
@@ -746,10 +774,6 @@ function createBridge(cfg) {
         const name = (message.from && ([message.from.first_name, message.from.last_name].filter(Boolean).join(" ") || message.from.username)) || "Telegram";
         if (!media) { await relayTextToWhatsApp(chatCache.title, name, content); return; }
         if (media.kind === "other") { await relayNoteToWhatsApp(chatCache.title, name, media.note, content); return; }
-        if (media.kind === "sticker-tgs") {
-            await relayNoteToWhatsApp(chatCache.title, name, "sent an animated sticker (Telegram lottie stickers cannot be shown on WhatsApp).", content);
-            return;
-        }
         if (media.size && media.size > mediaCapFor(media.kind)) {
             await relayNoteToWhatsApp(chatCache.title, name, tooLargeNote(media), content);
             return;
@@ -760,7 +784,7 @@ function createBridge(cfg) {
             buffer = await downloadBotFile(media.fileId);
         } catch (e) {
             console.error(logTag + " media download failed (" + media.kind + "):", e.message);
-            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be downloaded from Telegram.", content);
+            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker").replace("sticker-tgs", "sticker") + " that could not be downloaded from Telegram.", content);
             return;
         }
         if (!buffer || !buffer.length || buffer.length > mediaCapFor(media.kind)) {
@@ -957,17 +981,13 @@ function createBridge(cfg) {
         } catch (e) {}
         if (!media) { await relayTextToWhatsApp(chatCache.title, name, content); return; }
         if (media.kind === "other") { await relayNoteToWhatsApp(chatCache.title, name, media.note, content); return; }
-        if (media.kind === "sticker-tgs") {
-            await relayNoteToWhatsApp(chatCache.title, name, "sent an animated sticker (Telegram lottie stickers cannot be shown on WhatsApp).", content);
-            return;
-        }
         if (media.size && media.size > mediaCapFor(media.kind)) {
             await relayNoteToWhatsApp(chatCache.title, name, tooLargeNote(media), content);
             return;
         }
         if (!withinCap(relayTimes, RELAY_CAP_PER_HOUR)) return;
         if (!tgClient || typeof tgClient.downloadMedia !== "function") {
-            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be downloaded from Telegram.", content);
+            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker").replace("sticker-tgs", "sticker") + " that could not be downloaded from Telegram.", content);
             return;
         }
         let buffer;
@@ -978,7 +998,7 @@ function createBridge(cfg) {
             ]);
         } catch (e) {
             console.error(logTag + " media download failed (" + media.kind + "):", safeErr(e));
-            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be downloaded from Telegram.", content);
+            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker").replace("sticker-tgs", "sticker") + " that could not be downloaded from Telegram.", content);
             return;
         }
         if (buffer && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer);
@@ -1089,9 +1109,9 @@ function createBridge(cfg) {
 
     // Download a whole sticker pack by short name (t.me/addstickers/<name>)
     // through this logged-in own account. Returns converted buffers:
-    // static webp as-is, animated webm -> animated WebP when possible
-    // (original webm kept in the zip when conversion fails), tgs kept
-    // as the original lottie file. Caps keep the ZIP under WhatsApp's
+    // static webp as-is, animated webm and tgs (lottie) -> animated
+    // WebP when possible (original file kept in the zip when
+    // conversion fails). Caps keep the ZIP under WhatsApp's
     // 16 MB document limit; anything skipped is counted honestly.
     let packDownloadTimes = [];
     async function fetchStickerPack(shortName, opts) {
@@ -1117,7 +1137,7 @@ function createBridge(cfg) {
         const docs = (res && res.documents) || [];
         if (!docs.length) throw new Error("That sticker pack is empty or could not be read.");
         const stickers = [];
-        let totalBytes = 0, skipped = 0, tgsCount = 0, animatedCount = 0;
+        let totalBytes = 0, skipped = 0, tgsCount = 0, tgsConverted = 0, animatedCount = 0;
         for (const doc of docs.slice(0, maxStickers)) {
             const mime = String(doc.mimeType || "");
             const size = Number(doc.size || 0);
@@ -1137,7 +1157,15 @@ function createBridge(cfg) {
                 const webp = await webmToAnimatedSticker(buffer).catch(() => null);
                 if (webp) { buffer = webp; ext = "webp"; } else { ext = "webm"; }
             } else if (mime === "application/x-tgsticker") {
-                ext = "tgs"; animated = true; tgsCount++;
+                animated = true; tgsCount++;
+                // Convert to animated WebP for preview + zip; cap
+                // conversions per pack so a huge pack cannot stall
+                // the bot — the rest keep the original .tgs file.
+                const webp = tgsConverted < 60
+                    ? await tgsToAnimatedSticker(buffer).catch(() => null)
+                    : null;
+                if (webp) { buffer = webp; ext = "webp"; tgsConverted++; }
+                else ext = "tgs";
             } else if (mime === "image/png") ext = "png";
             else if (mime && mime !== "image/webp") ext = mime.split("/")[1] || "bin";
             if (totalBytes + buffer.length > maxTotalBytes) { skipped++; continue; }
@@ -1151,7 +1179,7 @@ function createBridge(cfg) {
             shortName: String(set.shortName || shortName),
             total: docs.length,
             stickers, skipped: skipped + Math.max(0, docs.length - maxStickers),
-            tgsCount, animatedCount, totalBytes,
+            tgsCount, tgsConverted, tgsFailed: tgsCount - tgsConverted, animatedCount, totalBytes,
             account: label, username: (tgMe && tgMe.username) || "",
         };
     }

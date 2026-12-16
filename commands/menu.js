@@ -61,8 +61,9 @@ ${H("Fun & Games")}
 
 ${H("Tools & Info")}
 .weather  .search  .calc  .ping  .qr
-.t  .t2  .t3  .d  .ps  .all  .bridge
+.t  .t2  .t3  .d  .ps  .bridge
 .bschedule  .autotranslate  .psrelay  .tstickers
+.song  .pin  .all
 
 ${H("Economy & Levels")}
 .balance  .daily  .shop  .rank
