@@ -4,6 +4,7 @@
 // latest commit/version and includes it. Usage: .forceupdate [note]
 const B = require("../utils/bigPack");
 const { sendUpdateNotification } = require("../utils/updateNotify");
+const { getMainGroupJid } = require("../utils/mainGroup");
 
 module.exports = B.safe("forceupdate", "Force-send update notification now, even without a version bump (owner only). Usage: .forceupdate [note]", async (sock, msg, sender, args) => {
     if (!(await B.requireOwner(sock, msg, sender))) return;
@@ -11,11 +12,11 @@ module.exports = B.safe("forceupdate", "Force-send update notification now, even
     const r = await sendUpdateNotification(sock, { force: true, checkRepo: true, customText: note || null });
     // If the command was typed inside the Hope Community group, the notification
     // itself is the confirmation — do not double-post.
-    const group = process.env.HOPE_GROUP_JID || "";
+    const group = getMainGroupJid();
     if (sender !== group) {
         const repoLine = r.repo && r.repo.ok
             ? `Repo checked: ${r.repo.shortSha}${r.repo.newerVersion ? `, new version v${r.repo.repoVersion} waiting in repo` : ""}.`
             : "Repo check failed, notification sent anyway.";
-        await B.send(sock, msg, sender, `✅ Force update notification sent to the Hope Community group (v${r.version}).\n${repoLine}`);
+        await B.send(sock, msg, sender, `✅ Force update notification sent to the main group (v${r.version}).\n${repoLine}`);
     }
 });
