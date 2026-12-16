@@ -1,9 +1,8 @@
 {
-  "version": "1.1.5",
+  "version": "1.1.6",
   "features": [
-    ".remind sets a reminder in this chat (10m, 2h, 1d, list, cancel)",
-    ".screenshot sends a real screenshot of any public website (blank frames are retried, never sent)",
-    ".currency converts money at live xe.com rates, e.g. .currency 100 eur pkr",
+    ".song asks: reply 1 = WhatsApp + all bridges, 2 = WhatsApp only (.song all/.song wa shortcuts)",
+    "Fixed .song arriving twice on WhatsApp (bridge echo guard)",
     "Just say hope"
   ]
 }
