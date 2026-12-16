@@ -7,7 +7,8 @@ const B = require("../utils/bigPack");
 const { getMainGroupJid, setMainGroupJid, clearMainGroup, isMainGroupSet } = require("../utils/mainGroup");
 
 module.exports = B.safe("setmain", "Make this group the main group for bridge relays and logs (owner only). Usage: .setmain | .setmain status | .setmain off", async (sock, msg, sender, args) => {
-    if (!(await B.requireOwner(sock, msg, sender))) return;
+    console.log("[setmain] attempt in " + (String(sender).endsWith("@g.us") ? "group" : "private chat"));
+    if (!(await B.requireOwner(sock, msg, sender))) { console.log("[setmain] owner check failed"); return; }
     const arg = (args || []).join(" ").trim().toLowerCase();
     if (arg === "status") {
         const cur = getMainGroupJid();
