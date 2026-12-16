@@ -9,9 +9,9 @@
 // Own-account userbot mode stays as fallback when no bot token is
 // set. TELEGRAM_MODE / TELEGRAM_MODE_2 ("bot" or "userbot") forces
 // one mode explicitly.
-//  - Account 1: .telegram  (session utils/telegramSession.txt or
+//  - Account 1: .t  (session utils/telegramSession.txt or
 //    TELEGRAM_SESSION env, chat choice utils/telegramChat.json)
-//  - Account 2: .telegram2 (session utils/telegramSession2.txt or
+//  - Account 2: .t2 (session utils/telegramSession2.txt or
 //    TELEGRAM_SESSION_2 env, chat choice utils/telegramChat2.json)
 // Account 1 uses TELEGRAM_API_ID + TELEGRAM_API_HASH app
 // credentials (from my.telegram.org). Account 2 can use its own
@@ -20,8 +20,9 @@
 // one half of a pair is an honest configuration error — a half
 // credential is never mixed with the other account's half.
 // Login is owner-only from WhatsApp private chat:
-// .telegram login <phone>, then .telegram code <code>, and
-// .telegram password <2FA> if asked (same with .telegram2).
+// .t login <phone>, then .t code <code>, and
+// .t password <2FA> if asked (same with .t2). Old .telegram /
+// .telegram2 names stay as hidden aliases in the loader.
 // Session strings are gitignored, never logged, never in backups.
 // The GramJS package is lazy-required, so a deployment without it
 // (or without the env) stays idle and honest instead of crashing.
@@ -30,7 +31,7 @@
 // adding a BotFather token switches the account to badge-bot mode
 // even if TELEGRAM_API_ID/HASH are still set.
 //
-// WA -> Telegram: `.telegram <message>` / `.telegram2 <message>`
+// WA -> Telegram: `.t <message>` / `.t2 <message>`
 // posts to that account's chosen chat. Telegram -> WA: messages in
 // the chosen chat relay to the Syndicate group, labelled Telegram
 // or Telegram2. Loop guards are shared across both accounts: a
@@ -101,7 +102,7 @@ function maskPhone(phone) {
 //   tokenEnv, tokenEnvAlt, modeEnv, autoConnectWithoutSession }
 function createBridge(cfg) {
     const label = cfg.label;           // "Telegram" | "Telegram2"
-    const cmd = cfg.cmd;               // ".telegram" | ".telegram2"
+    const cmd = cfg.cmd;               // ".t" | ".t2"
     const logTag = cfg.logTag;         // "[telegramBridge]" | "[telegramBridge2]"
     const STATE_PATH = cfg.statePath;
     const SESSION_PATH = cfg.sessionPath;
@@ -166,15 +167,36 @@ function createBridge(cfg) {
     function configured() { return Boolean(mode()); }
 
     // ---------------- shared state ----------------
+    // A chosen userbot chat must keep its peer kind + access hash:
+    // a bare numeric id is not enough for GramJS after a restart
+    // (StringSession does not persist the entity cache), and a
+    // basic group that migrated to a supergroup only accepts the
+    // migrated channel peer — sending to the old chat id fails
+    // with PEER_ID_INVALID. Old state files without these fields
+    // still load; the peer is then re-resolved from dialogs.
+    function normalizeChatEntry(c) {
+        if (!c || c.id == null) return null;
+        return {
+            id: String(c.id),
+            title: String(c.title || "chat"),
+            type: String(c.type || ""),
+            peerKind: ["user", "chat", "channel"].includes(c.peerKind) ? c.peerKind : "",
+            accessHash: c.accessHash != null && String(c.accessHash) !== "" ? String(c.accessHash) : "",
+            username: String(c.username || ""),
+        };
+    }
     function loadState() {
         try {
             const s = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
             if (s && s.chat && s.chat.id) {
-                chatCache = { id: String(s.chat.id), title: String(s.chat.title || "chat"), type: String(s.chat.type || "") };
+                chatCache = normalizeChatEntry(s.chat);
                 chatMode = s.chatMode || "bot"; // state files from before userbot mode
             }
             if (s && Number.isFinite(s.offset)) offset = s.offset;
-            if (s && Array.isArray(s.knownChats)) for (const c of s.knownChats) if (c && c.id) knownChats.set(String(c.id), c);
+            if (s && Array.isArray(s.knownChats)) for (const c of s.knownChats) {
+                const entry = normalizeChatEntry(c);
+                if (entry) knownChats.set(entry.id, entry);
+            }
         } catch (e) {}
     }
     function saveState() {
@@ -190,9 +212,55 @@ function createBridge(cfg) {
     }
     function rememberChat(chat) {
         if (!chat || chat.id == null) return null;
-        const entry = { id: String(chat.id), title: chatTitle(chat), type: String(chat.type || "") };
+        const prev = knownChats.get(String(chat.id));
+        const entry = normalizeChatEntry({
+            id: chat.id,
+            title: chatTitle(chat),
+            type: chat.type || (prev && prev.type) || "",
+            peerKind: chat.peerKind || (prev && prev.peerKind) || "",
+            accessHash: chat.accessHash != null && String(chat.accessHash) !== "" ? chat.accessHash : (prev && prev.accessHash) || "",
+            username: chat.username || (prev && prev.username) || "",
+        });
         knownChats.set(entry.id, entry);
+        // Keep the chosen chat's peer details fresh too.
+        if (chatCache && String(chatCache.id) === entry.id && entry.peerKind) chatCache = entry;
         return entry;
+    }
+
+    // Marked peer id (user +, basic chat -, channel -100...) for a
+    // GramJS entity, plus the peer kind/access hash needed to send.
+    function entityPeerInfo(entity) {
+        if (!entity || entity.id == null) return null;
+        const rawId = String(entity.id);
+        const accessHash = entity.accessHash != null ? String(entity.accessHash) : "";
+        const username = entity.username || "";
+        // Basic group migrated to a supergroup: only the migrated
+        // channel peer accepts messages now.
+        if (entity.migratedTo && entity.migratedTo.channelId != null) {
+            return {
+                id: "-100" + String(entity.migratedTo.channelId),
+                type: "group",
+                peerKind: "channel",
+                accessHash: entity.migratedTo.accessHash != null ? String(entity.migratedTo.accessHash) : accessHash,
+                username,
+            };
+        }
+        if (entity.className === "Channel" || entity.className === "ChannelForbidden") {
+            return { id: "-100" + rawId.replace(/^-100/, ""), type: entity.megagroup ? "group" : "channel", peerKind: "channel", accessHash, username };
+        }
+        if (entity.className === "Chat" || entity.className === "ChatForbidden" || entity.className === "ChatEmpty") {
+            return { id: "-" + rawId.replace(/^-/, ""), type: "group", peerKind: "chat", accessHash: "", username };
+        }
+        return { id: rawId.replace(/^-/, ""), type: "private", peerKind: "user", accessHash, username };
+    }
+    function dialogChatEntry(d) {
+        const info = entityPeerInfo(d && d.entity);
+        if (info) return { ...info, title: d.title || d.name || "chat" };
+        return {
+            id: String(d.id),
+            title: d.title || d.name || "chat",
+            type: d.isChannel ? "channel" : d.isGroup ? "group" : "private",
+        };
     }
 
     // Chats available for "<cmd> chats / set". In userbot mode this
@@ -203,11 +271,7 @@ function createBridge(cfg) {
                 const dialogs = await tgClient.getDialogs({ limit: 50 });
                 for (const d of dialogs || []) {
                     if (!d || d.id == null) continue;
-                    rememberChat({
-                        id: String(d.id),
-                        title: d.title || d.name || "chat",
-                        type: d.isChannel ? "channel" : d.isGroup ? "group" : "private",
-                    });
+                    rememberChat(dialogChatEntry(d));
                 }
                 saveState();
             } catch (e) { console.error(logTag + " getDialogs failed:", e.message); }
@@ -229,10 +293,10 @@ function createBridge(cfg) {
                 if (!tgReady) throw new Error(label + " account is not logged in yet. Use " + cmd + " login <phone> in private chat first.");
                 const entity = await tgClient.getEntity(sel).catch(() => null);
                 if (entity) {
+                    const info = entityPeerInfo(entity) || { id: sel, type: "private", peerKind: "", accessHash: "", username: "" };
                     pick = rememberChat({
-                        id: sel,
+                        ...info,
                         title: entity.title || [entity.firstName, entity.lastName].filter(Boolean).join(" ") || entity.username || "chat",
-                        type: entity.className === "Channel" ? "channel" : entity.className === "Chat" ? "group" : "private",
                     });
                 }
             } else {
@@ -278,6 +342,76 @@ function createBridge(cfg) {
         sendTimes.push(lastSendAt);
     }
 
+    // Build a GramJS InputPeer from the saved peer kind + access
+    // hash. Returns null for old saved chats without peer details.
+    function savedInputPeer(chat) {
+        if (!chat || !chat.peerKind || !tgClient || !tgClient._gram) return null;
+        const Api = tgClient._gram.Api;
+        const id = String(chat.id);
+        try {
+            if (chat.peerKind === "chat") return new Api.InputPeerChat({ chatId: BigInt(id.replace(/^-/, "")) });
+            if (!chat.accessHash) return null;
+            if (chat.peerKind === "channel") return new Api.InputPeerChannel({ channelId: BigInt(id.replace(/^-100/, "")), accessHash: BigInt(chat.accessHash) });
+            if (chat.peerKind === "user") return new Api.InputPeerUser({ userId: BigInt(id.replace(/^-/, "")), accessHash: BigInt(chat.accessHash) });
+        } catch (e) { return null; }
+        return null;
+    }
+
+    // Re-resolve the chosen chat from a fresh dialog list (this
+    // also refreshes GramJS's entity cache and our saved access
+    // hash, and follows basic-group -> supergroup migration).
+    // Falls back to getEntity. Returns an InputPeer/entity or null.
+    async function refreshInputPeer(chat) {
+        if (!tgClient) return null;
+        try {
+            const dialogs = await tgClient.getDialogs({ limit: 100 });
+            for (const d of dialogs || []) {
+                if (!d || d.id == null) continue;
+                const entry = rememberChat(dialogChatEntry(d));
+                if (entry.id === String(chat.id) || String(d.id) === String(chat.id)) {
+                    if (chatCache && String(chatCache.id) === String(chat.id)) { chatCache = entry; saveState(); }
+                    return d.inputEntity || d.entity || savedInputPeer(entry);
+                }
+            }
+        } catch (e) { console.error(logTag + " getDialogs refresh failed:", e.message); }
+        try {
+            const entity = await tgClient.getEntity(chat.username ? "@" + chat.username : String(chat.id));
+            if (entity) {
+                const info = entityPeerInfo(entity);
+                if (info) {
+                    const entry = rememberChat({ ...info, title: chat.title });
+                    if (chatCache && String(chatCache.id) === String(chat.id)) { chatCache = entry; saveState(); }
+                }
+                return entity;
+            }
+        } catch (e) { /* fall through to honest error */ }
+        return null;
+    }
+
+    async function sendUserbotMessage(chat, body) {
+        let peer = savedInputPeer(chat);
+        if (!peer) peer = await refreshInputPeer(chat);
+        if (!peer) peer = String(chat.id); // last resort: GramJS cache
+        try {
+            return await tgClient.sendMessage(peer, { message: body });
+        } catch (e) {
+            if (!safeErr(e).includes("PEER_ID_INVALID")) throw e;
+            console.error(logTag + " send peer invalid (" + (chat.type || "chat") + "/" + (chat.peerKind || "unknown") + "), refreshing entity and retrying once");
+            const fresh = await refreshInputPeer(chatCache && String(chatCache.id) === String(chat.id) ? chatCache : chat);
+            if (!fresh || fresh === peer) {
+                throw new Error("Telegram could not send to " + chat.title + " (PEER_ID_INVALID). Run " + cmd + " chats, then " + cmd + " set <number> again, then retry.");
+            }
+            try {
+                return await tgClient.sendMessage(fresh, { message: body });
+            } catch (e2) {
+                if (safeErr(e2).includes("PEER_ID_INVALID")) {
+                    throw new Error("Telegram could not send to " + chat.title + " (PEER_ID_INVALID). Run " + cmd + " chats, then " + cmd + " set <number> again, then retry.");
+                }
+                throw e2;
+            }
+        }
+    }
+
     async function sendToTelegram(text) {
         const m = mode();
         if (!m) throw new Error(label + " is not configured on the deployment. Set " + cfg.tokenEnv + " (BotFather bot token) or " + cfg.apiIdEnv + " + " + cfg.apiHashEnv + " (own account).");
@@ -289,12 +423,13 @@ function createBridge(cfg) {
         const body = String(text).slice(0, 4000);
         if (m === "userbot") {
             if (!tgReady || !tgClient) throw new Error(label + " account is not logged in yet. Use " + cmd + " login <phone> in private chat first.");
-            const out = await tgClient.sendMessage(chat.id, { message: body });
+            const out = await sendUserbotMessage(chat, body);
+            const effChat = chatCache && chatMode === "userbot" ? chatCache : chat;
             if (out && out.id != null) {
-                sharedSentIds.add(chat.id + ":" + out.id);
+                sharedSentIds.add(effChat.id + ":" + out.id);
                 sharedSentIds = trimSet(sharedSentIds, 400);
             }
-            return { chat, messageId: out && out.id };
+            return { chat: effChat, messageId: out && out.id };
         }
         const out = await api("sendMessage", { chat_id: chat.id, text: body });
         return { chat, messageId: out && out.message_id };
@@ -412,7 +547,7 @@ function createBridge(cfg) {
             autoReconnect: true,
             deviceModel: "Hope Bot",
             systemVersion: "Hope Bot bridge",
-            appVersion: "1.0.6",
+            appVersion: "1.0.7",
         };
         if (gram.Logger && gram.LogLevel) opts.baseLogger = new gram.Logger(gram.LogLevel.ERROR);
         const creds = apiCreds();
@@ -652,7 +787,7 @@ function createBridge(cfg) {
 
 const account1 = createBridge({
     label: "Telegram",
-    cmd: ".telegram",
+    cmd: ".t",
     logTag: "[telegramBridge]",
     statePath: process.env.TELEGRAM_STATE_PATH || path.join(__dirname, "telegramChat.json"),
     sessionPath: process.env.TELEGRAM_SESSION_PATH || path.join(__dirname, "telegramSession.txt"),
@@ -669,7 +804,7 @@ const account1 = createBridge({
 
 const account2 = createBridge({
     label: "Telegram2",
-    cmd: ".telegram2",
+    cmd: ".t2",
     logTag: "[telegramBridge2]",
     statePath: process.env.TELEGRAM_STATE_PATH_2 || path.join(__dirname, "telegramChat2.json"),
     sessionPath: process.env.TELEGRAM_SESSION_PATH_2 || path.join(__dirname, "telegramSession2.txt"),
