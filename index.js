@@ -533,6 +533,7 @@ async function startBot() {
         // 5. COMMAND DISPATCHER (Flexible Prefix with Mode Check)
         // ==========================
         let trimmedText = messageText.trim();
+        trimmedText = trimmedText.replace(/^([.,])\s+(?=[A-Za-z])/, "$1");
 
         // Natural-language trigger: "gay <command> ..." works like ".<command> ...".
         // e.g. "gay tagall", "gay groupinfo", "gay ping".
