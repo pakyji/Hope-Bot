@@ -8,7 +8,7 @@
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Commands](https://img.shields.io/badge/Commands-221-f0b429?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-226-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -71,7 +71,7 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
 ## Commands
 
-221 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
+226 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
 animated menu, `.help <name>` for one command.
 
 | Category | Examples |
@@ -85,6 +85,7 @@ animated menu, `.help <name>` for one command.
 | Plugins (owner) | `.install <gist link>` `.plugins` `.remove <name>` |
 | Auto-update (owner) | `.autoupdate on/off` — bot pulls repo updates itself and restarts |
 | Backup (owner) | `.backup` `.restore` `.health` `.logs` — settings backup/restore, bot health and log tail |
+| Convert | `.pdf2text` `.img2text` `.ocr2` `.voice2text` `.text2voice` — reply to a PDF/image/voice note to convert it |
 | Schedule (owner) | `.schedule 10m <message>` `.schedule list` `.schedule cancel <id>` — message sent at the set time |
 
 Talk to it naturally too — call it **hope** in the group and it answers
