@@ -85,8 +85,8 @@ animated menu, `.help <name>` for one command.
 | Tools & Info | `.weather` `.search` `.calc` `.ping` `.qr` |
 | Economy & Levels | `.balance` `.daily` `.shop` `.rank` |
 
-Talk to it naturally too — call it **gay** or **g** in the group and it answers
-in English. Example: `gay how are you` or `g menu`.
+Talk to it naturally too — call it **hope** in the group and it answers
+in English. Example: `hope how are you` or `hope menu`.
 
 ## Highlights
 
@@ -94,7 +94,6 @@ in English. Example: `gay how are you` or `g menu`.
 - Auto reel download, auto sticker, voice-note to text, song MP3
 - Fresh animated menu every time — anime, Marvel, racing and more styles
 - Ban-protection pacing: cooldowns, jitter, reconnect backoff
-- WhatsApp ↔ Discord bridge and PS bridge (owner-only sending)
 - Session pairing site with QR + pairing code, multi-visitor
 
 ## Safety
