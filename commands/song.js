@@ -1,9 +1,10 @@
-// .song — download a song as MP3.
-//   .song <song name>     Professor: WhatsApp + every bridge
+// .song — download a song as MP3. Professor chooses where it goes:
+//   .song all <song name> WhatsApp + every bridge
 //                         (Telegram .t/.t2/.t3, Discord .d, PS .ps).
-//                         Anyone else: WhatsApp only (old behaviour —
-//                         bridges are Professor-only).
-//   .song wa <song name>  WhatsApp only, even for Professor.
+//   .song wa <song name>  WhatsApp only.
+//   .song <song name>     Professor: bot asks all or wa first.
+//                         Anyone else: WhatsApp only (bridges are
+//                         Professor-only).
 // Same download engine/args as tools.js download_song (bundled yt-dlp
 // + QuickJS, MP3 128K, 16 MB cap, cookies + android-client retry),
 // but the file is kept so it can also go to the bridges.
@@ -93,22 +94,16 @@ async function downloadSong(query) {
     }
 }
 
-const cmd = B.safe("song", "Download a song as MP3 — Professor: WhatsApp + all bridges (.song wa <name> = WhatsApp only). Usage: .song <song name>", async (sock, msg, sender, args) => {
-    const words = (args || []).slice();
-    let waOnly = false;
-    if (words.length && String(words[0]).toLowerCase() === "wa") {
-        waOnly = true;
-        words.shift();
-    }
-    const query = words.join(" ").trim().slice(0, 120);
-    if (!query) {
-        return B.send(sock, msg, sender,
-            "🎵 Usage: .song <song name>\nExample: .song Gumrah Bohemia\n" +
-            "Professor: the song goes to WhatsApp and every bridge (Telegram, Discord, PS).\n" +
-            ".song wa <song name> sends it to WhatsApp only.");
-    }
-    const owner = await B.isOwner(sock, msg).catch(() => false);
-    const toBridges = owner && !waOnly;
+// Pending ".song <name>" choice for Professor: key chat|user ->
+// { query, expiresAt }. Reply 1 = all bridges, 2 = WhatsApp only.
+const pendingChoice = new Map();
+const CHOICE_TTL_MS = 2 * 60 * 1000;
+
+function choiceKey(msg, sender) {
+    return String(sender) + "|" + B.userKey(msg, sender);
+}
+
+async function runSong(sock, msg, sender, query, toBridges, owner, target) {
     await sock.sendPresenceUpdate("composing", sender).catch(() => {});
     await B.send(sock, msg, sender, "🎵 Searching for \"" + query + "\", please wait a moment..." +
         (toBridges ? "\nIt will go to WhatsApp and every bridge." : ""));
@@ -120,14 +115,13 @@ const cmd = B.safe("song", "Download a song as MP3 — Professor: WhatsApp + all
         return B.send(sock, msg, sender, "❌ " + String(e.message || "The song did not download, try again in a bit."));
     }
 
-    const lines = [];
+    const fails = [];
     try {
         await sock.sendMessage(sender, {
             audio: song.buffer, mimetype: "audio/mpeg", fileName: query + ".mp3",
         });
-        lines.push("📱 WhatsApp: ✅ song sent here");
     } catch (e) {
-        lines.push("📱 WhatsApp: ❌ could not send the song here");
+        fails.push("📱 WhatsApp: ❌ could not send here");
     }
 
     if (toBridges) {
@@ -138,13 +132,70 @@ const cmd = B.safe("song", "Download a song as MP3 — Professor: WhatsApp + all
             caption: "🎵 " + query,
             durationSec: Math.round(song.size / 16000), // 128K MP3 estimate
         });
-        lines.push(bridgeMedia.formatResults(results));
-    } else if (!owner && !waOnly) {
-        lines.push("Bridges are Professor-only, so the song stayed on WhatsApp.");
+        for (const r of results || []) {
+            if (!r.ok) fails.push(r.label + ": ❌ " + (r.error || "failed"));
+        }
+    } else if (!owner && target === "all") {
+        fails.push("Bridges are Professor-only, so the song stayed on WhatsApp.");
     }
-    return B.send(sock, msg, sender, "🎵 \"" + query + "\"\n" + lines.join("\n"));
+    // Short report only (user order): all good = "Sent 📤",
+    // otherwise just the failed bridges.
+    if (!fails.length) return B.send(sock, msg, sender, "Sent 📤");
+    return B.send(sock, msg, sender, "Sent 📤\n" + fails.join("\n"));
+}
+
+const cmd = B.safe("song", "Download a song as MP3. Professor: .song <name> then reply 1 = all bridges, 2 = WhatsApp only. Shortcuts: .song all <name>, .song wa <name>.", async (sock, msg, sender, args) => {
+    const words = (args || []).slice();
+    let target = null; // "all" | "wa" | null (not chosen)
+    if (words.length && ["all", "wa"].includes(String(words[0]).toLowerCase())) {
+        target = String(words[0]).toLowerCase();
+        words.shift();
+    }
+    const query = words.join(" ").trim().slice(0, 120);
+    const owner = await B.isOwner(sock, msg).catch(() => false);
+    if (!query) {
+        return B.send(sock, msg, sender,
+            "🎵 Usage: .song <song name>\n" +
+            "Professor, I will ask: reply 1 = WhatsApp + all bridges, 2 = WhatsApp only.\n" +
+            "Shortcuts: .song all <song name> / .song wa <song name>");
+    }
+    if (owner && !target) {
+        pendingChoice.set(choiceKey(msg, sender), { query, expiresAt: Date.now() + CHOICE_TTL_MS });
+        return B.send(sock, msg, sender,
+            "🎵 \"" + query + "\" — where should it go, Professor?\n" +
+            "Reply 1 = WhatsApp + all bridges (Telegram, Discord, PS)\n" +
+            "Reply 2 = WhatsApp only\n" +
+            "(reply within 2 minutes, or reply cancel)");
+    }
+    return runSong(sock, msg, sender, query, owner && target === "all", owner, target);
 });
+
+// Called from index.js for non-command messages. Returns true when
+// the message was consumed as a pending .song choice reply.
+cmd.handleChoiceReply = async (sock, msg, sender, text) => {
+    const key = choiceKey(msg, sender);
+    const pending = pendingChoice.get(key);
+    if (!pending) return false;
+    if (Date.now() > pending.expiresAt) { pendingChoice.delete(key); return false; }
+    const reply = String(text || "").trim().toLowerCase();
+    if (reply === "cancel") {
+        pendingChoice.delete(key);
+        await B.send(sock, msg, sender, "🎵 Song cancelled.");
+        return true;
+    }
+    if (reply !== "1" && reply !== "2" && reply !== "all" && reply !== "wa") {
+        if (reply.length > 20) return false; // normal chat, keep waiting
+        await B.send(sock, msg, sender,
+            "🎵 Please reply 1 = WhatsApp + all bridges, or 2 = WhatsApp only (or cancel).");
+        return true;
+    }
+    pendingChoice.delete(key);
+    const toBridges = reply === "1" || reply === "all";
+    await runSong(sock, msg, sender, pending.query, toBridges, true, toBridges ? "all" : "wa");
+    return true;
+};
 
 cmd._setDownloader = (fn) => { downloaderOverride = fn || null; };
 cmd._downloadSong = downloadSong;
+cmd._pendingChoice = pendingChoice;
 module.exports = cmd;
