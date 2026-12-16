@@ -1,6 +1,8 @@
 // bridgeMedia.js — shared media/pin sender for the bridges (.song, .pin).
 //
-//   sendAudioToBridges({ buffer, fileName, title, caption })
+//   sendAudioToBridges({ buffer, fileName, title, caption, targets })
+//   targets (optional) limits bridges, e.g. ["t","t2","t3"] Telegram
+//   only, ["d"] Discord only, ["ps"] PS only. Default: all.
 //   pinTextToBridges(text)
 //     -> Promise<Array<{ target, label, ok, error, note }>>
 //     One result per bridge in t, t2, t3, d, ps order. Each bridge is
@@ -469,10 +471,12 @@ async function psPinText(text) {
 }
 
 // ---- runners ----
-async function runAll(handlers) {
+async function runAll(handlers, targets) {
+    const wanted = Array.isArray(targets) && targets.length
+        ? ORDER.filter((t) => targets.includes(t)) : ORDER;
     const results = [];
-    for (let i = 0; i < ORDER.length; i++) {
-        const target = ORDER[i];
+    for (let i = 0; i < wanted.length; i++) {
+        const target = wanted[i];
         if (i > 0 && gapMs > 0) await new Promise((r) => setTimeout(r, gapMs));
         const now = Date.now();
         opTimes = opTimes.filter((x) => now - x < 3600000);
@@ -493,11 +497,13 @@ async function runAll(handlers) {
 
 async function sendAudioToBridges(audio) {
     const buffer = audio && audio.buffer;
+    const wanted = audio && Array.isArray(audio.targets) && audio.targets.length
+        ? ORDER.filter((t) => audio.targets.includes(t)) : ORDER;
     if (!buffer || !buffer.length) {
-        return ORDER.map((t) => ({ target: t, label: LABELS[t], ok: false, error: "no audio to send", note: "" }));
+        return wanted.map((t) => ({ target: t, label: LABELS[t], ok: false, error: "no audio to send", note: "" }));
     }
     if (buffer.length > AUDIO_CAP_BYTES) {
-        return ORDER.map((t) => ({ target: t, label: LABELS[t], ok: false, error: "audio is over the 16 MB bridge cap", note: "" }));
+        return wanted.map((t) => ({ target: t, label: LABELS[t], ok: false, error: "audio is over the 16 MB bridge cap", note: "" }));
     }
     const clean = {
         buffer,
@@ -512,7 +518,7 @@ async function sendAudioToBridges(audio) {
         t3: () => tgSendAudio("t3", clean),
         d: () => discordSendAudio(clean),
         ps: () => psSendAudio(clean),
-    });
+    }, wanted);
 }
 
 async function pinTextToBridges(text) {
