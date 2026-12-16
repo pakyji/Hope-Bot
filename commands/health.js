@@ -1,6 +1,8 @@
-// .health — bot memory + uptime snapshot. No secrets, no paths.
+// .health — owner only: bot status, version, uptime, memory. No secrets, no paths.
 const os = require("os");
 const B = require("../utils/bigPack");
+let VERSION = "?";
+try { VERSION = require("../utils/version.json").version || "?"; } catch (e) {}
 
 function mb(bytes) { return (bytes / 1024 / 1024).toFixed(1) + " MB"; }
 function fmtUptime(sec) {
@@ -10,7 +12,8 @@ function fmtUptime(sec) {
     return (d ? d + "d " : "") + h + "h " + m + "m " + s + "s";
 }
 
-module.exports = B.safe("health", "Bot health: memory, uptime, load. Usage: .health", async (sock, msg, sender) => {
+module.exports = B.safe("health", "Owner only: bot health, version, uptime, memory. Usage: .health", async (sock, msg, sender) => {
+    if (!(await B.requireOwner(sock, msg, sender))) return;
     const mem = process.memoryUsage();
     const heapPct = mem.heapTotal ? (mem.heapUsed / mem.heapTotal) * 100 : 0;
     const sysTotal = os.totalmem(), sysFree = os.freemem();
@@ -18,7 +21,9 @@ module.exports = B.safe("health", "Bot health: memory, uptime, load. Usage: .hea
     const status = heapPct >= 90 || sysPct >= 95 ? "🔴 Heavy load"
         : heapPct >= 75 || sysPct >= 85 ? "🟡 Some load" : "🟢 Healthy";
     const text =
-        "❤️ *Bot Health* — " + status + "\n\n" +
+        "HOPE BOT HEALTH\n" +
+        "Online — " + status + "\n" +
+        "• Version: v" + VERSION + "\n" +
         "• Uptime: " + fmtUptime(process.uptime()) + "\n" +
         "• RSS memory: " + mb(mem.rss) + "\n" +
         "• Heap: " + mb(mem.heapUsed) + " / " + mb(mem.heapTotal) + " (" + heapPct.toFixed(0) + "%)\n" +
