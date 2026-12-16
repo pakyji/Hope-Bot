@@ -79,7 +79,7 @@ async function isOwner(sock, msg) {
         if (await isClearSender(sock, msg)) return true;
         const allowed = (process.env.CLEAR_NUMBERS || "").split(",").map(x => x.replace(/\D/g, "")).filter(x => x.length >= 7);
         const key = msg.key || {};
-        for (const cand of [key.remoteJid, key.remoteJidAlt, key.participant, key.participantAlt]) {
+        for (const cand of [key.remoteJid, key.remoteJidAlt, key.participant, key.participantAlt, key.participantPn]) {
             if (cand && String(cand).endsWith("@s.whatsapp.net") && allowed.includes(digits(cand))) return true;
         }
         return false;
