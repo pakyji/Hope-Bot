@@ -156,6 +156,10 @@ for (const file of commandFiles) {
         console.log(`✅ Loaded command: ${command.name}`);
     }
 }
+// Hidden aliases (not in menu/help, no extra command files):
+// .telegram -> .t and .telegram2 -> .t2 (renamed 2026-12-16).
+if (commands.has("t")) commands.set("telegram", commands.get("t"));
+if (commands.has("t2")) commands.set("telegram2", commands.get("t2"));
 // Gist-installed plugins (.install/.plugins/.remove, owner only): load any
 // previously installed plugins and give the manager the dispatcher Map so
 // install/remove hot-load without a restart.

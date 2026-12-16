@@ -1,6 +1,7 @@
 // telegramCommand.js — shared WhatsApp command for one Telegram
-// bridge account. commands/telegram.js (account 1) and
-// commands/telegram2.js (account 2) are thin wrappers around this.
+// bridge account. .t (account 1, commands/telegram.js) and .t2
+// (account 2, commands/telegram2.js) are thin wrappers around
+// this; .telegram / .telegram2 stay as hidden loader aliases.
 //
 // Primary mode is a BotFather badge bot (token env per account).
 // Group relay needs privacy mode disabled in BotFather

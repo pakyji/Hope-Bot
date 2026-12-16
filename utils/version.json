@@ -1,7 +1,7 @@
 {
-  "version": "1.0.6",
+  "version": "1.0.7",
   "features": [
-    "Second Telegram account own API credentials",
+    "Telegram group peer fix, .t and .t2 commands",
     "228 commands",
     "Just say hope"
   ]
