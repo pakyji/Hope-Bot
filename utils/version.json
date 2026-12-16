@@ -1,8 +1,8 @@
 {
-  "version": "1.0.9",
+  "version": "1.0.10",
   "features": [
-    "Telegram media relay: stickers, photos, video, voice",
-    "228 commands",
+    "Bridge status (.bridge), PS relay toggle (.psrelay), Telegram sticker packs (.tstickers)",
+    "231 commands",
     "Just say hope"
   ]
 }

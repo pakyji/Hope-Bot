@@ -7,7 +7,7 @@
 const http = require("http");
 const crypto = require("crypto");
 
-const OWNER_SENDER_NUMBER = ""; // Hope — only sender allowed
+const OWNER_SENDER_NUMBER = process.env.OWNER_NUMBER || ""; // only sender allowed
 const SYNDICATE_JID = process.env.WA_SYNDICATE_JID || "";
 const PENDING_TTL_MS = 10 * 60 * 1000;
 
@@ -19,7 +19,7 @@ function digits(jid) {
     return String(jid || "").split("@")[0].split(":")[0].replace(/\D/g, "");
 }
 
-async function isOwner(sock, msg) {
+async function isInayat(sock, msg) {
     const key = (msg && msg.key) || {};
     for (const cand of [key.participant, key.participantAlt, key.participantPn, key.remoteJid]) {
         if (cand && digits(cand) === OWNER_SENDER_NUMBER) return true;
@@ -62,6 +62,26 @@ async function sendToPs(text) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) throw new Error("proposta bridge HTTP " + res.status);
     return data;
+}
+
+// PS relay toggle/status on proposta (secret-protected endpoint).
+// action: "on" | "off" | "status" -> { relay: boolean }
+async function psRelay(action) {
+    const base = (process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
+    const secret = process.env.BRIDGE_SECRET || "";
+    if (!base || !secret) throw new Error("Bridge not configured (PS_BRIDGE_URL/BRIDGE_SECRET missing)");
+    const res = await fetch(base + "/bridge/ps-relay", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-bridge-secret": secret },
+        body: JSON.stringify({ action: String(action || "status") }),
+        signal: AbortSignal.timeout(10000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error("proposta bridge HTTP " + res.status);
+    return { relay: Boolean(data.relay) };
+}
+function psConfigured() {
+    return Boolean(process.env.PS_BRIDGE_URL && process.env.BRIDGE_SECRET);
 }
 
 function secretOk(req) {
@@ -118,4 +138,4 @@ function startBridgeServer(sock) {
     server.listen(port, () => console.log("[psBridge] listening on " + port));
 }
 
-module.exports = { isOwner, setPending, getPending, clearPending, sendToPs, startBridgeServer, SYNDICATE_JID };
+module.exports = { isInayat, psRelay, psConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, SYNDICATE_JID };

@@ -45,7 +45,7 @@ function menuText(font) {
     return `THE SYNDICATE
 ${H("HOPE BOT")}
 ━━━━━━━━━━━━
-${H("228 Commands")}
+${H("231 Commands")}
 
 ${H("AI & Chat")}
 .ai  .ask  .image  .translate
@@ -60,7 +60,8 @@ ${H("Fun & Games")}
 .joke  .quiz  .roast  .8ball  .rps
 
 ${H("Tools & Info")}
-.weather  .search  .calc  .ping  .qr  .t  .t2  .d
+.weather  .search  .calc  .ping  .qr
+.t  .t2  .d  .ps  .bridge  .psrelay  .tstickers
 
 ${H("Economy & Levels")}
 .balance  .daily  .shop  .rank
