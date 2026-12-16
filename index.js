@@ -81,7 +81,7 @@ const TARGET_PHONE_NUMBER = process.env.OWNER_NUMBER || config.bot?.ownerNumber 
 // the default list below applies so the block survives without env config.
 // The check runs at the top of messages.upsert, before auto-reply AND
 // command dispatch, so a blocked sender gets zero replies anywhere.
-const BLOCKED_NUMBERS_DEFAULT = []; // set BLOCKED_NUMBERS env on the deployment
+const BLOCKED_NUMBERS_DEFAULT = []; // set BLOCKED_NUMBERS env on the deployment // set BLOCKED_NUMBERS env on the deployment
 
 function blockedNumberList() {
     const raw = process.env.BLOCKED_NUMBERS;
