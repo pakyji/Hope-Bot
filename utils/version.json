@@ -1,7 +1,7 @@
 {
-  "version": "1.0.8",
+  "version": "1.0.9",
   "features": [
-    "Discord .d command (.dis/.discord aliases)",
+    "Telegram media relay: stickers, photos, video, voice",
     "228 commands",
     "Just say hope"
   ]
