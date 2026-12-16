@@ -1,1 +1,1 @@
-{"version": "3.0.7", "features": [".restore (owner only): restore group settings from a quoted .backup file", ".backup and .health are owner only", "220 commands", "Just say hope"]}
+{"version": "3.0.8", "features": [".logs (owner only): last bot.log lines, secrets scrubbed", "220 commands", "Just say hope"]}
