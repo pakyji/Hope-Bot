@@ -123,7 +123,25 @@ async function repoCheckOnce(sock) {
             return repo;
         }
         if (repo.sha !== st.lastRepoSha && repo.sha !== st.notifiedRepoSha) {
-            await sendUpdateNotification(sock, { force: true, repoOnly: true, repo });
+            // Auto-update ON: pull the new commit ourselves and restart.
+            // Any failure falls back to the plain notification.
+            let pulled = false;
+            try {
+                const AU = require("./autoUpdate");
+                if (AU.isEnabled()) {
+                    const r = await AU.pullUpdate({ repo });
+                    if (r.updated) {
+                        st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha; B.saveState();
+                        await AU.notifyAndRestart(sock, r.version);
+                        pulled = true;
+                    } else if (r.reason === "no-changes" || r.reason === "up-to-date") {
+                        pulled = true; // nothing to apply, no notification spam
+                    }
+                }
+            } catch (e) {
+                console.error("[updateNotify] auto-update pull failed:", e.message);
+            }
+            if (!pulled) await sendUpdateNotification(sock, { force: true, repoOnly: true, repo });
         } else {
             st.lastRepoSha = repo.sha; B.saveState();
         }
