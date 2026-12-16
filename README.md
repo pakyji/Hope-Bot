@@ -8,7 +8,7 @@
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Commands](https://img.shields.io/badge/Commands-226-f0b429?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.0.0-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-226-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
