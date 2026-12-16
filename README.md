@@ -69,7 +69,6 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 | `NVIDIA_API_KEY` / `GEMINI_API_KEY` | Optional | AI replies, image and voice features. |
 | `GROQ_API_KEY` | Optional | Voice-note transcription. |
 
-
 ## Commands
 
 217 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
@@ -86,14 +85,6 @@ animated menu, `.help <name>` for one command.
 
 Talk to it naturally too — call it **hope** in the group and it answers
 in English. Example: `hope how are you` or `hope menu`.
-
-## Highlights
-
-- Anti-view-once and anti-delete reveal, in the same chat where it happened
-- Auto reel download, auto sticker, voice-note to text, song MP3
-- Fresh animated menu every time — realistic premium styles, never the same twice
-- Ban-protection pacing: cooldowns, jitter, reconnect backoff
-- Session pairing site with QR + pairing code, multi-visitor
 
 ## Safety
 
