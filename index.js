@@ -589,6 +589,13 @@ async function startBot() {
             }
             // (Auto-sticker runs at the no-text early return above —
             // images never reach this branch, they have no messageText.)
+            // Pending .song choice: Professor replies 1 (all bridges)
+            // or 2 (WhatsApp only) — consume it before auto-reply.
+            try {
+                const songCmd = commands.get("song");
+                if (songCmd && typeof songCmd.handleChoiceReply === "function"
+                    && await songCmd.handleChoiceReply(sock, msg, sender, trimmedText)) return;
+            } catch (e) {}
             // No command prefix: let the group auto-reply handle it (Hope group only).
             await maybeAutoReply(sock, msg, { sender, messageText: trimmedText, isGroup });
             return;
