@@ -8,7 +8,7 @@
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Version](https://img.shields.io/badge/Version-1.0.9-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-228-f0b429?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.0.10-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-231-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -48,6 +48,9 @@ appears on the site and is also sent to your own WhatsApp chat.
 | `TELEGRAM_API_ID` + `TELEGRAM_API_HASH` | Optional | Own-account userbot fallback (from my.t.org), used only when no bot token is set; log in with `.t login +<number>` in private chat |
 | `TELEGRAM_API_ID_2` + `TELEGRAM_API_HASH_2` | Optional own API app credentials for the second Telegram account (`.t2` userbot). Set both or neither: when neither is set, account 2 falls back to `TELEGRAM_API_ID` + `TELEGRAM_API_HASH`. |
 | Telegram relay | Optional | Chosen-chat messages relay to WhatsApp with a sender label: text, links (including hidden links), stickers, photos, video, voice and documents up to 16 MB. |
+| Bridge status | Optional | `.bridge` shows the real status of every bridge (Telegram `.t`/`.t2`, Discord `.d`, PS `.ps`) in one message. |
+| PS relay | Optional | `.psrelay on/off/status` controls the PS group to WhatsApp auto-relay. |
+| Sticker packs | Optional | `.tstickers <t.me/addstickers/<pack>>` downloads a Telegram sticker pack: preview stickers plus a ZIP of the whole pack. |
 | **Heroku** | Use the Heroku button, fill `SESSION_ID` when asked, then turn on the `worker` dyno. |
 | **VPS** | Follow the [VPS guide](https://getbotsession.vercel.app/vps.html) — Node.js 20+, PM2 keeps it online. |
 | **Cloudflare** | Button included for completeness. Note: Workers cannot hold a long-lived WhatsApp websocket, so run the bot itself on Bot-Hosting, Heroku or a VPS. |

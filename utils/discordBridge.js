@@ -11,6 +11,7 @@ const HOPE_JID = process.env.WA_HOPE_JID || "";
 const STATE_PATH = process.env.DISCORD_STATE_PATH || path.join(__dirname, "discordChannel.json");
 let sockRef = null;
 let ws = null, heartbeat = null, seq = null, reconnects = 0, started = false;
+let gatewayReady = false, botUsername = "";
 let channelCache = null; // {id, name, guild}
 let lastSendAt = 0;
 
@@ -147,7 +148,7 @@ function connectGateway() {
             heartbeat = setInterval(() => { try { ws.send(JSON.stringify({ op: 1, d: seq })); } catch (e) {} }, interval);
             ws.send(JSON.stringify({ op: 2, d: { token: authHeader().replace(/^Bot\s+/i, ""), intents: 33280, properties: { os: "linux", browser: "gay", device: "gay" } } }));
         } else if (p.op === 0 && p.t === "READY") {
-            reconnects = 0;
+            reconnects = 0; gatewayReady = true; botUsername = (p.d.user && p.d.user.username) || "";
             console.log("[discordBridge] gateway ready as " + ((p.d.user && p.d.user.username) || "bot"));
             discoverChannel().then((ch) => console.log("[discordBridge] channel #" + ch.name + " (" + ch.guild + ")")).catch((e) => console.error("[discordBridge] channel:", e.message));
         } else if (p.op === 0 && p.t === "MESSAGE_CREATE") {
@@ -157,6 +158,7 @@ function connectGateway() {
         }
     };
     ws.onclose = (ev) => {
+        gatewayReady = false;
         clearInterval(heartbeat);
         if (ev && (ev.code === 4004 || ev.code === 4013 || ev.code === 4014)) {
             console.error("[discordBridge] gateway closed code " + ev.code + " (auth/intents) — not retrying. Enable Message Content intent in Discord developer portal.");
@@ -177,4 +179,13 @@ function startDiscordBridge(sock) {
     connectGateway();
 }
 
-module.exports = { startDiscordBridge, sendToDiscord, discoverChannel, listChannels, setChannel, configured, relayToWhatsApp, _setSock: (s) => { sockRef = s; }, _setChannel: (c) => { channelCache = c; } };
+function status() {
+    return {
+        configured: configured(),
+        connected: gatewayReady,
+        username: botUsername,
+        channel: channelCache ? { name: channelCache.name, guild: channelCache.guild || "" } : (loadSavedChannel() ? { name: loadSavedChannel().name, guild: loadSavedChannel().guild || "" } : null),
+    };
+}
+
+module.exports = { startDiscordBridge, status, sendToDiscord, discoverChannel, listChannels, setChannel, configured, relayToWhatsApp, _setSock: (s) => { sockRef = s; }, _setChannel: (c) => { channelCache = c; } };

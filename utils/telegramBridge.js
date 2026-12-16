@@ -784,7 +784,7 @@ function createBridge(cfg) {
             autoReconnect: true,
             deviceModel: "Hope Bot",
             systemVersion: "Hope Bot bridge",
-            appVersion: "1.0.9",
+            appVersion: "1.0.10",
         };
         if (gram.Logger && gram.LogLevel) opts.baseLogger = new gram.Logger(gram.LogLevel.ERROR);
         const creds = apiCreds();
@@ -1040,6 +1040,75 @@ function createBridge(cfg) {
         console.log(logTag + " userbot logged out, local session removed");
     }
 
+    // Download a whole sticker pack by short name (t.me/addstickers/<name>)
+    // through this logged-in own account. Returns converted buffers:
+    // static webp as-is, animated webm -> animated WebP when possible
+    // (original webm kept in the zip when conversion fails), tgs kept
+    // as the original lottie file. Caps keep the ZIP under WhatsApp's
+    // 16 MB document limit; anything skipped is counted honestly.
+    let packDownloadTimes = [];
+    async function fetchStickerPack(shortName, opts) {
+        const o = opts || {};
+        const maxStickers = Math.min(Number(o.maxStickers) || 120, 200);
+        const maxTotalBytes = Math.min(Number(o.maxTotalBytes) || 14 * 1024 * 1024, 15 * 1024 * 1024);
+        if (mode() !== "userbot") throw new Error(label + " is not in own-account mode, so sticker packs cannot be downloaded. Log in with " + cmd + " login in private chat first.");
+        if (!withinCap(packDownloadTimes, 5)) throw new Error("Too many sticker pack downloads this hour (ban protection). Try again later.");
+        const client = await connectUserbot();
+        if (!tgReady) throw new Error(label + " account is not logged in yet. Use " + cmd + " login +<number> in private chat first.");
+        const Api = client._gram.Api;
+        let res;
+        try {
+            res = await client.invoke(new Api.messages.GetStickerSet({
+                stickerset: new Api.InputStickerSetShortName({ shortName }),
+                hash: 0,
+            }));
+        } catch (e) {
+            throw new Error("Sticker pack not found or not accessible (" + safeErr(e) + "). Check the link: .tstickers https://t.me/addstickers/<pack>");
+        }
+        packDownloadTimes.push(Date.now());
+        const set = (res && res.set) || {};
+        const docs = (res && res.documents) || [];
+        if (!docs.length) throw new Error("That sticker pack is empty or could not be read.");
+        const stickers = [];
+        let totalBytes = 0, skipped = 0, tgsCount = 0, animatedCount = 0;
+        for (const doc of docs.slice(0, maxStickers)) {
+            const mime = String(doc.mimeType || "");
+            const size = Number(doc.size || 0);
+            if (size > STICKER_DOWNLOAD_CAP || totalBytes + size > maxTotalBytes) { skipped++; continue; }
+            let buffer;
+            try {
+                buffer = await Promise.race([
+                    client.downloadMedia(doc, {}),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error("download timed out")), MEDIA_DOWNLOAD_TIMEOUT_MS)),
+                ]);
+            } catch (e) { skipped++; continue; }
+            if (buffer && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer);
+            if (!buffer || !buffer.length) { skipped++; continue; }
+            let ext = "webp", animated = false;
+            if (mime === "video/webm") {
+                animated = true; animatedCount++;
+                const webp = await webmToAnimatedSticker(buffer).catch(() => null);
+                if (webp) { buffer = webp; ext = "webp"; } else { ext = "webm"; }
+            } else if (mime === "application/x-tgsticker") {
+                ext = "tgs"; animated = true; tgsCount++;
+            } else if (mime === "image/png") ext = "png";
+            else if (mime && mime !== "image/webp") ext = mime.split("/")[1] || "bin";
+            if (totalBytes + buffer.length > maxTotalBytes) { skipped++; continue; }
+            totalBytes += buffer.length;
+            stickers.push({ buffer, ext, animated, mime });
+            await new Promise((r) => setTimeout(r, 120)); // gentle pacing
+        }
+        if (!stickers.length) throw new Error("No stickers could be downloaded from that pack (too large or unavailable).");
+        return {
+            title: String(set.title || shortName),
+            shortName: String(set.shortName || shortName),
+            total: docs.length,
+            stickers, skipped: skipped + Math.max(0, docs.length - maxStickers),
+            tgsCount, animatedCount, totalBytes,
+            account: label, username: (tgMe && tgMe.username) || "",
+        };
+    }
+
     function status() {
         const m = mode();
         const flow = loginFlowAlive();
@@ -1091,7 +1160,7 @@ function createBridge(cfg) {
         label, cmd, mode, configured, status, start, apiCredsState: () => apiCreds().state, apiCredsSource: () => apiCreds().source || "",
         sendToTelegram, discoverChat, listChats, setChat,
         startLogin, submitCode, submitPassword, logoutUserbot,
-        relayToWhatsApp, relayUserMessage,
+        relayToWhatsApp, relayUserMessage, fetchStickerPack,
         // test hooks
         _setChat: (c, m) => { chatCache = c; chatMode = m || mode(); },
         _rememberChat: rememberChat,
