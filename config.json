@@ -1,7 +1,7 @@
 {
   "bot": {
     "name": "Hope Bot",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "prefix": ".",
     "mode": "public",
     "language": "en",
