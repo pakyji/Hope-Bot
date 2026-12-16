@@ -4,8 +4,10 @@
 // (/setprivacy -> Disable) or group messages will not relay.
 //   .telegram2 <message> | chats | set <number/id> | status
 // Chosen chat is separate from .telegram (utils/telegramChat2.json).
-// Fallback own-account userbot (no bot token, same TELEGRAM_API_ID
-// + TELEGRAM_API_HASH app credentials as account 1, own session
+// Fallback own-account userbot (no bot token, own
+// TELEGRAM_API_ID_2 + TELEGRAM_API_HASH_2 app credentials, or
+// account 1's pair as fallback when neither _2 value is set;
+// own session
 // utils/telegramSession2.txt): .telegram2 login +<number> / code /
 // password / logout, private chat only.
 const bridge = require("../utils/telegramBridge");

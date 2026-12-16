@@ -52,7 +52,8 @@ function makeTelegramCommand(name, bridge, label, tokenEnv) {
         }
 
         if (!st.configured) {
-            return B.send(sock, msg, sender, "✈️ " + label + " bridge is built but not configured on the deployment yet.\nBadge bot: create a bot with @BotFather, set " + tokenEnv + " env, add the bot to a Telegram group and disable privacy mode in BotFather (/setprivacy).\nOr own account: set TELEGRAM_API_ID + TELEGRAM_API_HASH env, then " + cmd + " login +<number> in private chat.");
+            if (st.apiCreds === "partial") return B.send(sock, msg, sender, "✈️ " + label + " API credentials are incomplete: set BOTH " + st.apiIdEnv + " and " + st.apiHashEnv + " env on the deployment (only one is set now), then restart.");
+            return B.send(sock, msg, sender, "✈️ " + label + " bridge is built but not configured on the deployment yet.\nBadge bot: create a bot with @BotFather, set " + tokenEnv + " env, add the bot to a Telegram group and disable privacy mode in BotFather (/setprivacy).\nOr own account: set " + st.apiIdEnv + " + " + st.apiHashEnv + " env, then " + cmd + " login +<number> in private chat.");
         }
 
         if (sub === "status" || !sub) {

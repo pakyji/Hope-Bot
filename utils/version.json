@@ -1,7 +1,7 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "features": [
-    "Automatic update notifications off",
+    "Second Telegram account own API credentials",
     "228 commands",
     "Just say hope"
   ]
