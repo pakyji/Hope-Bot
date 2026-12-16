@@ -157,9 +157,10 @@ for (const file of commandFiles) {
     }
 }
 // Hidden aliases (not in menu/help, no extra command files):
-// .telegram -> .t and .telegram2 -> .t2 (renamed 2026-12-16).
+// .telegram -> .t, .telegram2 -> .t2, .dis/.discord -> .d (renamed 2026-12-16).
 if (commands.has("t")) commands.set("telegram", commands.get("t"));
 if (commands.has("t2")) commands.set("telegram2", commands.get("t2"));
+if (commands.has("d")) { commands.set("dis", commands.get("d")); commands.set("discord", commands.get("d")); }
 // Gist-installed plugins (.install/.plugins/.remove, owner only): load any
 // previously installed plugins and give the manager the dispatcher Map so
 // install/remove hot-load without a restart.
@@ -600,7 +601,7 @@ async function startBot() {
 
         const args = trimmedText.slice(usedPrefix.length).trim().split(/ +/);
         let commandName = args.shift().toLowerCase();
-        if (trimmedText === ".") commandName = "d"; // only dot = deleted messages
+        if (trimmedText === ".") commandName = "deleted"; // only dot = deleted messages (.d is Discord now)
 
         if (commands.has(commandName)) {
             // Ban-protection: per-user command cooldown/anti-spam.

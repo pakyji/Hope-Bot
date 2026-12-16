@@ -1,5 +1,5 @@
 // discordBridge.js — GAY WhatsApp <-> Discord bridge (same bot).
-// WA -> Discord: `.discord <message>` posts to the chosen channel.
+// WA -> Discord: `.d <message>` posts to the chosen channel.
 // Discord -> WA: messages in that channel relay to Syndicate group.
 // Token lives ONLY in deployment env: DISCORD_TOKEN. Channel choice:
 // owner-set saved choice (utils/discordChannel.json, survives restart)
@@ -61,10 +61,10 @@ async function listChannels() {
     return out;
 }
 
-// Owner choice by number (from .discord channels) or channel name.
+// Owner choice by number (from .d channels) or channel name.
 async function setChannel(selector) {
     const sel = String(selector || "").trim().replace(/^#/, "");
-    if (!sel) throw new Error("Usage: .discord set <number or channel name>");
+    if (!sel) throw new Error("Usage: .d set <number or channel name>");
     const chans = await listChannels();
     if (!chans.length) throw new Error("No text channels found. Invite the bot to the server first.");
     let pick = null;
@@ -74,7 +74,7 @@ async function setChannel(selector) {
         pick = chans.find((c) => c.name.toLowerCase() === low)
             || chans.find((c) => c.name.toLowerCase().includes(low));
     }
-    if (!pick) throw new Error("Channel not found: " + sel + ". Use .discord channels to see the list.");
+    if (!pick) throw new Error("Channel not found: " + sel + ". Use .d channels to see the list.");
     channelCache = { id: pick.id, name: pick.name, guild: pick.guild };
     saveChannel(channelCache);
     console.log("[discordBridge] channel set to #" + pick.name + " (" + pick.guild + ")");
@@ -136,7 +136,7 @@ async function relayToWhatsApp(d) {
 
 function connectGateway() {
     if (!configured() || typeof WebSocket === "undefined") return;
-    try { ws = new WebSocket("wss://gateway.discord.gg/?v=10&encoding=json"); }
+    try { ws = new WebSocket("wss://gateway.d.gg/?v=10&encoding=json"); }
     catch (e) { console.error("[discordBridge] gateway failed:", e.message); return; }
     ws.onmessage = (ev) => {
         let p; try { p = JSON.parse(ev.data); } catch (e) { return; }
@@ -173,7 +173,7 @@ function startDiscordBridge(sock) {
     sockRef = sock;
     if (started) return;
     started = true;
-    if (!configured()) { console.log("[discordBridge] DISCORD_TOKEN not set — bridge idle, .discord will explain."); return; }
+    if (!configured()) { console.log("[discordBridge] DISCORD_TOKEN not set — bridge idle, .d will explain."); return; }
     connectGateway();
 }
 

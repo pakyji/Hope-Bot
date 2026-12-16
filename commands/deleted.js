@@ -1,11 +1,12 @@
-// deleted.js — .deleted: show deleted messages GAY stored.
+// (.d is the Discord bridge command now.)
+// deleted.js — .del / .deleted: show deleted messages GAY stored.
 let downloadMediaMessage = null;
 try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
 const { deletedStore, textOf, mediaOf } = require("../utils/antiDelete");
 const { isClearSender } = require("../utils/clearChat");
 
 module.exports = {
-    name: "d",
+    name: "del",
     description: "Show deleted messages",
     async execute(sock, msg, sender, args) {
         if (!(await isClearSender(sock, msg))) return;
