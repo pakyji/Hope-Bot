@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "features": [
-    "All-bridge send (.all), bridge schedules (.bschedule), auto-translate relay, third Telegram (.t3), Discord/PS media relay",
+    "TGS lottie stickers convert to animated WebP, .song and .pin on all bridges, PS relay seen-state persistent",
     "234 commands",
     "Just say hope"
   ]

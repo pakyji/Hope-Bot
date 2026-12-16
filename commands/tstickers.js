@@ -23,9 +23,12 @@ async function buildZip(pack) {
         zip.file(name, s.buffer);
     });
     if (pack.tgsCount) {
+        const converted = pack.tgsConverted || 0;
+        const failed = pack.tgsCount - converted;
         zip.file("README.txt",
-            pack.tgsCount + " sticker(s) in this pack are Telegram lottie (.tgs) files.\n" +
-            "WhatsApp cannot show .tgs stickers; the original files are included as-is.\n");
+            pack.tgsCount + " sticker(s) in this pack were Telegram lottie (.tgs) files.\n" +
+            (converted ? converted + " converted to animated WebP stickers (WhatsApp-ready).\n" : "") +
+            (failed ? failed + " could not be converted; the original .tgs files are included as-is (WhatsApp cannot show them).\n" : ""));
     }
     return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });
 }
@@ -58,7 +61,10 @@ const command = B.safe("tstickers", "Download a Telegram sticker pack (Professor
     const zip = await buildZip(pack);
     const notes = [];
     if (pack.skipped) notes.push(pack.skipped + " sticker(s) skipped (size limit)");
-    if (pack.tgsCount) notes.push(pack.tgsCount + " lottie (.tgs) sticker(s) included as original files — WhatsApp cannot show them");
+    if (pack.tgsConverted) notes.push(pack.tgsConverted + " lottie (.tgs) sticker(s) converted to animated WebP");
+    if (pack.tgsCount && pack.tgsCount - (pack.tgsConverted || 0) > 0) {
+        notes.push((pack.tgsCount - (pack.tgsConverted || 0)) + " lottie (.tgs) sticker(s) could not be converted — original files included, WhatsApp cannot show them");
+    }
     const caption =
         "✈️ Sticker pack: " + pack.title + "\n" +
         "Downloaded " + pack.stickers.length + "/" + pack.total + " stickers" +

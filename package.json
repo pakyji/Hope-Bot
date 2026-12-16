@@ -1,7 +1,7 @@
 {
   "name": "hope-bot",
-  "version": "1.1.0",
-  "description": "Hope Bot — Baileys WhatsApp bot for Hope Community",
+  "version": "1.1.1",
+  "description": "Hope Bot \u2014 Baileys WhatsApp bot for Hope Community",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
@@ -27,7 +27,8 @@
     "werift": "^0.29.4",
     "qrcode": "^1.5.4",
     "jszip": "^3.10.1",
-    "telegram": "^2.26.22"
+    "telegram": "^2.26.22",
+    "canvaskit-wasm": "0.42.0"
   },
   "bot": {
     "name": "Hope Bot",
@@ -49,10 +50,10 @@
   "groups": {
     "defaultAntiLink": true,
     "defaultWelcome": false,
-    "welcomeMessage": "Welcome @user to the group! 🎉 Be sure to read the rules."
+    "welcomeMessage": "Welcome @user to the group! \ud83c\udf89 Be sure to read the rules."
   },
   "media": {
-    "stickerPackName": "⚡ SYND",
+    "stickerPackName": "\u26a1 SYND",
     "stickerAuthor": "Made by Hope",
     "maxDownloadSizeMB": 50
   },
