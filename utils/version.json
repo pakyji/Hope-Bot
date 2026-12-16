@@ -1,1 +1,1 @@
-{"version": "3.0.6", "features": ["Auto-update: .autoupdate on/off (owner only), bot pulls repo updates itself", ".backup and .health are owner only", "220 commands", "Just say hope"]}
+{"version": "3.0.7", "features": [".restore (owner only): restore group settings from a quoted .backup file", ".backup and .health are owner only", "220 commands", "Just say hope"]}
