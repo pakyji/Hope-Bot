@@ -43,8 +43,9 @@ appears on the site and is also sent to your own WhatsApp chat.
 | Platform | How |
 | --- | --- |
 | **Bot-Hosting** | Open the button above, create a Node.js deployment, upload this repo, set `SESSION_ID`, start. |
-| `TELEGRAM_API_ID` + `TELEGRAM_API_HASH` | Optional | Telegram own-account userbot bridge (from my.telegram.org); log in with `.telegram login +<number>` in private chat |
-| `TELEGRAM_BOT_TOKEN` | Optional | Telegram bridge bot token from @BotFather (used only when the API id/hash above are not set) |
+| `TELEGRAM_BOT_TOKEN` | Optional | Telegram badge bot token from @BotFather for `.telegram`. Add the bot to a Telegram group and disable privacy mode in BotFather (/setprivacy -> Disable), or group messages will not relay |
+| `TELEGRAM_BOT_TOKEN_2` | Optional | Second Telegram badge bot token from @BotFather for `.telegram2` (same privacy-mode note) |
+| `TELEGRAM_API_ID` + `TELEGRAM_API_HASH` | Optional | Own-account userbot fallback (from my.telegram.org), used only when no bot token is set; log in with `.telegram login +<number>` in private chat |
 | **Heroku** | Use the Heroku button, fill `SESSION_ID` when asked, then turn on the `worker` dyno. |
 | **VPS** | Follow the [VPS guide](https://getbotsession.vercel.app/vps.html) — Node.js 20+, PM2 keeps it online. |
 | **Cloudflare** | Button included for completeness. Note: Workers cannot hold a long-lived WhatsApp websocket, so run the bot itself on Bot-Hosting, Heroku or a VPS. |
