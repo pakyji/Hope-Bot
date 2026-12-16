@@ -42,37 +42,35 @@ function pickVideo() {
 function nextIdx(len, last) { let i; do { i = Math.floor(Math.random() * len); } while (len > 1 && i === last); return i; }
 function menuText(font) {
     const H = (t) => fontify(t, font);
-    return `꧁༺ 𝓣𝓱𝓮 𝓢𝔂𝓷𝓭𝓲𝓬𝓪𝓽𝓮 ༻꧂
-      ${H("HOPE BOT")}
+    return `THE SYNDICATE
+${H("HOPE BOT")}
 ━━━━━━━━━━━━
+${H("219 Commands")}
 
-✦ ${H("217 Commands")} ✦
-
-🤖 ${H("AI & Chat")}
+${H("AI & Chat")}
 .ai  .ask  .image  .translate
 
-🎬 ${H("Media & Download")}
+${H("Media & Download")}
 .reel  .song  .sticker  .gifmaker
 
-👥 ${H("Group & Admin")}
+${H("Group & Admin")}
 .tagall  .kick  .welcome  .antilink
 
-🎮 ${H("Fun & Games")}
+${H("Fun & Games")}
 .joke  .quiz  .roast  .8ball  .rps
 
-🛠️ ${H("Tools & Info")}
+${H("Tools & Info")}
 .weather  .search  .calc  .ping  .qr
 
-💰 ${H("Economy & Levels")}
+${H("Economy & Levels")}
 .balance  .daily  .shop  .rank
 
 ━━━━━━━━━━━━
+${H("Full list")} » .help
+${H("One command")} » .help <name>
 
-📋 ${H("Full list")} » .help
-🔎 ${H("One command")} » .help <name>
-
-✦ Just say gay or g, and it gets done ✦
-     𝓑𝔂 𝓟𝓻𝓸𝓯𝓮𝓼𝓼𝓸𝓻`;
+Just say hope, and it gets done.
+By Professor`;
 }
 const MENU = menuText("sansbold");
 module.exports = {

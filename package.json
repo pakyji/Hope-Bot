@@ -1,7 +1,7 @@
 {
   "name": "hope-bot",
-  "version": "3.0.1",
-  "description": "Hope Bot \u2014 Baileys WhatsApp bot for The Syndicate",
+  "version": "3.0.3",
+  "description": "Hope Bot — Baileys WhatsApp bot for The Syndicate",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
@@ -30,7 +30,7 @@
   },
   "bot": {
     "name": "Hope Bot",
-    "version": "3.0.1",
+    "version": "3.0.3",
     "prefix": ".",
     "mode": "public",
     "language": "en",
@@ -48,10 +48,10 @@
   "groups": {
     "defaultAntiLink": true,
     "defaultWelcome": false,
-    "welcomeMessage": "Welcome @user to the group! \ud83c\udf89 Be sure to read the rules."
+    "welcomeMessage": "Welcome @user to the group! 🎉 Be sure to read the rules."
   },
   "media": {
-    "stickerPackName": "\u26a1 SYND",
+    "stickerPackName": "⚡ SYND",
     "stickerAuthor": "Made by Syndicate",
     "maxDownloadSizeMB": 50
   },

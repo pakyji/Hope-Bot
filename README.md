@@ -4,11 +4,11 @@
 
 # Hope Bot
 
-**The Syndicate WhatsApp bot — 217 commands, one session, live in minutes.**
+**The Syndicate WhatsApp bot — 219 commands, one session, live in minutes.**
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Commands](https://img.shields.io/badge/Commands-217-f0b429?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-219-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -71,7 +71,7 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
 ## Commands
 
-217 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
+219 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
 animated menu, `.help <name>` for one command.
 
 | Category | Examples |
@@ -82,9 +82,29 @@ animated menu, `.help <name>` for one command.
 | Fun & Games | `.joke` `.quiz` `.roast` `.8ball` `.rps` |
 | Tools & Info | `.weather` `.search` `.calc` `.ping` `.qr` |
 | Economy & Levels | `.balance` `.daily` `.shop` `.rank` |
+| Plugins (owner) | `.install <gist link>` `.plugins` `.remove <name>` |
 
 Talk to it naturally too — call it **hope** in the group and it answers
 in English. Example: `hope how are you` or `hope menu`.
+
+## Gist plugins (owner only)
+
+Install extra commands from a GitHub Gist without restarting:
+
+```text
+.install https://gist.github.com/user/abc123 hello.js
+.plugins
+.remove hello
+```
+
+The plugin file must be named after its command (`hello.js` = `.hello`),
+may only `require("../../utils/bigPack")`, and must pass the safety scan
+(allowlisted Gist host, single `.js` file, size cap, banned-capability
+scan, load check with rollback). Built-in commands can never be
+overwritten or removed. Only the owner can install or remove plugins.
+
+Update notifications: `.forceupdate` (owner only) announces an update to
+the group immediately, and the bot checks this repo for new commits.
 
 ## Safety
 
@@ -97,7 +117,7 @@ in English. Example: `hope how are you` or `hope menu`.
 ## Project layout
 
 ```text
-commands/   217 command files, one per command
+commands/   219 command files, one per command
 utils/      pairing, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point

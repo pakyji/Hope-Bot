@@ -7,6 +7,7 @@ module.exports = B.safe("revoke", "Revoke the group invite link and get a new li
     let code;
     try {
         code = await sock.groupRevokeInvite(sender);
+        if (code && typeof code !== "string") code = code.code || code.inviteCode || null;
         if (!code && typeof sock.groupInviteCode === "function") {
             code = await sock.groupInviteCode(sender).catch(() => null);
         }

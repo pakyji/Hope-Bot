@@ -156,6 +156,12 @@ for (const file of commandFiles) {
     }
 }
 
+// Gist-installed plugins (.install/.plugins/.remove, owner only): load any
+// previously installed plugins and give the manager the dispatcher Map so
+// install/remove hot-load without a restart.
+try { require("./utils/pluginManager").loadInstalledPlugins(commands); }
+catch (e) { console.error("[plugins] load failed:", e.message); }
+
 async function startBot() {
     const sessionFolder = process.env.SESSION_DIR || config.media?.sessionName || "auth_info";
     // SESSION_ID deploy (Levanter-style): if env SESSION_ID is set and no
@@ -520,7 +526,7 @@ async function startBot() {
         // anything else ("gay kese ho?") falls through to the AI auto-reply.
         // Bare "menu" (any case) shows the menu (user order 2026-12-07).
         if (/^menu$/i.test(trimmedText)) trimmedText = ".menu";
-        const gayMatch = trimmedText.match(/^(?:gay|g)\s+([A-Za-z0-9_]+)(?:\s+([\s\S]*))?$/i);
+        const gayMatch = trimmedText.match(/^(?:hope|gay|g)\s+([A-Za-z0-9_]+)(?:\s+([\s\S]*))?$/i);
         // "gay voice off/on" is the voice-reply toggle (natural.js),
         // NOT the .voice TTS command (live bug 2026-12-07).
         const isVoiceToggle = gayMatch && gayMatch[1].toLowerCase() === "voice"
