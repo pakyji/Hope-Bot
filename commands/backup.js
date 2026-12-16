@@ -34,7 +34,7 @@ module.exports = B.safe(
 
         const payload = {
             app: "Hope Bot",
-            type: "gay-backup",
+            type: "hope-backup",
             version: 1,
             createdAt: new Date().toISOString(),
             note: "Settings + bigState only. No auth/session/secrets included.",
@@ -52,7 +52,7 @@ module.exports = B.safe(
         await sock.sendMessage(sender, {
             document: buf,
             mimetype: "application/json",
-            fileName: `gay-backup-${stamp}.json`,
+            fileName: `hope-backup-${stamp}.json`,
             caption:
                 `💾 Hope Bot backup (${(buf.length / 1024).toFixed(1)} KB)\n` +
                 `• Group settings: ${groupCount}\n` +
