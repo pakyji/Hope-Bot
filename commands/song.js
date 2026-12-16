@@ -2,9 +2,13 @@
 //   .song all <song name> WhatsApp + every bridge
 //                         (Telegram .t/.t2/.t3, Discord .d, PS .ps).
 //   .song wa <song name>  WhatsApp only.
-//   .song <song name>     Professor: bot asks all or wa first.
-//                         Anyone else: WhatsApp only (bridges are
-//                         Professor-only).
+//   .song <song name>     Professor in the MAIN group: bot asks
+//                         1 = all bridges, 2 = WhatsApp only,
+//                         3 = Telegram only, 4 = Discord only,
+//                         5 = PS only (song also lands in WhatsApp).
+//                         Any other group: song only, right there,
+//                         no prompt and no bridges. Anyone else:
+//                         WhatsApp only.
 // Same download engine/args as tools.js download_song (bundled yt-dlp
 // + QuickJS, MP3 128K, 16 MB cap, cookies + android-client retry),
 // but the file is kept so it can also go to the bridges.
@@ -14,6 +18,7 @@ const path = require("path");
 const { execFile } = require("child_process");
 const B = require("../utils/bigPack");
 const bridgeMedia = require("../utils/bridgeMedia");
+const { getMainGroupJid } = require("../utils/mainGroup");
 
 const ROOT = path.join(__dirname, "..");
 const YTDLP_BIN = path.join(ROOT, "yt-dlp");
@@ -96,6 +101,14 @@ async function downloadSong(query) {
 
 // Pending ".song <name>" choice for Professor: key chat|user ->
 // { query, expiresAt }. Reply 1 = all bridges, 2 = WhatsApp only.
+const PROMPT_LINES = "1 = All bridges\n2 = WhatsApp only\n3 = Telegram only\n4 = Discord only\n5 = PS only";
+const CHOICE_TARGETS = {
+    "1": ["t", "t2", "t3", "d", "ps"], all: ["t", "t2", "t3", "d", "ps"],
+    "2": [], wa: [],
+    "3": ["t", "t2", "t3"], telegram: ["t", "t2", "t3"],
+    "4": ["d"], discord: ["d"],
+    "5": ["ps"], ps: ["ps"],
+};
 const pendingChoice = new Map();
 const CHOICE_TTL_MS = 2 * 60 * 1000;
 
@@ -103,10 +116,9 @@ function choiceKey(msg, sender) {
     return String(sender) + "|" + B.userKey(msg, sender);
 }
 
-async function runSong(sock, msg, sender, query, toBridges, owner, target) {
+async function runSong(sock, msg, sender, query, bridgeTargets, owner, target, quiet) {
     await sock.sendPresenceUpdate("composing", sender).catch(() => {});
-    await B.send(sock, msg, sender, "🎵 Searching for \"" + query + "\", please wait a moment..." +
-        (toBridges ? "\nIt will go to WhatsApp and every bridge." : ""));
+    if (!quiet) await B.send(sock, msg, sender, "🎵 Searching for \"" + query + "\", please wait a moment...");
 
     let song;
     try {
@@ -124,8 +136,9 @@ async function runSong(sock, msg, sender, query, toBridges, owner, target) {
         fails.push("📱 WhatsApp: ❌ could not send here");
     }
 
-    if (toBridges) {
+    if (bridgeTargets && bridgeTargets.length) {
         const results = await bridgeMedia.sendAudioToBridges({
+            targets: bridgeTargets,
             buffer: song.buffer,
             fileName: query + ".mp3",
             title: query,
@@ -135,44 +148,51 @@ async function runSong(sock, msg, sender, query, toBridges, owner, target) {
         for (const r of results || []) {
             if (!r.ok) fails.push(r.label + ": ❌ " + (r.error || "failed"));
         }
-    } else if (!owner && target === "all") {
+    } else if (!owner && target && target !== "wa") {
         fails.push("Bridges are Professor-only, so the song stayed on WhatsApp.");
     }
     // Short report only (user order): all good = "Sent 📤",
     // otherwise just the failed bridges.
+    if (quiet && !fails.length) return; // other groups: song only
     if (!fails.length) return B.send(sock, msg, sender, "Sent 📤");
-    return B.send(sock, msg, sender, "Sent 📤\n" + fails.join("\n"));
+    return B.send(sock, msg, sender, (quiet ? "" : "Sent 📤\n") + fails.join("\n"));
 }
 
-const cmd = B.safe("song", "Download a song as MP3. Professor: .song <name> then reply 1 = all bridges, 2 = WhatsApp only. Shortcuts: .song all <name>, .song wa <name>.", async (sock, msg, sender, args) => {
+const cmd = B.safe("song", "Download a song as MP3. Main group: .song <name> then reply 1 = all bridges, 2 = WhatsApp only, 3 = Telegram only, 4 = Discord only, 5 = PS only. Other groups: song only.", async (sock, msg, sender, args) => {
     const words = (args || []).slice();
     let target = null; // "all" | "wa" | null (not chosen)
-    if (words.length && ["all", "wa"].includes(String(words[0]).toLowerCase())) {
+    if (words.length && ["all", "wa", "telegram", "discord", "ps"].includes(String(words[0]).toLowerCase())) {
         target = String(words[0]).toLowerCase();
         words.shift();
     }
     const query = words.join(" ").trim().slice(0, 120);
     const owner = await B.isOwner(sock, msg).catch(() => false);
     if (!query) {
-        return B.send(sock, msg, sender,
-            "🎵 Usage: .song <song name>\n" +
-            "Professor, I will ask: reply 1 = WhatsApp + all bridges, 2 = WhatsApp only.\n" +
-            "Shortcuts: .song all <song name> / .song wa <song name>");
+        return B.send(sock, msg, sender, "🎵 Usage: .song <song name>");
     }
-    if (owner && !target) {
+    const mainJid = getMainGroupJid();
+    const inMain = Boolean(mainJid) && sender === mainJid;
+    const isGroupChat = String(sender).endsWith("@g.us");
+    // Prompt only in the main group (or anywhere if no main group
+    // is configured yet, legacy behaviour for fresh deploys).
+    if (owner && !target && (!mainJid || inMain)) {
         pendingChoice.set(choiceKey(msg, sender), { query, expiresAt: Date.now() + CHOICE_TTL_MS });
-        return B.send(sock, msg, sender,
-            "🎵 \"" + query + "\" — where should it go, Professor?\n" +
-            "Reply 1 = WhatsApp + all bridges (Telegram, Discord, PS)\n" +
-            "Reply 2 = WhatsApp only\n" +
-            "(reply within 2 minutes, or reply cancel)");
+        return B.send(sock, msg, sender, "🎵 " + query + "\n" + PROMPT_LINES);
     }
-    return runSong(sock, msg, sender, query, owner && target === "all", owner, target);
+    // Other groups: song only in that group — no prompt, no
+    // bridges, even for ".song all". Private chat ".song all"
+    // still reaches the bridges.
+    const allowed = owner && (!mainJid || !isGroupChat || inMain);
+    const bridgeTargets = allowed ? (CHOICE_TARGETS[target] || []) : [];
+    const quiet = Boolean(mainJid) && isGroupChat && !inMain;
+    return runSong(sock, msg, sender, query, bridgeTargets, owner, target, quiet);
 });
 
 // Called from index.js for non-command messages. Returns true when
 // the message was consumed as a pending .song choice reply.
 cmd.handleChoiceReply = async (sock, msg, sender, text) => {
+    const mainJid = getMainGroupJid();
+    if (mainJid && String(sender).endsWith("@g.us") && sender !== mainJid) return false;
     const key = choiceKey(msg, sender);
     const pending = pendingChoice.get(key);
     if (!pending) return false;
@@ -183,15 +203,13 @@ cmd.handleChoiceReply = async (sock, msg, sender, text) => {
         await B.send(sock, msg, sender, "🎵 Song cancelled.");
         return true;
     }
-    if (reply !== "1" && reply !== "2" && reply !== "all" && reply !== "wa") {
+    if (!(reply in CHOICE_TARGETS)) {
         if (reply.length > 20) return false; // normal chat, keep waiting
-        await B.send(sock, msg, sender,
-            "🎵 Please reply 1 = WhatsApp + all bridges, or 2 = WhatsApp only (or cancel).");
+        await B.send(sock, msg, sender, PROMPT_LINES);
         return true;
     }
     pendingChoice.delete(key);
-    const toBridges = reply === "1" || reply === "all";
-    await runSong(sock, msg, sender, pending.query, toBridges, true, toBridges ? "all" : "wa");
+    await runSong(sock, msg, sender, pending.query, CHOICE_TARGETS[reply], true, reply);
     return true;
 };
 
