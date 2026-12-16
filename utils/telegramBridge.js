@@ -56,6 +56,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
+const bridgeEcho = require("./bridgeEcho");
 const HOPE_JID = process.env.WA_HOPE_JID || "";
 
 const SEND_GAP_MS = 2000;          // pacing between WA -> Telegram sends
@@ -585,9 +586,15 @@ function createBridge(cfg) {
             : "No " + label + " chat chosen yet. Add the bot to a Telegram group, send a message there, then use " + cmd + " chats and " + cmd + " set <number>.");
         await paceSend();
         const body = String(text).slice(0, 4000);
+        // Echo guard: another own account in the same chat sees this
+        // post as incoming (channel posts carry the channel as
+        // sender) and would relay it back to WhatsApp.
+        const echoKey = bridgeEcho.registerEcho("text", body);
         if (m === "userbot") {
             if (!tgReady || !tgClient) throw new Error(label + " account is not logged in yet. Use " + cmd + " login <phone> in private chat first.");
-            const out = await sendUserbotMessage(chat, body);
+            let out;
+            try { out = await sendUserbotMessage(chat, body); }
+            catch (e) { bridgeEcho.unregisterEcho(echoKey); throw e; }
             const effChat = chatCache && chatMode === "userbot" ? chatCache : chat;
             if (out && out.id != null) {
                 sharedSentIds.add(effChat.id + ":" + out.id);
@@ -595,7 +602,9 @@ function createBridge(cfg) {
             }
             return { chat: effChat, messageId: out && out.id };
         }
-        const out = await api("sendMessage", { chat_id: chat.id, text: body });
+        let out;
+        try { out = await api("sendMessage", { chat_id: chat.id, text: body }); }
+        catch (e) { bridgeEcho.unregisterEcho(echoKey); throw e; }
         if (out && out.message_id != null) {
             sharedSentIds.add(chat.id + ":" + out.message_id);
             sharedSentIds = trimSet(sharedSentIds, 400);
@@ -814,10 +823,12 @@ function createBridge(cfg) {
         if (message.message_id != null && sharedSentIds.has(message.chat.id + ":" + message.message_id)) return;
         if (message.from && ownAccountIds.has(String(message.from.id))) return;
         let content = String(message.text || message.caption || "").trim();
+        const rawContent = content;
         const links = botLinks(message, content);
         content = appendLinks(await maybeTranslateText(content), links);
         const media = botMediaInfo(message);
         if (!content && !media) return;
+        if (bridgeEcho.consumeEcho(media ? media.kind : "text", rawContent) || (media && bridgeEcho.consumeEcho("audio", rawContent))) return;
         const dedupeKey = "bot:" + message.chat.id + ":" + message.message_id;
         if (relayedIds.has(dedupeKey)) return;
         // Several accounts in the same chat see the same message —
@@ -1018,10 +1029,14 @@ function createBridge(cfg) {
         if (message.senderId != null && ownAccountIds.has(String(message.senderId))) return;
         if (message.senderId != null && sharedBotIds.has(String(message.senderId))) return;
         let content = String(message.message || message.text || "").trim();
+        const rawContent = content;
         const links = userLinks(message, content);
         content = appendLinks(await maybeTranslateText(content), links);
         const media = userMediaInfo(message);
         if (!content && !media) return;
+        // Own bridge send echo (e.g. .song audio posted by another
+        // own account into this channel) — never relay it back.
+        if (bridgeEcho.consumeEcho(media ? media.kind : "text", rawContent) || (media && bridgeEcho.consumeEcho("audio", rawContent))) return;
         const sharedKey = chatId + ":" + message.id;
         if (message.id != null && sharedRelayedKeys.has(sharedKey)) return;
         const dedupeKey = "user:" + chatId + ":" + message.id;
@@ -1471,6 +1486,14 @@ module.exports = {
     sendToTelegramAccount,
     sendToTelegram3: account3.sendToTelegram,
     statusAll,
+    // bridgeMedia sends audio through its own short-lived client;
+    // it records the sent message id here so the relay loop guard
+    // recognises the post on every account.
+    noteSentId: (chatId, messageId) => {
+        if (chatId == null || messageId == null) return;
+        sharedSentIds.add(String(chatId) + ":" + messageId);
+        sharedSentIds = trimSet(sharedSentIds, 400);
+    },
     // test hooks
     _compressStaticSticker: compressStaticSticker,
     _webmToAnimatedSticker: webmToAnimatedSticker,
@@ -1487,5 +1510,6 @@ module.exports = {
         sharedRelayedKeys = new Set();
         ownAccountIds = new Set();
         sharedBotIds = new Set();
+        bridgeEcho._reset();
     },
 };
