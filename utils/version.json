@@ -1,8 +1,8 @@
 {
-  "version": "1.1.6",
+  "version": "1.1.7",
   "features": [
+    ".song PS voice fix: song split into 50s voice parts, voice before caption text",
     ".song asks: reply 1 = WhatsApp + all bridges, 2 = WhatsApp only (.song all/.song wa shortcuts)",
-    "Fixed .song arriving twice on WhatsApp (bridge echo guard)",
     "Just say hope"
   ]
 }
