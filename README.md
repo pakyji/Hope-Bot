@@ -71,7 +71,6 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 | `DISCORD_TOKEN` | Optional | WhatsApp ↔ Discord bridge. |
 | `SYNDICATE_GROUP_JID` | Optional | Group that receives update notifications. |
 
-Bridges are completely optional. Connect Discord or PS only if you want to;
 otherwise Hope Bot runs on WhatsApp alone.
 
 ## Commands
