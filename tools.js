@@ -1019,7 +1019,7 @@ function downloadAudio(url) {
 }
 
 // --- Wikipedia summary (descriptive UA: Wikimedia rate-limits generic UAs) ---
-const WIKI_UA = "GAYBot/1.0 (WhatsApp group bot; contact: the-syndicate)";
+const WIKI_UA = "HopeBot/1.0 (WhatsApp group bot; contact: the-syndicate)";
 async function wikipedia(args) {
     const query = String((args && (args.query || args.title || args.q)) || "").trim();
     if (!query) return "What should I look up on Wikipedia?";
@@ -1084,7 +1084,7 @@ async function _tempOpenMeteo(lat, lon) {
 async function _tempMetNo(lat, lon) {
     const d = await fetchJson(
         "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + lat + "&lon=" + lon,
-        10000, { "User-Agent": "GAYBot/1.0" });
+        10000, { "User-Agent": "HopeBot/1.0" });
     const series = (d && d.properties && d.properties.timeseries) || [];
     if (!series.length) return null;
     const details = ((series[0].data || {}).instant || {}).details || {};
