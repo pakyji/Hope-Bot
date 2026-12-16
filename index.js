@@ -35,6 +35,7 @@ const { hookAutoFeatures } = require("./utils/autoFeatures");
 const { hookUpdateNotify } = require("./utils/updateNotify");
 const { startBridgeServer } = require("./utils/psBridge");
 const { startDiscordBridge } = require("./utils/discordBridge");
+const { startTelegramBridge } = require("./utils/telegramBridge");
 const { startGreetings, handleParticipantsUpdate } = require("./utils/greetings");
 const { handleAutoRejoin, checkMembership } = require("./utils/autoRejoin");
 const db = require("./db");
@@ -207,6 +208,7 @@ async function startBot() {
     try { hookUpdateNotify(sock); } catch (e) {}
     try { startBridgeServer(sock); } catch (e) { console.error("[psBridge] hook failed:", e.message); }
     try { startDiscordBridge(sock); } catch (e) { console.error("[discordBridge] hook failed:", e.message); }
+    try { startTelegramBridge(sock); } catch (e) { console.error("[telegramBridge] hook failed:", e.message); }
 
     // ------------------------------------------------------------------
     // Watchdog: Baileys can leave the socket in a "zombie" state — it
