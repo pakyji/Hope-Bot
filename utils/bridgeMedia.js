@@ -20,7 +20,8 @@
 // Discord: REST attachment upload + pin with DISCORD_TOKEN and the
 //   chosen channel from discordBridge.discoverChannel().
 // PS: audio is converted to AAC (.m4a, the format proposta's verified
-//   voice-send path uploads as audio/3gpp) and POSTed to proposta's
+//   voice-send path uploads as audio/3gpp), split into <=50s parts
+//   (one long voice upload hung 2026-12-16), and POSTed to proposta's
 //   /bridge/ps-send-audio endpoint; a 404 means that endpoint is not
 //   deployed on proposta yet and is reported honestly. PS groups have
 //   no pin feature, so .pin sends the text and notes that.
@@ -364,61 +365,99 @@ function ffmpegBin() {
     return fs.existsSync(bundled) ? bundled : "ffmpeg";
 }
 
-// MP3 -> AAC/.m4a for proposta's verified PSN voice path.
-// Returns { buffer, durationSec }.
-function convertForPs(buffer) {
-    if (deps.convertForPs) return deps.convertForPs(buffer);
+// MP3 -> AAC/.m4a parts for proposta's verified PSN voice path.
+// PSN voice messages are short (verified parts were ~60s): a whole
+// 234s song in one voice upload hung with no timeout on 2026-12-16
+// and only the caption text arrived. So split into <=50s parts and
+// proposta sends each part as its own voice message, in order.
+// Returns { parts: [{ buffer, durationSec }], durationSec }.
+const PS_PART_SEC = 50;
+const PS_MAX_PARTS = 20;
+
+function ffmpegRun(args) {
     return new Promise((resolve, reject) => {
-        const stamp = Date.now() + "-" + Math.floor(Math.random() * 1e6);
-        const inPath = path.join(os.tmpdir(), "ps-song-" + stamp + ".mp3");
-        const outPath = path.join(os.tmpdir(), "ps-song-" + stamp + ".m4a");
-        fs.writeFileSync(inPath, buffer);
-        execFile(ffmpegBin(), [
-            "-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "44100",
-            "-c:a", "aac", "-b:a", "48k", outPath,
-        ], { timeout: 120000 }, (err, stdout, stderr) => {
-            let durationSec = 0;
-            const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(String(stderr || ""));
-            if (m) durationSec = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
-            try {
-                if (err) throw new Error("audio conversion for PS failed");
-                const out = fs.readFileSync(outPath);
-                if (!out.length) throw new Error("audio conversion for PS produced an empty file");
-                resolve({ buffer: out, durationSec: Math.round(durationSec) });
-            } catch (e) {
-                reject(e);
-            } finally {
-                try { fs.unlinkSync(inPath); } catch (e) {}
-                try { fs.unlinkSync(outPath); } catch (e) {}
-            }
+        execFile(ffmpegBin(), args, { timeout: 120000 }, (err, stdout, stderr) => {
+            if (err && !stderr) return reject(new Error("audio conversion for PS failed"));
+            resolve({ err, stderr: String(stderr || "") });
         });
     });
+}
+
+function parseDuration(stderr) {
+    const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(String(stderr || ""));
+    return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
+}
+
+async function convertForPs(buffer) {
+    if (deps.convertForPs) {
+        const r = await deps.convertForPs(buffer);
+        if (r && Array.isArray(r.parts)) return r;
+        return { parts: [{ buffer: r.buffer, durationSec: r.durationSec || 1 }],
+                 durationSec: r.durationSec || 1 };
+    }
+    const stamp = Date.now() + "-" + Math.floor(Math.random() * 1e6);
+    const inPath = path.join(os.tmpdir(), "ps-song-" + stamp + ".mp3");
+    const partPaths = [];
+    try {
+        fs.writeFileSync(inPath, buffer);
+        const probe = await ffmpegRun(["-i", inPath]);
+        const totalSec = parseDuration(probe.stderr);
+        if (!totalSec) throw new Error("audio conversion for PS failed");
+        const count = Math.min(PS_MAX_PARTS, Math.max(1, Math.ceil(totalSec / PS_PART_SEC)));
+        const parts = [];
+        for (let i = 0; i < count; i++) {
+            const start = i * PS_PART_SEC;
+            const len = Math.min(PS_PART_SEC, totalSec - start);
+            if (len <= 0) break;
+            const outPath = path.join(os.tmpdir(), "ps-song-" + stamp + "-" + i + ".m4a");
+            partPaths.push(outPath);
+            const r = await ffmpegRun([
+                "-y", "-ss", String(start), "-t", String(len), "-i", inPath,
+                "-vn", "-ac", "1", "-ar", "44100",
+                "-c:a", "aac", "-b:a", "48k", outPath,
+            ]);
+            if (r.err) throw new Error("audio conversion for PS failed");
+            const out = fs.readFileSync(outPath);
+            if (!out.length) throw new Error("audio conversion for PS produced an empty file");
+            parts.push({ buffer: out, durationSec: Math.max(1, Math.round(len)) });
+        }
+        if (!parts.length) throw new Error("audio conversion for PS produced an empty file");
+        return { parts, durationSec: Math.round(totalSec) };
+    } finally {
+        try { fs.unlinkSync(inPath); } catch (e) {}
+        for (const f of partPaths) { try { fs.unlinkSync(f); } catch (e) {} }
+    }
 }
 
 async function psSendAudio(audio) {
     const base = String(process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
     const secret = process.env.BRIDGE_SECRET || "";
-    if (!base || !secret) throw new Error("skipped — PS bridge is not configured (PS_BRIDGE_URL/BRIDGE_SECRET missing)");
+    if (!base || !secret) throw new Error("skipped \u2014 PS bridge is not configured (PS_BRIDGE_URL/BRIDGE_SECRET missing)");
     const converted = await convertForPs(audio.buffer);
-    if (converted.buffer.length > PS_AUDIO_CAP_BYTES) {
-        throw new Error("song is too long for a PS voice message (converted audio over 6 MB)");
+    const totalBytes = converted.parts.reduce((n, p) => n + p.buffer.length, 0);
+    if (totalBytes > PS_AUDIO_CAP_BYTES) {
+        throw new Error("song is too long for PS voice messages (converted audio over 6 MB)");
     }
     const res = await fetchFn()(base + "/bridge/ps-send-audio", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
         body: JSON.stringify({
             text: String(audio.caption || "").slice(0, PS_TEXT_CAP),
-            audioBase64: converted.buffer.toString("base64"),
+            parts: converted.parts.map((p) => ({
+                audioBase64: p.buffer.toString("base64"),
+                playbackTime: Math.max(1, p.durationSec || 1),
+            })),
             playbackTime: Math.max(1, converted.durationSec || audio.durationSec || 1),
         }),
         signal: AbortSignal.timeout(60000),
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 404) {
-        throw new Error("proposta does not have the PS audio endpoint yet — it needs the updated bot.py deployed");
+        throw new Error("proposta does not have the PS audio endpoint yet \u2014 it needs the updated bot.py deployed");
     }
     if (!res.ok || !data.ok) throw new Error("proposta bridge HTTP " + res.status);
-    return { note: "voice message queued for the PS group" };
+    return { note: "voice message queued for the PS group (" + converted.parts.length + " part" +
+        (converted.parts.length === 1 ? "" : "s") + ")" };
 }
 
 async function psPinText(text) {
