@@ -84,7 +84,7 @@ animated menu, `.help <name>` for one command.
 | Economy & Levels | `.balance` `.daily` `.shop` `.rank` |
 | Plugins (owner) | `.install <gist link>` `.plugins` `.remove <name>` |
 | Auto-update (owner) | `.autoupdate on/off` — bot pulls repo updates itself and restarts |
-| Backup (owner) | `.backup` `.restore` `.health` — settings backup/restore and bot health |
+| Backup (owner) | `.backup` `.restore` `.health` `.logs` — settings backup/restore, bot health and log tail |
 
 Talk to it naturally too — call it **hope** in the group and it answers
 in English. Example: `hope how are you` or `hope menu`.
