@@ -45,7 +45,7 @@ function menuText(font) {
     return `THE HOPE
 ${H("HOPE BOT")}
 ━━━━━━━━━━━━
-${H("227 Commands")}
+${H("228 Commands")}
 
 ${H("AI & Chat")}
 .ai  .ask  .image  .translate

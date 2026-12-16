@@ -13,3 +13,5 @@ qjs
 *.log
 utils/telegramSession.txt
 utils/telegramChat.json
+utils/telegramSession2.txt
+utils/telegramChat2.json

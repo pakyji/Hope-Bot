@@ -1,8 +1,8 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "features": [
-    "Telegram own-account userbot bridge",
-    "227 commands",
+    "Telegram badge bots (.telegram + .telegram2)",
+    "228 commands",
     "Just say hope"
   ]
 }
