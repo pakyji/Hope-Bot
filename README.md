@@ -110,8 +110,10 @@ may only `require("../../utils/bigPack")`, and must pass the safety scan
 scan, load check with rollback). Built-in commands can never be
 overwritten or removed. Only the owner can install or remove plugins.
 
-Update notifications: `.forceupdate` (owner only) announces an update to
-the group immediately, and the bot checks this repo for new commits.
+Update notifications are off by default: the bot checks this repo for
+new commits silently, and only the owner can announce an update to the
+group with `.forceupdate`. Set `UPDATE_NOTIFY=on` to re-enable the
+automatic notifications.
 
 ## Safety
 

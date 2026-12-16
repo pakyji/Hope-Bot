@@ -5,7 +5,8 @@
 //                    code files, syntax-checked, backed up, applied
 //                    atomically with rollback, then the process restarts
 //                    so the host supervisor loads the new code.
-// .autoupdate off -> repo updates only send the notification (old way).
+// .autoupdate off -> no pull. Automatic update notifications are off
+//                    by default either way (UPDATE_NOTIFY=on enables).
 //
 // Safety rules (never relaxed):
 // - Allowlist only: commands/*.js, utils/*.js, utils/version.json and
@@ -173,14 +174,20 @@ async function pullUpdate(opts) {
     };
 }
 
-// Notify the group, flush state, then exit so the host restarts us with
-// the new code. Same supervisor assumption as .restart.
+// Flush state, then exit so the host restarts us with the new code.
+// Same supervisor assumption as .restart. The group message is an
+// automatic notification, so it stays silent unless UPDATE_NOTIFY=on
+// (see updateNotify.autoNotifyEnabled); the restart always happens.
 async function notifyAndRestart(sock, version) {
     try {
         const UN = require("./updateNotify");
-        await sock.sendMessage(UN.groupJid(), {
-            text: `🚀 *HOPE BOT UPDATE v${version || ""}*\nAuto-update done. Restarting... Type .menu in a minute.`,
-        });
+        if (UN.autoNotifyEnabled()) {
+            await sock.sendMessage(UN.groupJid(), {
+                text: `🚀 *HOPE BOT UPDATE v${version || ""}*\nAuto-update done. Restarting... Type .menu in a minute.`,
+            });
+        } else {
+            console.log("[autoUpdate] automatic notifications off, restarting silently");
+        }
     } catch (e) { console.error("[autoUpdate] notify failed:", e.message); }
     B.saveState();
     setTimeout(() => process.exit(0), 2500);
