@@ -382,7 +382,7 @@ ${scene(name, accent, rand)}
 <text x="512" y="262" font-size="54" font-weight="bold" letter-spacing="18" fill="${accent}">${esc("THE HOPE")}</text>
 <line x1="362" y1="300" x2="662" y2="300" stroke="${accent}" stroke-width="3" opacity="0.8"/>
 <text x="512" y="452" font-size="126" font-weight="bold" letter-spacing="${spacing}" fill="${ink}" stroke="#000000" stroke-width="3" stroke-opacity="0.35">${esc("HOPE BOT")}</text>
-<text x="512" y="548" font-size="44" letter-spacing="10" fill="${accent}">${esc("✦ 217 COMMANDS ✦")}</text>
+<text x="512" y="548" font-size="44" letter-spacing="10" fill="${accent}">${esc("✦ 218 COMMANDS ✦")}</text>
 <text x="512" y="652" font-size="40" letter-spacing="3" fill="${ink}" opacity="0.95">${esc("AI  ·  MEDIA  ·  GROUP  ·  GAMES")}</text>
 <text x="512" y="716" font-size="40" letter-spacing="3" fill="${ink}" opacity="0.95">${esc("TOOLS  ·  ECONOMY  ·  GIF MAKER")}</text>
 <rect x="332" y="762" width="360" height="72" rx="36" fill="none" stroke="${accent}" stroke-width="3"/>

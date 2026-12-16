@@ -1,5 +1,5 @@
 // .add — Add member(s) to the group by phone number. Admin only, bot must be admin.
-// Usage: .add 15550101234 [923007654321]  (full number with country code,
+// Usage: .add 15550101234 [15550101235]  (full number with country code,
 //        commas/spaces allowed). If the person's privacy settings block direct
 //        adds, an invite link is sent instead.
 const B = require("../utils/bigPack");

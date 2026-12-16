@@ -60,8 +60,8 @@ function stripEdgeFillers(s) {
 // @-mentions (digits), and stray punctuation. The rest is the request.
 function stripTrigger(text) {
     let s = String(text || "").trim();
-    s = s.replace(/@\d+/g, " ");          // @1234567890 style mentions
-    s = s.replace(/\b(?:gay|g)\b/i, " ");       // first whole-word "gay"
+    s = s.replace(/@\d+/g, " ");          // @ style mentions
+    s = s.replace(/\b(?:hope|gay|g)\b/i, " ");       // first whole-word "gay"
     s = s.replace(/[\s,;:!?.-]+/g, " ").trim();
     return s;
 }
