@@ -1,8 +1,8 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "features": [
-    "TGS lottie stickers convert to animated WebP, .song and .pin on all bridges, PS relay seen-state persistent",
-    "234 commands",
+    "Menu GIF and caption now show the real loaded command count",
+    "Menu videos rotate through the Marvel and racing pool, never the same twice in a row",
     "Just say hope"
   ]
 }

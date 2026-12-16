@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const menuGif = require("../utils/menuGif");
+const { countCommands } = require("../utils/commandCount");
 
 // Premium fonts only — no fullwidth/circled/outline.
 const FONTS = ["sansbold", "sansbolditalic", "mono", "smallcaps", "bold"];
@@ -32,10 +33,21 @@ function videoPool() {
         return fs.readdirSync(dir).filter(f => f.endsWith(".mp4")).sort();
     } catch (e) { return []; }
 }
+let videoBag = [];
 function pickVideo() {
     const files = videoPool();
     if (!files.length) return null;
-    let f; do { f = files[Math.floor(Math.random() * files.length)]; } while (files.length > 1 && f === lastVideo);
+    videoBag = videoBag.filter(f => files.includes(f));
+    if (!videoBag.length) {
+        videoBag = [...files];
+        for (let i = videoBag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [videoBag[i], videoBag[j]] = [videoBag[j], videoBag[i]];
+        }
+        if (videoBag.length > 1 && videoBag[videoBag.length - 1] === lastVideo)
+            [videoBag[0], videoBag[videoBag.length - 1]] = [videoBag[videoBag.length - 1], videoBag[0]];
+    }
+    const f = videoBag.pop();
     lastVideo = f;
     return { file: f, buffer: fs.readFileSync(path.join(__dirname, "..", "assets", "menu-videos", f)) };
 }
@@ -45,7 +57,7 @@ function menuText(font) {
     return `THE SYNDICATE
 ${H("HOPE BOT")}
 ━━━━━━━━━━━━
-${H("231 Commands")}
+${H(countCommands() + " Commands")}
 
 ${H("AI & Chat")}
 .ai  .ask  .image  .translate
@@ -88,11 +100,11 @@ module.exports = {
         try {
             await sock.sendPresenceUpdate("composing", sender).catch(() => {});
             let video = null, source = "local";
-            // 75% real anime/style videos (user + generated pool), 25% themed local GIF.
-            if (Math.random() < 0.75) {
-                const v = pickVideo();
-                if (v) { video = v.buffer; source = "video:" + v.file; }
-            }
+            // Menu always from the Marvel heroes / Fast & Furious racing
+            // video pool (shuffle rotation, never same twice in a row).
+            // Local GIF render is only a fallback if the pool is empty.
+            const v = pickVideo();
+            if (v) { video = v.buffer; source = "video:" + v.file; }
             if (!video) {
                 try {
                     video = await Promise.race([
@@ -100,9 +112,7 @@ module.exports = {
                         new Promise((_, rej) => setTimeout(() => rej(new Error("local render timeout")), 10000)),
                     ]);
                 } catch (e) {
-                    console.error("[menu] local render failed, using pool:", e.message);
-                    const pool = menuGif.poolGif();
-                    if (pool) { video = pool.buffer; source = "pool:" + pool.file; }
+                    console.error("[menu] local render failed:", e.message);
                 }
             }
             if (!video) {
