@@ -71,7 +71,8 @@ const USAGE = "📅 *Schedule*\n" +
     "• .schedule list — pending messages\n" +
     "• .schedule cancel <id> — cancel it";
 
-module.exports = B.safe("schedule", "Schedule a message. Usage: .schedule 10m <message> | list | cancel <id>", async (sock, msg, sender, args) => {
+module.exports = B.safe("schedule", "Owner only: schedule a message. Usage: .schedule 10m <message> | list | cancel <id>", async (sock, msg, sender, args) => {
+    if (!(await B.requireOwner(sock, msg, sender))) return;
     const bucket = B.bucket("schedules");
     const sub = String(args[0] || "").toLowerCase();
 
