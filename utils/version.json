@@ -1,8 +1,8 @@
 {
-  "version": "1.1.9",
+  "version": "1.2.0",
   "features": [
+    "Short .setmain and .join replies",
     ".setmain fix: '. setmain' with space works, owner check + logging",
-    ".join <invite link> + .setmain: main group for bridge relays and bot logs (owner only)",
-    "Just say hope"
+    ".join <invite link> + .setmain: main group for bridge relays and bot logs (owner only)"
   ]
 }
