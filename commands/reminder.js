@@ -7,8 +7,8 @@ const B = require("../utils/bigPack");
 const MAX_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const MAX_PER_CHAT = 50;
 const MAX_TEXT = 1000;
-const UNIT_MS = { s: 1000, m: 60000, h: 3600000 };
-const UNIT_RE = /(\d+(?:\.\d+)?)(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)/gi;
+const UNIT_MS = { s: 1000, m: 60000, h: 3600000, d: 86400000 };
+const UNIT_RE = /(\d+(?:\.\d+)?)(days?|d|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)/gi;
 
 // Parse a duration token like "30s", "10m", "2h" or compound "1h30m".
 function parseDurationToken(token) {
@@ -70,11 +70,12 @@ const displayText = (item) => String(item.text || "").replace(/^@\S+\s+/, "");
 
 const USAGE = "⏰ *Reminder*\n" +
     "• .reminder 10m <text> — you will be tagged and reminded after 10 minutes\n" +
-    "• .reminder 2h <text> / .reminder 30s <text> / .reminder 1h30m <text>\n" +
+    "• .reminder 2h <text> / .reminder 1d <text> / .reminder 1h30m <text>\n" +
+    "• .remind works too — same command, shorter name\n" +
     "• .reminder list — pending reminders\n" +
     "• .reminder cancel <id> — cancel it";
 
-module.exports = B.safe("reminder", "Set a reminder. Usage: .reminder 10m <text> | list | cancel <id>", async (sock, msg, sender, args) => {
+module.exports = B.safe("reminder", "Set a reminder. Usage: .remind 10m <text> | list | cancel <id> (.reminder works too)", async (sock, msg, sender, args) => {
     const bucket = B.bucket("reminders2");
     const sub = String(args[0] || "").toLowerCase();
 

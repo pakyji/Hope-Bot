@@ -1,9 +1,9 @@
 {
-  "version": "1.1.3",
+  "version": "1.1.4",
   "features": [
-    ".tstickers sends the whole Telegram sticker pack one by one, no ZIP",
-    "Oversize stickers are compressed to WhatsApp sticker limits instead of skipped",
-    "Faster sticker packs: parallel download and conversion",
+    ".remind sets a reminder in this chat (10m, 2h, 1d, list, cancel)",
+    ".screenshot sends a screenshot of any public website",
+    ".currency converts money at live xe.com rates, e.g. .currency 100 eur pkr",
     "Just say hope"
   ]
 }
