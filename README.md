@@ -43,6 +43,7 @@ appears on the site and is also sent to your own WhatsApp chat.
 | Platform | How |
 | --- | --- |
 | **Bot-Hosting** | Open the button above, create a Node.js deployment, upload this repo, set `SESSION_ID`, start. |
+| `TELEGRAM_BOT_TOKEN` | Optional | Telegram bridge bot token from @BotFather; bridge stays idle without it |
 | **Heroku** | Use the Heroku button, fill `SESSION_ID` when asked, then turn on the `worker` dyno. |
 | **VPS** | Follow the [VPS guide](https://getbotsession.vercel.app/vps.html) — Node.js 20+, PM2 keeps it online. |
 | **Cloudflare** | Button included for completeness. Note: Workers cannot hold a long-lived WhatsApp websocket, so run the bot itself on Bot-Hosting, Heroku or a VPS. |
