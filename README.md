@@ -4,11 +4,11 @@
 
 # Hope Bot
 
-**Hope Community WhatsApp bot — 220 commands, one session, live in minutes.**
+**Hope Community WhatsApp bot — 221 commands, one session, live in minutes.**
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Commands](https://img.shields.io/badge/Commands-220-f0b429?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-221-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -71,12 +71,12 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
 ## Commands
 
-220 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
+221 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
 animated menu, `.help <name>` for one command.
 
 | Category | Examples |
 | --- | --- |
-| AI & Chat | `.ai` `.ask` `.image` `.translate` `.vision` |
+| AI & Chat | `.ai` `.ask` `.image` `.translate` `.translatevoice to Urdu <text>` `.vision` |
 | Media & Download | `.reel` `.song` `.sticker` `.gifmaker` `.voice` |
 | Group & Admin | `.tagall` `.kick` `.welcome` `.antilink` `.antidelete` |
 | Fun & Games | `.joke` `.quiz` `.roast` `.8ball` `.rps` |
@@ -120,7 +120,7 @@ the group immediately, and the bot checks this repo for new commits.
 ## Project layout
 
 ```text
-commands/   220 command files, one per command
+commands/   221 command files, one per command
 utils/      pairing, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point
