@@ -7,8 +7,17 @@
 //    immediately, even before/without a version bump and even if this
 //    version was already notified.
 // 3. Repo check: periodically check github.com/pakyji/Hope-Bot for a new
-//    commit (new feature/command pushed). A new commit triggers a
-//    notification once per commit, even if the version was not bumped.
+//    commit (new feature/command pushed).
+//
+// Dedupe rule (fix for the duplicate v3.0.6 pair — "New features added"
+// AND "Please update the bot" for the same version): ONE notification
+// per version, total. Whichever route fires first claims the version:
+// - already running repo version (or newer) -> never "Please update";
+// - "Please update" sent for vX -> later deploy of vX stays silent;
+// - "New features" sent for vX -> later commits of vX stay silent.
+// Extra commits under the same version never re-notify; a version bump
+// is required for the next notification. Only an explicit owner
+// .forceupdate bypasses the dedupe.
 const fs = require("fs");
 const path = require("path");
 const B = require("./bigPack");
@@ -88,34 +97,83 @@ function buildText(opts) {
     return text;
 }
 
+// Serialize every notification path (startup hook, interval repo check,
+// .forceupdate) so overlapping checks cannot both pass the dedupe guard.
+let notifyChain = Promise.resolve();
+function withNotifyLock(fn) {
+    const run = notifyChain.then(fn, fn);
+    notifyChain = run.then(() => {}, () => {});
+    return run;
+}
+
+function markSeen(st, repo) {
+    if (repo && repo.ok && repo.sha) { st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha; }
+}
+
 // Send the update notification to the Syndicate group.
-// force=true ignores the once-per-version guard (works before a version bump).
-async function sendUpdateNotification(sock, opts) {
-    const o = opts || {};
+// Explicit owner force (.forceupdate, force && !repoOnly) always sends.
+// Every other route is deduped to one notification per version (see top).
+function sendUpdateNotification(sock, opts) {
+    return withNotifyLock(() => sendUpdateNotificationLocked(sock, opts || {}));
+}
+
+async function sendUpdateNotificationLocked(sock, o) {
     const local = readVersion();
     const st = B.bucket("updateNotify");
-    if (!o.force && !o.repoOnly && st.notifiedVersion === local.version) {
-        return { sent: false, reason: "already-notified", version: local.version };
-    }
-    if (!groupJid()) return { sent: false, reason: "no-group-jid-env", version: local.version };
     const repo = o.repo !== undefined ? o.repo : (o.checkRepo === false ? null : await checkRepoUpdate());
+    const explicitForce = !!o.force && !o.repoOnly;
+    const displayVersion = (repo && repo.repoVersion) ? repo.repoVersion : local.version;
+    if (!groupJid()) return { sent: false, reason: "no-group-jid-env", version: displayVersion, repo };
+
+    if (!explicitForce) {
+        let reason = null;
+        if (o.repoOnly) {
+            // Repo route ("Please update"): only for a version we do not
+            // already run, and only once for that version.
+            if (repo && repo.repoVersion && cmpSemver(repo.repoVersion, local.version) <= 0) {
+                reason = "already-running-version";
+            } else if (st.notifiedUpdateVersion === displayVersion || st.notifiedVersion === displayVersion) {
+                reason = "already-notified-version";
+            } else if (repo && repo.sha && st.notifiedRepoSha === repo.sha && !repo.repoVersion) {
+                reason = "already-notified-commit";
+            }
+        } else if (st.notifiedVersion === local.version || st.notifiedUpdateVersion === local.version) {
+            // After-deploy route ("New features"): silent if this version
+            // was already announced either way.
+            reason = "already-notified-version";
+        }
+        if (reason) {
+            markSeen(st, repo);
+            B.saveState();
+            console.log("[updateNotify] suppressed duplicate (" + reason + ") v" + displayVersion);
+            return { sent: false, reason, version: displayVersion, repo };
+        }
+    }
+
     const text = buildText({ force: !!o.force, repoOnly: !!o.repoOnly, customText: o.customText, repo });
     await sock.sendMessage(groupJid(), { text });
-    if (!o.repoOnly) st.notifiedVersion = local.version;
-    if (repo && repo.ok && repo.sha) { st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha; }
+    // Claim the version for BOTH routes so the other message never follows.
+    if (o.repoOnly || explicitForce) st.notifiedUpdateVersion = displayVersion;
+    if (!o.repoOnly && !explicitForce) st.notifiedVersion = local.version;
+    if (!o.repoOnly && !explicitForce) st.notifiedUpdateVersion = local.version;
+    markSeen(st, repo);
     st.lastForceAt = Date.now();
     B.saveState();
-    console.log("[updateNotify] sent" + (o.force ? " (force)" : "") + (o.repoOnly ? " (repo)" : "") + " v" + local.version);
-    return { sent: true, version: local.version, repo, text };
+    console.log("[updateNotify] sent" + (o.force ? " (force)" : "") + (o.repoOnly ? " (repo)" : "") + " v" + displayVersion);
+    return { sent: true, version: displayVersion, repo, text };
 }
 
 // Periodic repo check: a new commit on main = new feature/command pushed.
-// Notify once per commit, even when the version number was not bumped.
+// Notification is deduped per version (see top); extra commits under an
+// already-announced or already-running version stay silent.
 // First ever check only records the baseline (no spam for old commits).
-async function repoCheckOnce(sock) {
+let repoCheckRunning = false;
+async function repoCheckOnce(sock, repoOverride) {
+    if (repoCheckRunning) return { ok: false, error: "check already running" };
+    repoCheckRunning = true;
     try {
         const st = B.bucket("updateNotify");
-        const repo = await checkRepoUpdate();
+        const repo = repoOverride || await checkRepoUpdate();
         if (!repo.ok || !repo.sha) return repo;
         if (!st.lastRepoSha) {
             st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha; B.saveState();
@@ -131,7 +189,12 @@ async function repoCheckOnce(sock) {
                 if (AU.isEnabled()) {
                     const r = await AU.pullUpdate({ repo });
                     if (r.updated) {
-                        st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha; B.saveState();
+                        st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha;
+                        // Claim the version before restarting so the
+                        // after-deploy message does not duplicate this one.
+                        const pulledVersion = r.version || repo.repoVersion;
+                        if (pulledVersion) { st.notifiedVersion = pulledVersion; st.notifiedUpdateVersion = pulledVersion; }
+                        B.saveState();
                         await AU.notifyAndRestart(sock, r.version);
                         pulled = true;
                     } else if (r.reason === "no-changes" || r.reason === "up-to-date") {
@@ -149,6 +212,8 @@ async function repoCheckOnce(sock) {
     } catch (e) {
         console.error("[updateNotify] repo check failed:", e.message);
         return { ok: false, error: e.message };
+    } finally {
+        repoCheckRunning = false;
     }
 }
 
