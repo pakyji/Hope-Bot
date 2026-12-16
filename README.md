@@ -68,7 +68,6 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 | `CLEAR_NUMBERS` | Optional | Numbers allowed to use owner-only commands, comma-separated. |
 | `NVIDIA_API_KEY` / `GEMINI_API_KEY` | Optional | AI replies, image and voice features. |
 | `GROQ_API_KEY` | Optional | Voice-note transcription. |
-| `HOPE_GROUP_JID` | Optional | Group that receives update notifications. |
 
 
 ## Commands
