@@ -1,9 +1,9 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "features": [
+    ".ping now shows HOPE BOT (was GAY BOT)",
     ".song main group prompt: 1 all bridges, 2 WhatsApp only, 3 Telegram only, 4 Discord only, 5 PS only; other groups song only",
     "Short .setmain and .join replies",
-    ".setmain fix: '. setmain' with space works, owner check + logging",
-    ".join <invite link> + .setmain: main group for bridge relays and bot logs (owner only)"
+    ".setmain fix: '. setmain' with space works, owner check + logging"
   ]
 }
