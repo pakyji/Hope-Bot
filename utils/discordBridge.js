@@ -17,7 +17,9 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const SYNDICATE_JID = process.env.WA_SYNDICATE_JID || "";
+const { getMainGroupJid } = require("./mainGroup");
+// Relay target = main group (.setmain), env group as fallback.
+function SYNDICATE_JID() { return getMainGroupJid(); }
 const STATE_PATH = process.env.DISCORD_STATE_PATH || path.join(__dirname, "discordChannel.json");
 let sockRef = null;
 let ws = null, heartbeat = null, seq = null, reconnects = 0, started = false;
@@ -262,6 +264,7 @@ function relayGapMs() {
 // One paced, capped WhatsApp send. Returns false when the hourly
 // cap is hit (message dropped, logged — never queued unbounded).
 async function sendRelay(payload) {
+    if (!sockRef || !SYNDICATE_JID()) return false;
     const now = Date.now();
     relayTimes = relayTimes.filter((t) => now - t < 3600000);
     if (relayTimes.length >= RELAY_CAP_PER_HOUR) {
@@ -272,7 +275,7 @@ async function sendRelay(payload) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     lastRelayAt = Date.now();
     relayTimes.push(lastRelayAt);
-    await sockRef.sendMessage(SYNDICATE_JID, payload);
+    await sockRef.sendMessage(SYNDICATE_JID(), payload);
     return true;
 }
 
