@@ -73,7 +73,7 @@ const CATEGORIES = [
     }],
     ["⚙️ Owner & Settings", {
         names: ["adduser", "backup", "ban", "debug", "eval", "exec", "install",
-            "logs", "pluginlist", "pluginreload", "plugins", "quietmode", "t", "t2", "d",
+            "logs", "pluginlist", "pluginreload", "plugins", "quietmode", "t", "t2", "t3", "d", "all", "bschedule", "autotranslate",
             "restart", "restore", "runtime", "setlang", "shutdown", "system", "bridge", "psrelay", "ps",
             "uninstall", "unban", "update"],
         match: (n) => n.startsWith("owner") || n.startsWith("plugin") ||

@@ -1,19 +1,37 @@
 // discordBridge.js — GAY WhatsApp <-> Discord bridge (same bot).
 // WA -> Discord: `.d <message>` posts to the chosen channel.
-// Discord -> WA: messages in that channel relay to Hope group.
+// Discord -> WA: messages in that channel relay to Hope group,
+// including attachments (photo/video/audio/document), stickers,
+// embed title/links/images, and full URLs behind hidden links.
+// Media cap 16 MB (WhatsApp limit); bigger files get an honest
+// English note with the full link instead. Bot-authored messages
+// (TrustMeBro itself / any bot) never relay — loop guard. Duplicate
+// message ids are dropped; relays are paced 2s apart, max 30/hour.
+// Relay text/caption passes through utils/autoTranslate.js
+// maybeTranslate(text) when that module exists (optional require,
+// any failure relays the original text unchanged).
 // Token lives ONLY in deployment env: DISCORD_TOKEN. Channel choice:
 // owner-set saved choice (utils/discordChannel.json, survives restart)
 // > DISCORD_CHANNEL_ID env > auto-discover hope/general.
 // Never log the token.
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const HOPE_JID = process.env.WA_HOPE_JID || "";
 const STATE_PATH = process.env.DISCORD_STATE_PATH || path.join(__dirname, "discordChannel.json");
 let sockRef = null;
 let ws = null, heartbeat = null, seq = null, reconnects = 0, started = false;
-let gatewayReady = false, botUsername = "";
+let gatewayReady = false, botUsername = "", botUserId = "";
 let channelCache = null; // {id, name, guild}
 let lastSendAt = 0;
+// Discord -> WA relay guards: duplicate ids, 30/hour cap, 2s pacing.
+const MEDIA_CAP_BYTES = 16 * 1024 * 1024; // WhatsApp media limit
+const RELAY_CAP_PER_HOUR = 30;
+const seenMessageIds = new Set();
+let relayTimes = [];
+let lastRelayAt = 0;
+let relayChain = Promise.resolve();
+let autoTranslateLoader = null; // test hook; null = dynamic require
 
 function authHeader() {
     const t = String(process.env.DISCORD_TOKEN || "").trim();
@@ -124,15 +142,309 @@ async function sendToDiscord(text) {
     return { channel: ch, messageId: out.id };
 }
 
-async function relayToWhatsApp(d) {
-    if (!sockRef || !d || (d.author && d.author.bot)) return;
+// Optional auto-translate: utils/autoTranslate.js is built by a
+// parallel slice; contract async maybeTranslate(text) never throws.
+// Dynamic require on every call until it loads, so a file that
+// appears after startup is picked up; any failure = original text.
+let autoTranslateModule = null;
+async function translateForRelay(text) {
+    const original = String(text || "");
+    if (!original.trim()) return original;
+    try {
+        let mod = autoTranslateModule;
+        if (!mod) {
+            mod = autoTranslateLoader ? autoTranslateLoader() : require("./autoTranslate");
+            if (!autoTranslateLoader) autoTranslateModule = mod;
+        }
+        if (!mod || typeof mod.maybeTranslate !== "function") return original;
+        const out = await mod.maybeTranslate(original);
+        return typeof out === "string" && out.trim() ? out : original;
+    } catch (e) {
+        return original;
+    }
+}
+
+// Hidden links must survive whole: [label](url) -> "label (url)",
+// <url> -> url, and <@id> mentions resolve to the username.
+function expandContent(d) {
+    let text = String((d && d.content) || "");
+    const mentions = {};
+    for (const m of (d && d.mentions) || []) {
+        if (m && m.id) mentions[String(m.id)] = m.global_name || m.username || "member";
+    }
+    text = text.replace(/<@!?(\d+)>/g, (all, id) => "@" + (mentions[id] || "member"));
+    text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+        (all, label, url) => (label.trim() === url ? url : label.trim() + " (" + url + ")"));
+    text = text.replace(/<(https?:\/\/[^>\s]+)>/g, "$1");
+    return text.trim();
+}
+
+// Embeds: title/link/description/fields as text lines; embed
+// image/thumbnail become photo candidates. Video embeds stay links.
+function embedParts(d) {
+    const lines = [];
+    const images = [];
+    for (const e of (d && d.embeds) || []) {
+        if (!e || typeof e !== "object") continue;
+        const title = String(e.title || "").trim();
+        const url = String(e.url || "").trim();
+        if (title && url) lines.push("🔗 " + title + " — " + url);
+        else if (url) lines.push("🔗 " + url);
+        else if (title) lines.push("🔗 " + title);
+        const desc = String(e.description || "").trim();
+        if (desc) lines.push(desc.slice(0, 500));
+        for (const f of (e.fields || []).slice(0, 5)) {
+            if (f && (f.name || f.value)) lines.push(String(f.name || "") + ": " + String(f.value || "").slice(0, 200));
+        }
+        const img = (e.image && e.image.url) || (e.thumbnail && e.thumbnail.url) || "";
+        if (img) images.push(String(img));
+        if (e.video && e.video.url && String(e.video.url) !== url) lines.push("🎬 " + String(e.video.url));
+    }
+    return { lines, images };
+}
+
+function attachmentKind(att) {
+    const mime = String((att && att.content_type) || "").toLowerCase();
+    const name = String((att && att.filename) || "").toLowerCase();
+    if (mime === "image/gif" || /\.gif$/.test(name)) return "gif";
+    if (mime.startsWith("image/")) return "image";
+    if (mime.startsWith("video/")) return "video";
+    if (mime.startsWith("audio/")) return (att && att.waveform) ? "voice" : "audio";
+    if (/\.(png|jpe?g|webp)$/.test(name)) return "image";
+    if (/\.(mp4|mov|webm|mkv)$/.test(name)) return "video";
+    if (/\.(mp3|ogg|opus|m4a|wav)$/.test(name)) return "audio";
+    return "document";
+}
+
+// Download to a temp file with a hard size cap, read it back, and
+// always clean the temp file up. Throws on HTTP error / over cap.
+async function downloadToBuffer(url, capBytes) {
+    const res = await fetch(url, {
+        headers: { "User-Agent": "DiscordBot (gay-bridge, 1.0)" },
+        signal: AbortSignal.timeout(60000),
+    });
+    if (!res.ok) throw new Error("download HTTP " + res.status);
+    const declared = Number(res.headers && res.headers.get && res.headers.get("content-length")) || 0;
+    if (declared > capBytes) throw new Error("file too large (" + declared + " bytes)");
+    const chunks = [];
+    let total = 0;
+    if (res.body && typeof res.body.getReader === "function") {
+        const reader = res.body.getReader();
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.length;
+            if (total > capBytes) {
+                try { await reader.cancel(); } catch (e) {}
+                throw new Error("file too large (over " + capBytes + " bytes)");
+            }
+            chunks.push(Buffer.from(value));
+        }
+    } else {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > capBytes) throw new Error("file too large (" + buf.length + " bytes)");
+        chunks.push(buf);
+    }
+    const tmp = path.join(os.tmpdir(), "dc-relay-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+    try {
+        fs.writeFileSync(tmp, Buffer.concat(chunks));
+        return fs.readFileSync(tmp);
+    } finally {
+        try { fs.unlinkSync(tmp); } catch (e) {}
+    }
+}
+
+function relayGapMs() {
+    const v = Number(process.env.DISCORD_RELAY_GAP_MS);
+    return Number.isFinite(v) && v >= 0 ? v : 2000;
+}
+
+// One paced, capped WhatsApp send. Returns false when the hourly
+// cap is hit (message dropped, logged — never queued unbounded).
+async function sendRelay(payload) {
+    const now = Date.now();
+    relayTimes = relayTimes.filter((t) => now - t < 3600000);
+    if (relayTimes.length >= RELAY_CAP_PER_HOUR) {
+        console.log("[discordBridge] relay cap reached (" + RELAY_CAP_PER_HOUR + "/hour), dropped one");
+        return false;
+    }
+    const wait = Math.max(0, relayGapMs() - (now - lastRelayAt));
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    lastRelayAt = Date.now();
+    relayTimes.push(lastRelayAt);
+    await sockRef.sendMessage(HOPE_JID, payload);
+    return true;
+}
+
+async function sendMediaRelay(head, caption, kind, buffer, att) {
+    const cap = caption ? head + ": " + caption.slice(0, 900) : head;
+    const mime = String((att && att.content_type) || "");
+    const fileName = String((att && att.filename) || "file");
+    try {
+        if (kind === "image") {
+            return await sendRelay({ image: buffer, caption: cap });
+        } else if (kind === "video") {
+            return await sendRelay({ video: buffer, caption: cap });
+        } else if (kind === "voice") {
+            if (!(await sendRelay({ text: cap }))) return false;
+            return await sendRelay({ audio: buffer, ptt: true, mimetype: mime || "audio/ogg; codecs=opus" });
+        } else if (kind === "audio") {
+            if (!(await sendRelay({ text: cap }))) return false;
+            return await sendRelay({ audio: buffer, mimetype: mime || "audio/mpeg" });
+        }
+        // gif + everything else: document keeps the original file
+        // (WhatsApp cannot play a raw .gif as video without transcode).
+        return await sendRelay({
+            document: buffer, fileName,
+            mimetype: mime || "application/octet-stream", caption: cap,
+        });
+    } catch (e) {
+        console.error("[discordBridge] media relay send failed (" + kind + "):", e.message);
+        try {
+            await sendRelay({ text: head + ": sent a " + kind + " that could not be relayed to WhatsApp." });
+        } catch (e2) {}
+        return false;
+    }
+}
+
+async function relaySticker(head, caption, sticker) {
+    // format_type: 1 PNG, 2 APNG, 3 Lottie, 4 GIF.
+    const fmt = Number(sticker && sticker.format_type) || 1;
+    const name = String((sticker && sticker.name) || "sticker");
+    const cap = caption ? head + ": " + caption.slice(0, 900) : head;
+    if (fmt === 3) {
+        return sendRelay({ text: head + ": sent a sticker (" + name + ") that cannot be shown on WhatsApp (Discord lottie sticker)." + (caption ? " — " + caption.slice(0, 900) : "") });
+    }
+    const ext = fmt === 4 ? "gif" : "png";
+    const url = "https://media.discordapp.net/stickers/" + String(sticker.id) + "." + ext;
+    let buffer;
+    try {
+        buffer = await downloadToBuffer(url, MEDIA_CAP_BYTES);
+    } catch (e) {
+        console.error("[discordBridge] sticker download failed:", e.message);
+        return sendRelay({ text: head + ": sent a sticker (" + name + ") that could not be downloaded from Discord." });
+    }
+    if (fmt === 4) {
+        return sendMediaRelay(head, caption, "gif", buffer, { filename: name + ".gif", content_type: "image/gif" });
+    }
+    // PNG/APNG -> WhatsApp WebP sticker via the existing converter;
+    // any failure falls back to sending it as a photo.
+    let webp = null;
+    try {
+        const { imageToSticker } = require("./sticker");
+        webp = await imageToSticker(buffer);
+    } catch (e) { webp = null; }
+    try {
+        if (webp) {
+            if (!(await sendRelay({ text: cap }))) return false;
+            return await sendRelay({ sticker: webp });
+        }
+        return await sendRelay({ image: buffer, caption: cap });
+    } catch (e) {
+        console.error("[discordBridge] sticker relay send failed:", e.message);
+        try { await sendRelay({ text: head + ": sent a sticker that could not be relayed to WhatsApp." }); } catch (e2) {}
+        return false;
+    }
+}
+
+async function relayToWhatsAppInner(d) {
     const ch = channelCache;
-    if (!ch || String(d.channel_id) !== String(ch.id)) return; { const now=Date.now(); global.__dcRelay=(global.__dcRelay||[]).filter(t=>now-t<60000); if(global.__dcRelay.length>=10) return; global.__dcRelay.push(now); }
-    const content = String(d.content || "").trim();
-    if (!content) return;
     const name = (d.member && d.member.nick) || (d.author && (d.author.global_name || d.author.username)) || "Discord";
-    await sockRef.sendMessage(HOPE_JID, { text: "🎮 Discord [" + ((ch && ch.name) || "channel") + "] " + name + ": " + content.slice(0, 1500) });
-    console.log("[discordBridge] Discord -> WA relayed (" + content.length + " chars)");
+    const head = "🎮 Discord [" + ((ch && ch.name) || "channel") + "] " + name;
+    const content = expandContent(d);
+    const embeds = embedParts(d);
+    const attachments = Array.isArray(d.attachments) ? d.attachments : [];
+    const stickers = Array.isArray(d.sticker_items) ? d.sticker_items : [];
+
+    // Text body = message content + embed lines, translated as one.
+    let textBody = [content].concat(embeds.lines).filter(Boolean).join("\n");
+    if (textBody) textBody = await translateForRelay(textBody.slice(0, 1500));
+
+    let captionUsed = false;
+    const nextCaption = () => {
+        if (captionUsed) return "";
+        captionUsed = true;
+        return textBody;
+    };
+
+    for (const att of attachments.slice(0, 10)) {
+        const kind = attachmentKind(att);
+        const size = Number(att && att.size) || 0;
+        const fileName = String((att && att.filename) || "file");
+        if (size > MEDIA_CAP_BYTES) {
+            const mb = (size / (1024 * 1024)).toFixed(1);
+            const cap = nextCaption();
+            await sendRelay({
+                text: head + ": sent a " + kind + " (" + fileName + ", " + mb + " MB) that is too large to relay to WhatsApp (16 MB limit)." +
+                    (att.url ? "\n" + String(att.url) : "") + (cap ? "\n" + cap : ""),
+            });
+            continue;
+        }
+        let buffer;
+        try {
+            buffer = await downloadToBuffer(String(att.url), MEDIA_CAP_BYTES);
+        } catch (e) {
+            console.error("[discordBridge] attachment download failed (" + kind + "):", e.message);
+            const cap = nextCaption();
+            await sendRelay({
+                text: head + ": sent a " + kind + " (" + fileName + ") that could not be downloaded from Discord." +
+                    (att.url ? "\n" + String(att.url) : "") + (cap ? "\n" + cap : ""),
+            });
+            continue;
+        }
+        await sendMediaRelay(head, nextCaption(), kind, buffer, att);
+        console.log("[discordBridge] Discord -> WA relayed " + kind + " (" + buffer.length + " bytes)");
+    }
+
+    for (const sticker of stickers.slice(0, 5)) {
+        await relaySticker(head, nextCaption(), sticker);
+    }
+
+    // Embed images with no attachment: relay as photos (deduped
+    // against URLs already in the text body).
+    for (const imgUrl of embeds.images.slice(0, 4)) {
+        if (textBody.includes(imgUrl)) continue;
+        let buffer;
+        try {
+            buffer = await downloadToBuffer(imgUrl, MEDIA_CAP_BYTES);
+        } catch (e) {
+            await sendRelay({ text: head + ": shared an image that could not be downloaded from Discord.\n" + imgUrl });
+            captionUsed = true;
+            continue;
+        }
+        await sendMediaRelay(head, nextCaption(), "image", buffer, { filename: "embed-image", content_type: "image/jpeg" });
+    }
+
+    if (!captionUsed && textBody) {
+        const sentOk = await sendRelay({ text: head + ": " + textBody.slice(0, 1500) });
+        if (sentOk) console.log("[discordBridge] Discord -> WA relayed (" + textBody.length + " chars)");
+    }
+}
+
+function relayToWhatsApp(d) {
+    // Loop guard: never relay bot-authored messages (TrustMeBro's
+    // own .d posts come back through the gateway as bot messages).
+    if (!sockRef || !d || (d.author && d.author.bot)) return Promise.resolve(false);
+    if (botUserId && d.author && String(d.author.id) === String(botUserId)) return Promise.resolve(false);
+    const ch = channelCache;
+    if (!ch || String(d.channel_id) !== String(ch.id)) return Promise.resolve(false);
+    const hasBody = Boolean(String(d.content || "").trim());
+    const hasMedia = (Array.isArray(d.attachments) && d.attachments.length > 0)
+        || (Array.isArray(d.sticker_items) && d.sticker_items.length > 0)
+        || (Array.isArray(d.embeds) && d.embeds.length > 0);
+    if (!hasBody && !hasMedia) return Promise.resolve(false);
+    // Duplicate guard: gateway replays / reconnects must not re-relay.
+    const mid = d.id ? String(d.id) : "";
+    if (mid) {
+        if (seenMessageIds.has(mid)) return Promise.resolve(false);
+        seenMessageIds.add(mid);
+        if (seenMessageIds.size > 500) seenMessageIds.clear(), seenMessageIds.add(mid);
+    }
+    // Serialize relays so pacing/cap accounting stays exact.
+    relayChain = relayChain.then(() => relayToWhatsAppInner(d)).catch((e) => {
+        console.error("[discordBridge] relay failed:", e.message);
+    });
+    return relayChain.then(() => true);
 }
 
 function connectGateway() {
@@ -149,6 +461,7 @@ function connectGateway() {
             ws.send(JSON.stringify({ op: 2, d: { token: authHeader().replace(/^Bot\s+/i, ""), intents: 33280, properties: { os: "linux", browser: "gay", device: "gay" } } }));
         } else if (p.op === 0 && p.t === "READY") {
             reconnects = 0; gatewayReady = true; botUsername = (p.d.user && p.d.user.username) || "";
+            botUserId = (p.d.user && p.d.user.id) ? String(p.d.user.id) : "";
             console.log("[discordBridge] gateway ready as " + ((p.d.user && p.d.user.username) || "bot"));
             discoverChannel().then((ch) => console.log("[discordBridge] channel #" + ch.name + " (" + ch.guild + ")")).catch((e) => console.error("[discordBridge] channel:", e.message));
         } else if (p.op === 0 && p.t === "MESSAGE_CREATE") {
@@ -188,4 +501,15 @@ function status() {
     };
 }
 
-module.exports = { startDiscordBridge, status, sendToDiscord, discoverChannel, listChannels, setChannel, configured, relayToWhatsApp, _setSock: (s) => { sockRef = s; }, _setChannel: (c) => { channelCache = c; } };
+module.exports = {
+    startDiscordBridge, status, sendToDiscord, discoverChannel, listChannels, setChannel, configured, relayToWhatsApp,
+    // Test hooks (not part of the bridge contract).
+    _setSock: (s) => { sockRef = s; },
+    _setChannel: (c) => { channelCache = c; },
+    _setBotUserId: (id) => { botUserId = id ? String(id) : ""; },
+    _setAutoTranslateLoader: (fn) => { autoTranslateLoader = fn || null; autoTranslateModule = null; },
+    _translateForRelay: translateForRelay,
+    _expandContent: expandContent,
+    _resetRelayState: () => { seenMessageIds.clear(); relayTimes = []; lastRelayAt = 0; },
+    _seedRelayTimes: (arr) => { relayTimes = arr.slice(); },
+};

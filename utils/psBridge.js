@@ -3,6 +3,15 @@
 // confirmation 2026-12-16); psaccount posts to the PS group.
 // PS -> WA: psaccount POSTs /bridge/wa-send (shared secret) and the
 // message lands in the Hope Community WhatsApp group. Read-only relay.
+// Payload: {sender, group, text, uid, note?, media?} where media is
+// {kind, mimetype, fileName, dataBase64} (kind: image/video/voice/
+// audio/document/sticker, max 16 MB — bigger gets an honest English
+// note instead). Legacy {text} payloads relay as plain text.
+// Duplicate uids are dropped; relays capped at 30/hour here too
+// (psaccount paces 2s + caps 30/hour on its side as well).
+// Caption text passes through utils/autoTranslate.js
+// maybeTranslate(text) when present (optional require, original
+// text on any failure).
 // Secret lives only in env BRIDGE_SECRET on both deployments.
 const http = require("http");
 const crypto = require("crypto");
@@ -14,6 +23,141 @@ const PENDING_TTL_MS = 10 * 60 * 1000;
 let pending = null; // {text, chatJid, at}
 let serverStarted = false;
 let sockRef = null;
+
+const MEDIA_CAP_BYTES = 16 * 1024 * 1024; // WhatsApp media limit
+const RELAY_CAP_PER_HOUR = 30;
+const MAX_BODY_BYTES = 24 * 1024 * 1024; // 16 MB media as base64 + JSON
+const seenRelayUids = new Set();
+let relayTimes = [];
+let autoTranslateLoader = null; // test hook; null = dynamic require
+let autoTranslateModule = null;
+
+async function translateForRelay(text) {
+    const original = String(text || "");
+    if (!original.trim()) return original;
+    try {
+        let mod = autoTranslateModule;
+        if (!mod) {
+            mod = autoTranslateLoader ? autoTranslateLoader() : require("./autoTranslate");
+            if (!autoTranslateLoader) autoTranslateModule = mod;
+        }
+        if (!mod || typeof mod.maybeTranslate !== "function") return original;
+        const out = await mod.maybeTranslate(original);
+        return typeof out === "string" && out.trim() ? out : original;
+    } catch (e) {
+        return original;
+    }
+}
+
+function relayCapOk() {
+    const now = Date.now();
+    relayTimes = relayTimes.filter((t) => now - t < 3600000);
+    if (relayTimes.length >= RELAY_CAP_PER_HOUR) return false;
+    relayTimes.push(now);
+    return true;
+}
+
+// Handle one psaccount -> WhatsApp relay payload. Returns
+// {code, body} for the HTTP layer; never throws for bad media —
+// unrelayable media becomes an honest English note instead.
+async function handleWaSend(data) {
+    if (!sockRef) return { code: 503, body: { ok: false, error: "whatsapp not connected" } };
+    data = data && typeof data === "object" ? data : {};
+    const uid = data.uid ? String(data.uid) : "";
+    if (uid && seenRelayUids.has(uid)) return { code: 200, body: { ok: true, duplicate: true } };
+
+    const sender = String(data.sender || "").trim().slice(0, 80);
+    const group = String(data.group || "").trim().slice(0, 80);
+    const structured = Boolean(sender || group);
+    let caption = String(data.text || "").trim().slice(0, 1000);
+    const note = String(data.note || "").trim().slice(0, 500);
+    const media = data.media && typeof data.media === "object" ? data.media : null;
+    if (!caption && !note && !media) return { code: 400, body: { ok: false, error: "empty text" } };
+    if (!relayCapOk()) return { code: 429, body: { ok: false, error: "relay cap reached" } };
+    if (uid) {
+        seenRelayUids.add(uid);
+        if (seenRelayUids.size > 500) seenRelayUids.clear(), seenRelayUids.add(uid);
+    }
+
+    // Legacy payload: pre-labelled plain text, relay untouched.
+    if (!structured && !media && !note) {
+        await sockRef.sendMessage(HOPE_JID, { text: caption.slice(0, 1000) });
+        console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
+        return { code: 200, body: { ok: true } };
+    }
+
+    const head = "🎮 PS [" + (group || "group") + "] " + (sender || "PS");
+    if (caption) caption = await translateForRelay(caption);
+    const labelled = caption ? head + ": " + caption.slice(0, 900) : head;
+
+    if (note && !media) {
+        const text = head + ": " + note + (caption ? " — " + caption.slice(0, 900) : "");
+        await sockRef.sendMessage(HOPE_JID, { text });
+        console.log("[psBridge] PS -> WA relayed note");
+        return { code: 200, body: { ok: true, note: true } };
+    }
+
+    if (media) {
+        const kind = String(media.kind || "document").toLowerCase();
+        const mime = String(media.mimetype || "").slice(0, 100);
+        const fileName = String(media.fileName || "ps-file").slice(0, 120);
+        let buffer = null;
+        try {
+            buffer = Buffer.from(String(media.dataBase64 || ""), "base64");
+        } catch (e) { buffer = null; }
+        if (!buffer || !buffer.length || buffer.length > MEDIA_CAP_BYTES) {
+            const what = kind === "voice" ? "voice message" : kind;
+            const why = buffer && buffer.length > MEDIA_CAP_BYTES
+                ? "that is too large to relay to WhatsApp (16 MB limit)"
+                : "that could not be relayed to WhatsApp";
+            await sockRef.sendMessage(HOPE_JID, {
+                text: head + ": sent a " + what + " " + why + "." + (caption ? " — " + caption.slice(0, 900) : ""),
+            });
+            console.log("[psBridge] PS -> WA media note (" + kind + ", unusable payload)");
+            return { code: 200, body: { ok: true, note: true } };
+        }
+        try {
+            if (kind === "image") {
+                await sockRef.sendMessage(HOPE_JID, { image: buffer, caption: labelled });
+            } else if (kind === "video") {
+                await sockRef.sendMessage(HOPE_JID, { video: buffer, caption: labelled });
+            } else if (kind === "sticker") {
+                await sockRef.sendMessage(HOPE_JID, { text: labelled });
+                await sockRef.sendMessage(HOPE_JID, { sticker: buffer });
+            } else if (kind === "voice" || kind === "audio") {
+                await sockRef.sendMessage(HOPE_JID, { text: labelled });
+                // PSN voice is audio/3gpp; WhatsApp voice notes want
+                // ogg/opus, so only mark ptt for opus, else plain audio.
+                const isOpus = /ogg|opus/i.test(mime);
+                await sockRef.sendMessage(HOPE_JID, {
+                    audio: buffer,
+                    ptt: kind === "voice" && isOpus,
+                    mimetype: mime || "audio/3gpp",
+                });
+            } else {
+                await sockRef.sendMessage(HOPE_JID, {
+                    document: buffer, fileName,
+                    mimetype: mime || "application/octet-stream", caption: labelled,
+                });
+            }
+        } catch (e) {
+            console.error("[psBridge] media relay send failed (" + kind + "):", e.message);
+            const what = kind === "voice" ? "voice message" : kind;
+            try {
+                await sockRef.sendMessage(HOPE_JID, {
+                    text: head + ": sent a " + what + " that could not be relayed to WhatsApp.",
+                });
+            } catch (e2) {}
+            return { code: 200, body: { ok: true, note: true } };
+        }
+        console.log("[psBridge] PS -> WA relayed " + kind + " (" + buffer.length + " bytes)");
+        return { code: 200, body: { ok: true } };
+    }
+
+    await sockRef.sendMessage(HOPE_JID, { text: labelled.slice(0, 1000) });
+    console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
+    return { code: 200, body: { ok: true } };
+}
 
 function digits(jid) {
     return String(jid || "").split("@")[0].split(":")[0].replace(/\D/g, "");
@@ -85,8 +229,8 @@ function psConfigured() {
 }
 
 function secretOk(req) {
-    const want = process.env.BRIDGE_SECRET || "";
-    const got = String(req.headers["x-bridge-secret"] || "");
+    const want = String(process.env.BRIDGE_SECRET || "").trim();
+    const got = String(req.headers["x-bridge-secret"] || "").trim();
     if (!want || got.length !== want.length) return false;
     return crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
@@ -111,17 +255,20 @@ function startBridgeServer(sock) {
             }
             if (req.method === "POST" && req.url === "/bridge/wa-send") {
                 if (!secretOk(req)) return send(401, { ok: false, error: "unauthorized" });
-                let body = "";
-                req.on("data", (c) => { body += c; if (body.length > 8192) req.destroy(); });
+                const chunks = [];
+                let total = 0;
+                let tooBig = false;
+                req.on("data", (c) => {
+                    total += c.length;
+                    if (total > MAX_BODY_BYTES) { tooBig = true; req.destroy(); return; }
+                    chunks.push(c);
+                });
                 req.on("end", async () => {
+                    if (tooBig) return send(413, { ok: false, error: "payload too large" });
                     try {
-                        const data = JSON.parse(body || "{}");
-                        const text = String(data.text || "").trim().slice(0, 1000);
-                        if (!text) return send(400, { ok: false, error: "empty text" });
-                        if (!sockRef) return send(503, { ok: false, error: "whatsapp not connected" });
-                        await sockRef.sendMessage(HOPE_JID, { text });
-                        console.log("[psBridge] PS -> WA relayed (" + text.length + " chars)");
-                        return send(200, { ok: true });
+                        const data = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+                        const result = await handleWaSend(data);
+                        return send(result.code, result.body);
                     } catch (e) {
                         console.error("[psBridge] wa-send failed:", e.message);
                         return send(500, { ok: false, error: "send failed" });
@@ -138,4 +285,12 @@ function startBridgeServer(sock) {
     server.listen(port, () => console.log("[psBridge] listening on " + port));
 }
 
-module.exports = { isHope, psRelay, psConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, HOPE_JID };
+module.exports = {
+    isHope, psRelay, psConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, HOPE_JID,
+    // Test hooks (not part of the bridge contract).
+    handleWaSend,
+    _setSock: (s) => { sockRef = s; },
+    _setAutoTranslateLoader: (fn) => { autoTranslateLoader = fn || null; autoTranslateModule = null; },
+    _translateForRelay: translateForRelay,
+    _resetRelayState: () => { seenRelayUids.clear(); relayTimes = []; },
+};

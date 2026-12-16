@@ -1,28 +1,33 @@
 // telegramBridge.js — Hope Bot WhatsApp <-> Telegram bridge (same bot).
 //
-// Two Telegram bridge instances share this module. Primary mode is
+// Three Telegram bridge instances share this module. Primary mode is
 // a BotFather badge bot per account (TELEGRAM_BOT_TOKEN for account
-// 1, TELEGRAM_BOT_TOKEN_2 for account 2): create the bot with
+// 1, TELEGRAM_BOT_TOKEN_2 for account 2, TELEGRAM_BOT_TOKEN_3 for
+// account 3): create the bot with
 // @BotFather, put the token in the deployment env, add the bot to a
 // Telegram group, and disable privacy mode in BotFather
 // (/setprivacy -> Disable) or group messages will not relay.
 // Own-account userbot mode stays as fallback when no bot token is
-// set. TELEGRAM_MODE / TELEGRAM_MODE_2 ("bot" or "userbot") forces
-// one mode explicitly.
+// set. TELEGRAM_MODE / TELEGRAM_MODE_2 / TELEGRAM_MODE_3 ("bot" or
+// "userbot") forces one mode explicitly.
 //  - Account 1: .t  (session utils/telegramSession.txt or
 //    TELEGRAM_SESSION env, chat choice utils/telegramChat.json)
 //  - Account 2: .t2 (session utils/telegramSession2.txt or
 //    TELEGRAM_SESSION_2 env, chat choice utils/telegramChat2.json)
+//  - Account 3: .t3 (session utils/telegramSession3.txt or
+//    TELEGRAM_SESSION_3 env, chat choice utils/telegramChat3.json)
 // Account 1 uses TELEGRAM_API_ID + TELEGRAM_API_HASH app
-// credentials (from my.telegram.org). Account 2 can use its own
-// TELEGRAM_API_ID_2 + TELEGRAM_API_HASH_2 pair; when neither _2
-// value is set it falls back to account 1's pair. Setting only
-// one half of a pair is an honest configuration error — a half
-// credential is never mixed with the other account's half.
+// credentials (from my.telegram.org). Accounts 2 and 3 can use
+// their own TELEGRAM_API_ID_2 + TELEGRAM_API_HASH_2 /
+// TELEGRAM_API_ID_3 + TELEGRAM_API_HASH_3 pairs; when neither
+// suffixed value is set they fall back to account 1's pair.
+// Setting only one half of a pair is an honest configuration
+// error — a half credential is never mixed with another half.
 // Login is owner-only from WhatsApp private chat:
 // .t login <phone>, then .t code <code>, and
-// .t password <2FA> if asked (same with .t2). Old .telegram /
-// .telegram2 names stay as hidden aliases in the loader.
+// .t password <2FA> if asked (same with .t2 / .t3). Old
+// .telegram / .telegram2 names stay as hidden aliases in the
+// loader (.telegram3 alias is the coordinator's to add).
 // Session strings are gitignored, never logged, never in backups.
 // The GramJS package is lazy-required, so a deployment without it
 // (or without the env) stays idle and honest instead of crashing.
@@ -31,15 +36,20 @@
 // adding a BotFather token switches the account to badge-bot mode
 // even if TELEGRAM_API_ID/HASH are still set.
 //
-// WA -> Telegram: `.t <message>` / `.t2 <message>`
-// posts to that account's chosen chat. Telegram -> WA: messages in
-// the chosen chat relay to the Hope Community group, labelled Telegram
-// or Telegram2 — text plus media (stickers, photos, video/GIF,
-// voice/audio, documents up to 16 MB; animated webm stickers are
-// converted to animated WebP, tgs stickers get an honest note).
-// Loop guards are shared across both accounts: a
-// message either account sent, or a message already relayed by the
-// other account, never relays again.
+// WA -> Telegram: `.t <message>` / `.t2 <message>` /
+// `.t3 <message>` posts to that account's chosen chat (each
+// instance exports sendToTelegram(text); sendToTelegramAccount(n,
+// text) at module level routes 1|2|3 for multi-send callers).
+// Telegram -> WA: messages in the chosen chat relay to the
+// Hope group, labelled Telegram, Telegram2 or Telegram3 —
+// text plus media (stickers, photos, video/GIF, voice/audio,
+// documents up to 16 MB; animated webm stickers are converted to
+// animated WebP, tgs stickers get an honest note). Relay text /
+// captions pass through utils/autoTranslate.js maybeTranslate(text)
+// when that module exists; otherwise the original text relays.
+// Loop guards are shared across all three accounts: a message any
+// account sent, or a message already relayed by another account,
+// never relays again.
 // Never log the token, API hash, login code, password or session.
 const fs = require("fs");
 const os = require("os");
@@ -59,12 +69,37 @@ const LOGIN_CODE_CAP_PER_HOUR = 3; // code requests per hour (per account)
 const LOGIN_TRIES_CAP = 5;         // wrong code/password tries per flow
 const LOGIN_FLOW_TTL_MS = 10 * 60 * 1000;
 
-// ---- shared across both accounts ----
+// ---- shared across all three accounts ----
 let sockRef = null;
 let gramLoader = null;             // injectable for tests
-let sharedSentIds = new Set();     // "chatId:messageId" either account sent
+let sharedSentIds = new Set();     // "chatId:messageId" any account sent
 let sharedRelayedKeys = new Set(); // "chatId:messageId" already relayed to WA
-let ownAccountIds = new Set();     // Telegram user ids of both own accounts
+let ownAccountIds = new Set();     // Telegram user ids of all own accounts
+let sharedBotIds = new Set();      // Telegram user ids of all badge bots
+
+// Optional relay translation: utils/autoTranslate.js is built in
+// parallel and may not exist on a given deployment. Require it
+// dynamically on each relay (a failed require is not cached, so
+// the module is picked up once it lands) and fall back to the
+// original text whenever it is absent or errors.
+let autoTranslateOverride = null;  // injectable for tests
+async function maybeTranslateText(text) {
+    const original = String(text || "");
+    if (!original.trim()) return original;
+    try {
+        let fn = autoTranslateOverride;
+        if (!fn) {
+            const mod = require("./autoTranslate");
+            fn = mod && (mod.maybeTranslate || (typeof mod === "function" ? mod : null));
+        }
+        if (typeof fn !== "function") return original;
+        const out = await fn(original);
+        const translated = typeof out === "string" ? out : (out && typeof out.text === "string" ? out.text : "");
+        return translated.trim() ? translated : original;
+    } catch (e) {
+        return original;
+    }
+}
 
 function envApiId(name) {
     const n = Number(String(process.env[name] || "").trim());
@@ -155,9 +190,9 @@ function maskPhone(phone) {
 // { label, cmd, logTag, statePath, sessionPath, sessionEnv, chatEnv,
 //   tokenEnv, tokenEnvAlt, modeEnv, autoConnectWithoutSession }
 function createBridge(cfg) {
-    const label = cfg.label;           // "Telegram" | "Telegram2"
-    const cmd = cfg.cmd;               // ".t" | ".t2"
-    const logTag = cfg.logTag;         // "[telegramBridge]" | "[telegramBridge2]"
+    const label = cfg.label;           // "Telegram" | "Telegram2" | "Telegram3"
+    const cmd = cfg.cmd;               // ".t" | ".t2" | ".t3"
+    const logTag = cfg.logTag;         // "[telegramBridge]" | "[telegramBridge2]" | "[telegramBridge3]"
     const STATE_PATH = cfg.statePath;
     const SESSION_PATH = cfg.sessionPath;
 
@@ -188,19 +223,19 @@ function createBridge(cfg) {
         if (main) return main;
         return cfg.tokenEnvAlt ? String(process.env[cfg.tokenEnvAlt] || "").trim() : "";
     }
-    // Own-account API credentials for this instance. Account 2
-    // prefers its own _2 pair and falls back to account 1's pair
-    // only when neither _2 value is set. One half set = partial:
-    // never mix halves from two different API apps.
+    // Own-account API credentials for this instance. Accounts 2/3
+    // prefer their own suffixed pair and fall back to account 1's
+    // pair only when neither suffixed value is set. One half set =
+    // partial: never mix halves from two different API apps.
     function apiCreds() {
         const id = envApiId(cfg.apiIdEnv);
         const hash = envApiHash(cfg.apiHashEnv);
-        if (id && hash) return { id, hash, state: "ok", source: cfg.apiIdEnv };
+        if (id && hash) return { id, hash, state: "ok", source: cfg.apiIdEnv, idEnv: cfg.apiIdEnv, hashEnv: cfg.apiHashEnv };
         if (id || hash) return { id: 0, hash: "", state: "partial", idEnv: cfg.apiIdEnv, hashEnv: cfg.apiHashEnv };
         if (cfg.apiIdFallbackEnv && cfg.apiHashFallbackEnv) {
             const fid = envApiId(cfg.apiIdFallbackEnv);
             const fhash = envApiHash(cfg.apiHashFallbackEnv);
-            if (fid && fhash) return { id: fid, hash: fhash, state: "ok", source: cfg.apiIdFallbackEnv };
+            if (fid && fhash) return { id: fid, hash: fhash, state: "ok", source: cfg.apiIdFallbackEnv, idEnv: cfg.apiIdFallbackEnv, hashEnv: cfg.apiHashFallbackEnv };
             if (fid || fhash) return { id: 0, hash: "", state: "partial", idEnv: cfg.apiIdFallbackEnv, hashEnv: cfg.apiHashFallbackEnv };
         }
         return { id: 0, hash: "", state: "none", idEnv: cfg.apiIdEnv, hashEnv: cfg.apiHashEnv };
@@ -487,6 +522,10 @@ function createBridge(cfg) {
             return { chat: effChat, messageId: out && out.id };
         }
         const out = await api("sendMessage", { chat_id: chat.id, text: body });
+        if (out && out.message_id != null) {
+            sharedSentIds.add(chat.id + ":" + out.message_id);
+            sharedSentIds = trimSet(sharedSentIds, 400);
+        }
         return { chat, messageId: out && out.message_id };
     }
 
@@ -622,7 +661,7 @@ function createBridge(cfg) {
         return "sent a " + what + mb + " — too large to relay (16 MB limit).";
     }
 
-    // ---------------- BotFather bot mode (account 1 only) ----------------
+    // ---------------- BotFather bot mode (any account) ----------------
     async function api(method, body) {
         let res;
         try {
@@ -684,15 +723,21 @@ function createBridge(cfg) {
         if (!chatCache || chatMode !== "bot") { chatCache = entry; chatMode = "bot"; saveState(); console.log(logTag + " chat auto-set to " + entry.title); }
         if (String(message.chat.id) !== String(chatCache.id)) { saveState(); return; }
         if (message.from && (message.from.is_bot || (botInfo && String(message.from.id) === String(botInfo.id)))) return;
+        // A message any bridge account sent (badge or own account),
+        // or sent by one of the own accounts, never relays back.
+        if (message.message_id != null && sharedSentIds.has(message.chat.id + ":" + message.message_id)) return;
+        if (message.from && ownAccountIds.has(String(message.from.id))) return;
         let content = String(message.text || message.caption || "").trim();
-        content = appendLinks(content, botLinks(message, content));
+        const links = botLinks(message, content);
+        content = appendLinks(await maybeTranslateText(content), links);
         const media = botMediaInfo(message);
         if (!content && !media) return;
         const dedupeKey = "bot:" + message.chat.id + ":" + message.message_id;
         if (relayedIds.has(dedupeKey)) return;
-        // Both badge bots in the same group see the same message —
-        // relay it to WhatsApp only once.
-        const sharedKey = "botmsg:" + message.chat.id + ":" + message.message_id;
+        // Several accounts in the same chat see the same message —
+        // relay it to WhatsApp only once. Same key shape as the
+        // userbot path, so badge + own-account mixes dedupe too.
+        const sharedKey = message.chat.id + ":" + message.message_id;
         if (sharedRelayedKeys.has(sharedKey)) return;
         relayedIds.add(dedupeKey);
         relayedIds = trimSet(relayedIds, 200);
@@ -877,10 +922,10 @@ function createBridge(cfg) {
     }
 
     // Telegram (own account) -> WhatsApp. Loop guards: outgoing
-    // messages, messages either bridge account itself sent, messages
-    // sent by either own account, other chats, duplicates (including
-    // the same message already relayed by the other account when
-    // both accounts sit in the same chat).
+    // messages, messages any bridge account itself sent, messages
+    // sent by any own account or badge bot, other chats, duplicates
+    // (including the same message already relayed by another
+    // account when several accounts sit in the same chat).
     async function relayUserMessage(message) {
         if (!sockRef || !message) return;
         if (message.out) return;
@@ -889,8 +934,10 @@ function createBridge(cfg) {
         if (chatId !== String(chatCache.id)) return;
         if (message.id != null && sharedSentIds.has(chatId + ":" + message.id)) return;
         if (message.senderId != null && ownAccountIds.has(String(message.senderId))) return;
+        if (message.senderId != null && sharedBotIds.has(String(message.senderId))) return;
         let content = String(message.message || message.text || "").trim();
-        content = appendLinks(content, userLinks(message, content));
+        const links = userLinks(message, content);
+        content = appendLinks(await maybeTranslateText(content), links);
         const media = userMediaInfo(message);
         if (!content && !media) return;
         const sharedKey = chatId + ":" + message.id;
@@ -1112,8 +1159,12 @@ function createBridge(cfg) {
     function status() {
         const m = mode();
         const flow = loginFlowAlive();
+        const creds = apiCreds();
         return {
             account: label,
+            label,
+            cmd,
+            tokenEnv: cfg.tokenEnv,
             mode: m,
             configured: Boolean(m),
             loggedIn: m === "userbot" ? tgReady : Boolean(botInfo),
@@ -1121,9 +1172,10 @@ function createBridge(cfg) {
             chat: chatCache && chatMode === m ? chatCache : null,
             loginStage: flow ? flow.stage : null,
             hasSession: m === "userbot" ? Boolean(readSession()) : false,
-            apiCreds: apiCreds().state,
-            apiIdEnv: cfg.apiIdEnv,
-            apiHashEnv: cfg.apiHashEnv,
+            apiCreds: creds.state,
+            apiCredsSource: creds.source || "",
+            apiIdEnv: creds.idEnv || cfg.apiIdEnv,
+            apiHashEnv: creds.hashEnv || cfg.apiHashEnv,
         };
     }
 
@@ -1139,8 +1191,8 @@ function createBridge(cfg) {
             return;
         }
         if (m === "userbot") {
-            // Account 2 stays quiet until it has a session, so an
-            // unused second account does not hold a connection open.
+            // Accounts 2/3 stay quiet until they have a session, so
+            // an unused extra account does not hold a connection open.
             if (!cfg.autoConnectWithoutSession && !readSession()) {
                 console.log(logTag + " no bot token or session yet — waiting for " + cfg.tokenEnv + " env or " + cmd + " login in private chat.");
                 return;
@@ -1150,6 +1202,7 @@ function createBridge(cfg) {
         }
         api("getMe", {}).then((me) => {
             botInfo = me ? { id: me.id, username: me.username } : null;
+            if (me && me.id != null) sharedBotIds.add(String(me.id));
             console.log(logTag + " ready as @" + ((me && me.username) || "bot"));
             discoverChat().then((ch) => { if (ch) console.log(logTag + " chat " + ch.title); }).catch(() => {});
         }).catch((e) => console.error(logTag + " getMe failed:", e.message));
@@ -1158,7 +1211,7 @@ function createBridge(cfg) {
 
     return {
         label, cmd, mode, configured, status, start, apiCredsState: () => apiCreds().state, apiCredsSource: () => apiCreds().source || "",
-        sendToTelegram, discoverChat, listChats, setChat,
+        sendToTelegram, send: sendToTelegram, discoverChat, listChats, setChat,
         startLogin, submitCode, submitPassword, logoutUserbot,
         relayToWhatsApp, relayUserMessage, fetchStickerPack,
         // test hooks
@@ -1212,10 +1265,58 @@ const account2 = createBridge({
     logWhenIdle: false,
 });
 
+const account3 = createBridge({
+    label: "Telegram3",
+    cmd: ".t3",
+    logTag: "[telegramBridge3]",
+    statePath: process.env.TELEGRAM_STATE_PATH_3 || path.join(__dirname, "telegramChat3.json"),
+    sessionPath: process.env.TELEGRAM_SESSION_PATH_3 || path.join(__dirname, "telegramSession3.txt"),
+    sessionEnv: "TELEGRAM_SESSION_3",
+    chatEnv: "TELEGRAM_CHAT_ID_3",
+    tokenEnv: "TELEGRAM_BOT_TOKEN_3",
+    tokenEnvAlt: "",
+    modeEnv: "TELEGRAM_MODE_3",
+    apiIdEnv: "TELEGRAM_API_ID_3",
+    apiHashEnv: "TELEGRAM_API_HASH_3",
+    apiIdFallbackEnv: "TELEGRAM_API_ID",
+    apiHashFallbackEnv: "TELEGRAM_API_HASH",
+    autoConnectWithoutSession: false,
+    logWhenIdle: false,
+});
+
+const accounts = [account1, account2, account3];
+
+function getBridge(n) {
+    const i = Number(n);
+    return i === 2 ? account2 : i === 3 ? account3 : account1;
+}
+
+// Clean multi-send contract (e.g. utils/bridgeSend.js / .all):
+// sendToTelegramAccount(1|2|3, text) -> {chat, messageId}, with the
+// same per-account caps/pacing and shared loop guard as .t/.t2/.t3.
+// An unknown account number is an honest error, never a silent
+// send through account 1.
+async function sendToTelegramAccount(n, text) {
+    const i = Number(n);
+    if (i !== 1 && i !== 2 && i !== 3) throw new Error("Unknown Telegram account: " + n + " (use 1, 2 or 3).");
+    return accounts[i - 1].sendToTelegram(text);
+}
+
+// Bridge-status contract: one status object per account, in
+// .t / .t2 / .t3 order. Each carries {account, label, cmd,
+// tokenEnv, mode, configured, loggedIn, username, chat,
+// loginStage, hasSession, apiCreds, apiCredsSource, apiIdEnv,
+// apiHashEnv} — commands/bridge.js can render telegram3 from
+// statusAll()[2] or account3.status() directly.
+function statusAll() {
+    return accounts.map((a) => a.status());
+}
+
 function startTelegramBridge(sock) {
     sockRef = sock;
     account1.start(sock);
     account2.start(sock);
+    account3.start(sock);
 }
 
 module.exports = {
@@ -1234,21 +1335,30 @@ module.exports = {
     logoutUserbot: account1.logoutUserbot,
     relayToWhatsApp: account1.relayToWhatsApp,
     relayUserMessage: account1.relayUserMessage,
-    // Account 2 + instance access
+    // Accounts 2/3 + instance access
     account1,
     account2,
+    account3,
     telegram2: account2,
-    getBridge: (n) => (Number(n) === 2 ? account2 : account1),
+    telegram3: account3,
+    accounts,
+    getBridge,
+    sendToTelegramAccount,
+    sendToTelegram3: account3.sendToTelegram,
+    statusAll,
     // test hooks
     _setSock: (s) => { sockRef = s; },
     _setChat: account1._setChat,
     _rememberChat: account1._rememberChat,
     _setGramLoader: (fn) => { gramLoader = fn; },
+    _setAutoTranslate: (fn) => { autoTranslateOverride = fn || null; },
     _reset: () => {
         account1._reset();
         account2._reset();
+        account3._reset();
         sharedSentIds = new Set();
         sharedRelayedKeys = new Set();
         ownAccountIds = new Set();
+        sharedBotIds = new Set();
     },
 };

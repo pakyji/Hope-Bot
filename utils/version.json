@@ -1,8 +1,8 @@
 {
-  "version": "1.0.10",
+  "version": "1.1.0",
   "features": [
-    "Bridge status (.bridge), PS relay toggle (.psrelay), Telegram sticker packs (.tstickers)",
-    "231 commands",
+    "All-bridge send (.all), bridge schedules (.bschedule), auto-translate relay, third Telegram (.t3), Discord/PS media relay",
+    "234 commands",
     "Just say hope"
   ]
 }
