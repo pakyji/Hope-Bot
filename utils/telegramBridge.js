@@ -34,17 +34,27 @@
 // WA -> Telegram: `.t <message>` / `.t2 <message>`
 // posts to that account's chosen chat. Telegram -> WA: messages in
 // the chosen chat relay to the Hope Community group, labelled Telegram
-// or Telegram2. Loop guards are shared across both accounts: a
+// or Telegram2 — text plus media (stickers, photos, video/GIF,
+// voice/audio, documents up to 16 MB; animated webm stickers are
+// converted to animated WebP, tgs stickers get an honest note).
+// Loop guards are shared across both accounts: a
 // message either account sent, or a message already relayed by the
 // other account, never relays again.
 // Never log the token, API hash, login code, password or session.
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
+const { execFile } = require("child_process");
 const HOPE_JID = process.env.WA_HOPE_JID || "";
 
 const SEND_GAP_MS = 2000;          // pacing between WA -> Telegram sends
 const SEND_CAP_PER_HOUR = 30;      // ban-protection caps (per account)
 const RELAY_CAP_PER_HOUR = 30;
+const RELAY_GAP_MS = 2000;         // pacing between media relays to WA
+const MEDIA_CAP_BYTES = 16 * 1024 * 1024;   // WhatsApp media limit
+const STICKER_DOWNLOAD_CAP = 5 * 1024 * 1024;
+const STICKER_SEND_CAP = 950 * 1024;        // WhatsApp animated sticker limit
+const MEDIA_DOWNLOAD_TIMEOUT_MS = 60000;
 const LOGIN_CODE_CAP_PER_HOUR = 3; // code requests per hour (per account)
 const LOGIN_TRIES_CAP = 5;         // wrong code/password tries per flow
 const LOGIN_FLOW_TTL_MS = 10 * 60 * 1000;
@@ -73,6 +83,50 @@ function withinCap(times, cap) {
 function trimSet(set, max) {
     if (set.size > max) return new Set([...set].slice(-Math.floor(max / 2)));
     return set;
+}
+
+// Animated Telegram stickers are webm; WhatsApp wants animated
+// WebP (512x512, under ~1 MB). Convert with the bundled ffmpeg
+// (system ffmpeg as fallback), stepping quality down until it
+// fits. Returns null when conversion is impossible/too big —
+// the caller then sends the webm as a gifPlayback video instead.
+function ffmpegBin() {
+    const bundled = path.join(__dirname, "..", "ffmpeg");
+    try { fs.chmodSync(bundled, 0o755); } catch (e) {}
+    return fs.existsSync(bundled) ? bundled : "ffmpeg";
+}
+function runFfmpeg(args, timeoutMs) {
+    return new Promise((resolve, reject) => {
+        execFile(ffmpegBin(), args, { timeout: timeoutMs || 60000 }, (err) => {
+            if (err) return reject(err);
+            resolve();
+        });
+    });
+}
+async function webmToAnimatedSticker(buffer) {
+    const stamp = Date.now() + "-" + Math.floor(Math.random() * 1e6);
+    const inPath = path.join(os.tmpdir(), "tg-sticker-" + stamp + ".webm");
+    const outs = [];
+    try {
+        fs.writeFileSync(inPath, buffer);
+        for (const quality of [90, 75, 60, 45, 30]) {
+            const outPath = path.join(os.tmpdir(), "tg-sticker-" + stamp + "-" + quality + ".webp");
+            outs.push(outPath);
+            await runFfmpeg([
+                "-y", "-i", inPath, "-t", "4",
+                "-vf", "fps=20,scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black@0",
+                "-c:v", "libwebp", "-loop", "0", "-q:v", String(quality),
+                "-preset", "default", "-an", outPath,
+            ]);
+            if (fs.statSync(outPath).size <= STICKER_SEND_CAP) return fs.readFileSync(outPath);
+        }
+        return null;
+    } catch (e) {
+        return null;
+    } finally {
+        try { fs.unlinkSync(inPath); } catch (e) {}
+        for (const p of outs) try { fs.unlinkSync(p); } catch (e) {}
+    }
 }
 
 function loadGram() {
@@ -117,6 +171,7 @@ function createBridge(cfg) {
     let knownChats = new Map(); // id -> {id, title, type}
     let sendTimes = [];
     let relayTimes = [];
+    let lastRelayAt = 0;
     let relayedIds = new Set(); // dedupe Telegram -> WA (this account)
 
     // ---- userbot state ----
@@ -435,13 +490,136 @@ function createBridge(cfg) {
         return { chat, messageId: out && out.message_id };
     }
 
-    async function relayTextToWhatsApp(chatTitleText, name, content) {
+    function relayLabel(chatTitleText, name) {
+        return "✈️ " + label + " [" + chatTitleText + "] " + name;
+    }
+    // Relay cap + pacing gate. Media relays wait for the gap so a
+    // burst of stickers/photos cannot flood the WhatsApp group.
+    async function relayGate(pace) {
         if (!sockRef || !HOPE_JID) return false;
         if (!withinCap(relayTimes, RELAY_CAP_PER_HOUR)) return false;
-        relayTimes.push(Date.now());
-        await sockRef.sendMessage(HOPE_JID, { text: "✈️ " + label + " [" + chatTitleText + "] " + name + ": " + content.slice(0, 1500) });
+        if (pace) {
+            const wait = Math.max(0, RELAY_GAP_MS - (Date.now() - lastRelayAt));
+            if (wait) await new Promise((r) => setTimeout(r, wait));
+            if (!withinCap(relayTimes, RELAY_CAP_PER_HOUR)) return false;
+        }
+        lastRelayAt = Date.now();
+        relayTimes.push(lastRelayAt);
+        return true;
+    }
+    async function relayTextToWhatsApp(chatTitleText, name, content) {
+        if (!(await relayGate(false))) return false;
+        await sockRef.sendMessage(HOPE_JID, { text: relayLabel(chatTitleText, name) + ": " + content.slice(0, 1500) });
         console.log(logTag + " " + label + " -> WA relayed (" + content.length + " chars)");
         return true;
+    }
+
+    // Send one downloaded media buffer to the WhatsApp group with
+    // the relay label. Stickers/voice/audio cannot carry a caption
+    // on WhatsApp, so the label goes as a short text first (same
+    // pattern as anti-delete). Never throws for a single bad file:
+    // failures become an honest English note instead of a crash.
+    async function relayMediaToWhatsApp(chatTitleText, name, media, buffer, caption) {
+        const head = relayLabel(chatTitleText, name);
+        const cap = caption ? head + ": " + caption.slice(0, 900) : head;
+        if (!(await relayGate(true))) return false;
+        try {
+            if (media.kind === "sticker") {
+                await sockRef.sendMessage(HOPE_JID, { text: cap });
+                await sockRef.sendMessage(HOPE_JID, { sticker: buffer });
+            } else if (media.kind === "sticker-animated") {
+                const webp = await webmToAnimatedSticker(buffer);
+                await sockRef.sendMessage(HOPE_JID, { text: cap });
+                if (webp) await sockRef.sendMessage(HOPE_JID, { sticker: webp });
+                else await sockRef.sendMessage(HOPE_JID, { video: buffer, gifPlayback: true });
+            } else if (media.kind === "photo") {
+                await sockRef.sendMessage(HOPE_JID, { image: buffer, caption: cap });
+            } else if (media.kind === "video") {
+                await sockRef.sendMessage(HOPE_JID, { video: buffer, caption: cap });
+            } else if (media.kind === "gif") {
+                await sockRef.sendMessage(HOPE_JID, { video: buffer, gifPlayback: true, caption: cap });
+            } else if (media.kind === "voice") {
+                await sockRef.sendMessage(HOPE_JID, { text: cap });
+                await sockRef.sendMessage(HOPE_JID, { audio: buffer, ptt: true, mimetype: media.mime || "audio/ogg; codecs=opus" });
+            } else if (media.kind === "audio") {
+                await sockRef.sendMessage(HOPE_JID, { text: cap });
+                await sockRef.sendMessage(HOPE_JID, { audio: buffer, mimetype: media.mime || "audio/mpeg" });
+            } else {
+                await sockRef.sendMessage(HOPE_JID, {
+                    document: buffer,
+                    fileName: media.fileName || "file",
+                    mimetype: media.mime || "application/octet-stream",
+                    caption: cap,
+                });
+            }
+            console.log(logTag + " " + label + " -> WA relayed " + media.kind + " (" + buffer.length + " bytes)");
+            return true;
+        } catch (e) {
+            console.error(logTag + " media relay send failed (" + media.kind + "):", e.message);
+            try {
+                await sockRef.sendMessage(HOPE_JID, { text: head + ": sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be relayed to WhatsApp." });
+            } catch (e2) {}
+            return false;
+        }
+    }
+
+    // Honest note for media we cannot or will not download
+    // (too large, tgs lottie sticker, location/poll/etc).
+    async function relayNoteToWhatsApp(chatTitleText, name, note, caption) {
+        const text = relayLabel(chatTitleText, name) + ": " + note + (caption ? " — " + caption.slice(0, 900) : "");
+        if (!(await relayGate(true))) return false;
+        await sockRef.sendMessage(HOPE_JID, { text });
+        console.log(logTag + " " + label + " -> WA relayed note");
+        return true;
+    }
+
+    // Links must survive the relay whole: hidden text-url
+    // entities carry the real URL outside the visible text, and
+    // link-preview (webpage) media carries it outside the text
+    // too. Append any link not already present in the text.
+    function appendLinks(content, links) {
+        const missing = [...new Set((links || []).filter(Boolean).map((u) => String(u).trim()))]
+            .filter((u) => u && !content.includes(u));
+        if (!missing.length) return content;
+        return (content ? content + "\n" : "") + missing.join("\n");
+    }
+    function userLinks(message, content) {
+        const links = [];
+        for (const e of message.entities || []) {
+            if (!e) continue;
+            if (e.className === "MessageEntityTextUrl" && e.url) links.push(e.url);
+            else if (e.className === "MessageEntityUrl" && Number.isFinite(e.offset) && Number.isFinite(e.length)) {
+                links.push(content.slice(e.offset, e.offset + e.length));
+            }
+        }
+        const media = message.media;
+        if (media && media.className === "MessageMediaWebPage" && media.webpage) {
+            const page = media.webpage;
+            if (page.url) links.push(page.url);
+            else if (page.displayUrl) links.push(/^https?:\/\//i.test(page.displayUrl) ? page.displayUrl : "https://" + page.displayUrl);
+        }
+        return links;
+    }
+    function botLinks(message, content) {
+        const links = [];
+        for (const e of [...(message.entities || []), ...(message.caption_entities || [])]) {
+            if (!e) continue;
+            if (e.type === "text_link" && e.url) links.push(e.url);
+            else if (e.type === "url" && Number.isFinite(e.offset) && Number.isFinite(e.length)) {
+                links.push(content.slice(e.offset, e.offset + e.length));
+            }
+        }
+        if (message.link_preview_options && message.link_preview_options.url) links.push(message.link_preview_options.url);
+        return links;
+    }
+
+    function mediaCapFor(kind) {
+        return kind.startsWith("sticker") ? STICKER_DOWNLOAD_CAP : MEDIA_CAP_BYTES;
+    }
+    function tooLargeNote(media) {
+        const mb = media.size ? " (" + Math.round(media.size / 1024 / 1024) + " MB)" : "";
+        const what = media.kind === "sticker-animated" ? "sticker" : media.kind;
+        return "sent a " + what + mb + " — too large to relay (16 MB limit).";
     }
 
     // ---------------- BotFather bot mode (account 1 only) ----------------
@@ -466,14 +644,50 @@ function createBridge(cfg) {
         return data.result;
     }
 
+    // Badge-bot mode media: Bot API message fields -> relay kind.
+    function botMediaInfo(message) {
+        if (message.sticker) {
+            const s = message.sticker;
+            const kind = s.is_video ? "sticker-animated" : s.is_animated ? "sticker-tgs" : "sticker";
+            return { kind, fileId: s.file_id, size: Number(s.file_size || 0), mime: s.is_video ? "video/webm" : "image/webp" };
+        }
+        if (Array.isArray(message.photo) && message.photo.length) {
+            const p = message.photo[message.photo.length - 1];
+            return { kind: "photo", fileId: p.file_id, size: Number(p.file_size || 0), mime: "image/jpeg" };
+        }
+        if (message.animation) return { kind: "gif", fileId: message.animation.file_id, size: Number(message.animation.file_size || 0), mime: message.animation.mime_type || "video/mp4" };
+        if (message.video) return { kind: "video", fileId: message.video.file_id, size: Number(message.video.file_size || 0), mime: message.video.mime_type || "video/mp4" };
+        if (message.video_note) return { kind: "video", fileId: message.video_note.file_id, size: Number(message.video_note.file_size || 0), mime: "video/mp4" };
+        if (message.voice) return { kind: "voice", fileId: message.voice.file_id, size: Number(message.voice.file_size || 0), mime: message.voice.mime_type || "audio/ogg; codecs=opus" };
+        if (message.audio) return { kind: "audio", fileId: message.audio.file_id, size: Number(message.audio.file_size || 0), mime: message.audio.mime_type || "audio/mpeg", fileName: message.audio.file_name || "" };
+        if (message.document) return { kind: "document", fileId: message.document.file_id, size: Number(message.document.file_size || 0), mime: message.document.mime_type || "application/octet-stream", fileName: message.document.file_name || "file" };
+        if (message.location) return { kind: "other", note: "sent a location (not relayed)." };
+        if (message.contact) return { kind: "other", note: "sent a contact (not relayed)." };
+        if (message.poll) return { kind: "other", note: "sent a poll (not relayed)." };
+        return null;
+    }
+
+    async function downloadBotFile(fileId) {
+        const file = await api("getFile", { file_id: fileId });
+        if (!file || !file.file_path) throw new Error("Telegram file path missing");
+        // The token is in this URL — never log it.
+        const res = await fetch("https://api.telegram.org/file/bot" + token() + "/" + file.file_path, {
+            signal: AbortSignal.timeout(MEDIA_DOWNLOAD_TIMEOUT_MS),
+        });
+        if (!res.ok) throw new Error("Telegram file download HTTP " + res.status);
+        return Buffer.from(await res.arrayBuffer());
+    }
+
     async function relayToWhatsApp(message) {
         if (!sockRef || !message || !message.chat) return;
         const entry = rememberChat(message.chat);
         if (!chatCache || chatMode !== "bot") { chatCache = entry; chatMode = "bot"; saveState(); console.log(logTag + " chat auto-set to " + entry.title); }
         if (String(message.chat.id) !== String(chatCache.id)) { saveState(); return; }
         if (message.from && (message.from.is_bot || (botInfo && String(message.from.id) === String(botInfo.id)))) return;
-        const content = String(message.text || message.caption || "").trim();
-        if (!content) return;
+        let content = String(message.text || message.caption || "").trim();
+        content = appendLinks(content, botLinks(message, content));
+        const media = botMediaInfo(message);
+        if (!content && !media) return;
         const dedupeKey = "bot:" + message.chat.id + ":" + message.message_id;
         if (relayedIds.has(dedupeKey)) return;
         // Both badge bots in the same group see the same message —
@@ -485,7 +699,30 @@ function createBridge(cfg) {
         sharedRelayedKeys.add(sharedKey);
         sharedRelayedKeys = trimSet(sharedRelayedKeys, 400);
         const name = (message.from && ([message.from.first_name, message.from.last_name].filter(Boolean).join(" ") || message.from.username)) || "Telegram";
-        await relayTextToWhatsApp(chatCache.title, name, content);
+        if (!media) { await relayTextToWhatsApp(chatCache.title, name, content); return; }
+        if (media.kind === "other") { await relayNoteToWhatsApp(chatCache.title, name, media.note, content); return; }
+        if (media.kind === "sticker-tgs") {
+            await relayNoteToWhatsApp(chatCache.title, name, "sent an animated sticker (Telegram lottie stickers cannot be shown on WhatsApp).", content);
+            return;
+        }
+        if (media.size && media.size > mediaCapFor(media.kind)) {
+            await relayNoteToWhatsApp(chatCache.title, name, tooLargeNote(media), content);
+            return;
+        }
+        if (!withinCap(relayTimes, RELAY_CAP_PER_HOUR)) return;
+        let buffer;
+        try {
+            buffer = await downloadBotFile(media.fileId);
+        } catch (e) {
+            console.error(logTag + " media download failed (" + media.kind + "):", e.message);
+            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be downloaded from Telegram.", content);
+            return;
+        }
+        if (!buffer || !buffer.length || buffer.length > mediaCapFor(media.kind)) {
+            await relayNoteToWhatsApp(chatCache.title, name, tooLargeNote({ ...media, size: buffer ? buffer.length : media.size }), content);
+            return;
+        }
+        await relayMediaToWhatsApp(chatCache.title, name, media, buffer, content);
     }
 
     async function pollLoop() {
@@ -547,7 +784,7 @@ function createBridge(cfg) {
             autoReconnect: true,
             deviceModel: "Hope Bot",
             systemVersion: "Hope Bot bridge",
-            appVersion: "1.0.7",
+            appVersion: "1.0.9",
         };
         if (gram.Logger && gram.LogLevel) opts.baseLogger = new gram.Logger(gram.LogLevel.ERROR);
         const creds = apiCreds();
@@ -590,6 +827,55 @@ function createBridge(cfg) {
         handlerRegistered = true;
     }
 
+    // Own-account mode media: GramJS message -> relay kind.
+    // message.media is the raw MTProto media; the getters
+    // (photo/document/sticker/video/voice/audio/gif) are shortcuts.
+    function userMediaInfo(message) {
+        const media = message && message.media;
+        if (!media) return null;
+        const cls = media.className || "";
+        if (cls === "MessageMediaGeo" || cls === "MessageMediaGeoLive" || cls === "MessageMediaVenue") return { kind: "other", note: "sent a location (not relayed)." };
+        if (cls === "MessageMediaContact") return { kind: "other", note: "sent a contact (not relayed)." };
+        if (cls === "MessageMediaPoll") return { kind: "other", note: "sent a poll (not relayed)." };
+        const photo = message.photo || (cls === "MessageMediaPhoto" ? media.photo : null);
+        if (photo) {
+            let size = 0;
+            try {
+                const sizes = photo.sizes || [];
+                const last = sizes[sizes.length - 1];
+                size = Number((last && (last.size || (last.sizes && last.sizes[last.sizes.length - 1]))) || 0);
+            } catch (e) {}
+            return { kind: "photo", size, mime: "image/jpeg" };
+        }
+        const doc = message.document || media.document;
+        if (!doc) return null;
+        const mime = String(doc.mimeType || "");
+        const size = Number(doc.size || 0);
+        const attrs = Array.isArray(doc.attributes) ? doc.attributes : [];
+        const attr = (name) => attrs.find((a) => a && a.className === name);
+        const fileAttr = attr("DocumentAttributeFilename");
+        const fileName = (fileAttr && fileAttr.fileName) || "";
+        if (attr("DocumentAttributeSticker") || message.sticker) {
+            if (mime === "video/webm") return { kind: "sticker-animated", size, mime };
+            if (mime === "application/x-tgsticker" || /\.tgs$/i.test(fileName)) return { kind: "sticker-tgs", size, mime };
+            return { kind: "sticker", size, mime: mime || "image/webp" };
+        }
+        if (attr("DocumentAttributeAnimated") || message.gif) return { kind: "gif", size, mime: mime || "video/mp4" };
+        const videoAttr = attr("DocumentAttributeVideo");
+        if (videoAttr || message.video || message.videoNote || mime.startsWith("video/")) {
+            return { kind: "video", size, mime: mime || "video/mp4" };
+        }
+        const audioAttr = attr("DocumentAttributeAudio");
+        if ((audioAttr && audioAttr.voice) || message.voice) {
+            return { kind: "voice", size, mime: mime || "audio/ogg; codecs=opus" };
+        }
+        if (audioAttr || message.audio || mime.startsWith("audio/")) {
+            return { kind: "audio", size, mime: mime || "audio/mpeg", fileName };
+        }
+        if (mime.startsWith("image/")) return { kind: "photo", size, mime };
+        return { kind: "document", size, mime: mime || "application/octet-stream", fileName: fileName || "file" };
+    }
+
     // Telegram (own account) -> WhatsApp. Loop guards: outgoing
     // messages, messages either bridge account itself sent, messages
     // sent by either own account, other chats, duplicates (including
@@ -603,8 +889,10 @@ function createBridge(cfg) {
         if (chatId !== String(chatCache.id)) return;
         if (message.id != null && sharedSentIds.has(chatId + ":" + message.id)) return;
         if (message.senderId != null && ownAccountIds.has(String(message.senderId))) return;
-        const content = String(message.message || message.text || "").trim();
-        if (!content) return;
+        let content = String(message.message || message.text || "").trim();
+        content = appendLinks(content, userLinks(message, content));
+        const media = userMediaInfo(message);
+        if (!content && !media) return;
         const sharedKey = chatId + ":" + message.id;
         if (message.id != null && sharedRelayedKeys.has(sharedKey)) return;
         const dedupeKey = "user:" + chatId + ":" + message.id;
@@ -620,7 +908,38 @@ function createBridge(cfg) {
             const sender = typeof message.getSender === "function" ? await message.getSender() : null;
             if (sender) name = [sender.firstName, sender.lastName].filter(Boolean).join(" ") || sender.username || sender.title || name;
         } catch (e) {}
-        await relayTextToWhatsApp(chatCache.title, name, content);
+        if (!media) { await relayTextToWhatsApp(chatCache.title, name, content); return; }
+        if (media.kind === "other") { await relayNoteToWhatsApp(chatCache.title, name, media.note, content); return; }
+        if (media.kind === "sticker-tgs") {
+            await relayNoteToWhatsApp(chatCache.title, name, "sent an animated sticker (Telegram lottie stickers cannot be shown on WhatsApp).", content);
+            return;
+        }
+        if (media.size && media.size > mediaCapFor(media.kind)) {
+            await relayNoteToWhatsApp(chatCache.title, name, tooLargeNote(media), content);
+            return;
+        }
+        if (!withinCap(relayTimes, RELAY_CAP_PER_HOUR)) return;
+        if (!tgClient || typeof tgClient.downloadMedia !== "function") {
+            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be downloaded from Telegram.", content);
+            return;
+        }
+        let buffer;
+        try {
+            buffer = await Promise.race([
+                tgClient.downloadMedia(message, {}),
+                new Promise((_, rej) => setTimeout(() => rej(new Error("download timed out")), MEDIA_DOWNLOAD_TIMEOUT_MS)),
+            ]);
+        } catch (e) {
+            console.error(logTag + " media download failed (" + media.kind + "):", safeErr(e));
+            await relayNoteToWhatsApp(chatCache.title, name, "sent a " + media.kind.replace("sticker-animated", "sticker") + " that could not be downloaded from Telegram.", content);
+            return;
+        }
+        if (buffer && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer);
+        if (!buffer || !buffer.length || buffer.length > mediaCapFor(media.kind)) {
+            await relayNoteToWhatsApp(chatCache.title, name, tooLargeNote({ ...media, size: buffer ? buffer.length : media.size }), content);
+            return;
+        }
+        await relayMediaToWhatsApp(chatCache.title, name, media, buffer, content);
     }
 
     function loginFlowAlive() {
@@ -776,9 +1095,12 @@ function createBridge(cfg) {
         // test hooks
         _setChat: (c, m) => { chatCache = c; chatMode = m || mode(); },
         _rememberChat: rememberChat,
+        _setTgClient: (c, ready) => { tgClient = c; tgReady = Boolean(ready); },
+        _userMediaInfo: userMediaInfo,
+        _botMediaInfo: botMediaInfo,
         _reset: () => {
             started = false; polling = false; offset = 0; chatCache = null; chatMode = null;
-            botInfo = null; lastSendAt = 0; knownChats = new Map(); sendTimes = []; relayTimes = [];
+            botInfo = null; lastSendAt = 0; lastRelayAt = 0; knownChats = new Map(); sendTimes = []; relayTimes = [];
             relayedIds = new Set(); tgClient = null; tgMe = null;
             tgReady = false; tgConnecting = null; handlerRegistered = false; loginFlow = null; loginCodeTimes = [];
         },

@@ -1,6 +1,6 @@
 {
   "name": "hope-bot",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Hope Bot \u2014 Baileys WhatsApp bot for Hope Community",
   "main": "index.js",
   "scripts": {
