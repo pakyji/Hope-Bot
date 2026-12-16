@@ -45,7 +45,7 @@ function menuText(font) {
     return `THE SYNDICATE
 ${H("HOPE BOT")}
 ━━━━━━━━━━━━
-${H("220 Commands")}
+${H("221 Commands")}
 
 ${H("AI & Chat")}
 .ai  .ask  .image  .translate
