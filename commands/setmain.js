@@ -16,15 +16,15 @@ module.exports = B.safe("setmain", "Make this group the main group for bridge re
             : isMainGroupSet() ? "set with .setmain"
             : "env fallback group";
         const here = sender === cur ? "\nThis group IS the main group." : "";
-        return B.send(sock, msg, sender, "🏠 Main group: " + where + "." + here + "\nBridge relays and bot logs go to the main group.");
+        return B.send(sock, msg, sender, "🏠 Main group: " + where + "." + here);
     }
     if (arg === "off") {
         clearMainGroup();
-        return B.send(sock, msg, sender, "🏠 Main group cleared. Bridge relays and bot logs are back to the env fallback group.");
+        return B.send(sock, msg, sender, "🏠 Main group cleared.");
     }
     if (!String(sender).endsWith("@g.us")) {
-        return B.send(sock, msg, sender, "Open the group you want as main and type .setmain inside it.");
+        return B.send(sock, msg, sender, "Type .setmain inside the group.");
     }
     setMainGroupJid(sender);
-    await B.send(sock, msg, sender, "🏠 This is now the main group.\nBridge relay messages (Telegram, Discord, PS) and bot logs will come here.\nNormal bot commands and replies keep working in every group as before.");
+    await B.send(sock, msg, sender, "🏠 Main group set.");
 });
