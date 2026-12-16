@@ -1,8 +1,8 @@
 {
-  "version": "1.1.4",
+  "version": "1.1.5",
   "features": [
     ".remind sets a reminder in this chat (10m, 2h, 1d, list, cancel)",
-    ".screenshot sends a screenshot of any public website",
+    ".screenshot sends a real screenshot of any public website (blank frames are retried, never sent)",
     ".currency converts money at live xe.com rates, e.g. .currency 100 eur pkr",
     "Just say hope"
   ]
