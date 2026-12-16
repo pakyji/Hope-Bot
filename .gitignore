@@ -1,0 +1,13 @@
+node_modules/
+auth_info/
+pair_auth/
+cookies/
+.env
+.env.*
+!.env.example
+settings.json
+utils/bigState.json
+ffmpeg
+yt-dlp
+qjs
+*.log

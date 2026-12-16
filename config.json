@@ -1,0 +1,39 @@
+{
+  "bot": {
+    "name": "Hope Bot",
+    "version": "2.5.0",
+    "prefix": ".",
+    "mode": "public",
+    "language": "en",
+    "ownerNumber": "",
+    "ownerName": "Hope",
+    "owners": []
+  },
+  "features": {
+    "autoReadStatus": true,
+    "autoReadMessages": false,
+    "autoTyping": false,
+    "antiSpam": true,
+    "spamCooldownSeconds": 3
+  },
+  "groups": {
+    "defaultAntiLink": true,
+    "defaultWelcome": false,
+    "welcomeMessage": "Welcome @user to the group! 🎉 Be sure to read the rules."
+  },
+  "media": {
+    "stickerPackName": "⚡ SYND",
+    "stickerAuthor": "Made by Hope",
+    "maxDownloadSizeMB": 50
+  },
+  "apis": {
+    "openWeatherKey": "",
+    "removeBgKey": ""
+  },
+  "autoReply": {
+    "enabled": true,
+    "groups": [
+      "Hope Community"
+    ]
+  }
+}

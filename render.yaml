@@ -1,0 +1,41 @@
+# Render Blueprint for Hope Bot — Hope Community WhatsApp bot.
+# Deploy: connect this repo in the Render dashboard and create a Blueprint
+# from this file (or "New +" -> "Background Worker" with the same settings).
+# A background worker needs a paid instance (Starter or higher) — there is
+# no free background worker on Render. See DEPLOY.md for the full steps.
+
+services:
+  - type: worker
+    name: hope-bot
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Auto-reply on: the bot answers in the Hope Community group 24/7.
+      - key: AUTO_REPLY
+        value: "true"
+      # Group allow-list (group JIDs or names, comma-separated).
+      - key: AUTO_REPLY_GROUPS
+        value: "Hope Community"
+      # OpenAI-compatible chat API (Groq free tier by default).
+      - key: AI_API_BASE_URL
+        value: https://api.groq.com/openai/v1/chat/completions
+      - key: AI_MODEL
+        value: openai/gpt-oss-20b
+      # Set in the Render dashboard (never commit keys).
+      - key: AI_API_KEY
+        sync: false
+      # Your WhatsApp number in international format, no "+" — needed only
+      # for the first-run pairing code. Set in the Render dashboard.
+      - key: OWNER_NUMBER
+        sync: false
+      # Session files live on the persistent disk so the login survives deploys.
+      - key: SESSION_DIR
+        value: /var/data/auth_info
+    disk:
+      name: hope-bot-auth
+      mountPath: /var/data
+      sizeGB: 1
