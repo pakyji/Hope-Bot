@@ -1,6 +1,9 @@
 // .screenshot — screenshot of a public website as an image.
 // Usage: .screenshot <url>   e.g. .screenshot https://example.com
-// Rendered by the free thum.io service (no API key). SSRF guard: only
+// Rendered by free keyless services (WordPress mShots first — it renders
+// JS pages thum.io returns blank for — thum.io as fallback). Every image is
+// checked and a blank/placeholder frame is never sent as success.
+// SSRF guard: only
 // http/https on standard ports, no credentials in the URL, and hosts
 // resolving to private/local/link-local addresses are refused.
 const dns = require("dns").promises;
@@ -52,11 +55,10 @@ async function validateTarget(raw) {
     return { url: u.toString(), host };
 }
 
-async function fetchScreenshot(targetUrl) {
-    const shotUrl = "https://image.thum.io/get/width/1024/crop/768/noanimate/" + targetUrl;
-    const res = await fetch(shotUrl, {
+async function downloadImage(url, timeoutMs) {
+    const res = await fetch(url, {
         redirect: "follow",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
         headers: { "User-Agent": "Mozilla/5.0 (compatible; HopeBot/1.0)" },
     });
     if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
@@ -72,10 +74,55 @@ async function fetchScreenshot(targetUrl) {
         chunks.push(Buffer.from(chunk));
     }
     const buf = Buffer.concat(chunks);
+    if (buf.length < 1000) throw new Error("bad image");
+    return buf;
+}
+
+// True when the frame is (near-)uniform — e.g. thum.io's blank white page.
+// Uses sharp channel stdev; falls back to a tiny-file heuristic.
+async function isBlankImage(buf) {
+    try {
+        const sharp = require("sharp");
+        const stats = await sharp(buf).stats();
+        const maxStdev = Math.max(...stats.channels.map((c) => c.stdev || 0));
+        return maxStdev < 2;
+    } catch (e) {
+        return buf.length < 6000;
+    }
+}
+
+// mShots returns a 400x300 "Generating Preview" GIF while it renders;
+// the real shot is a full-width JPEG. Poll until it is ready.
+async function fetchMshots(targetUrl) {
+    const url = "https://s0.wp.com/mshots/v1/" + encodeURIComponent(targetUrl) + "?w=1024";
+    for (let attempt = 0; attempt < 10; attempt++) {
+        const buf = await downloadImage(url, 20000);
+        let meta = null;
+        try { meta = await require("sharp")(buf).metadata(); } catch (e) {}
+        const isPlaceholder = meta && meta.format === "gif" && meta.width <= 400;
+        if (!isPlaceholder && meta && meta.width >= 1000 && !(await isBlankImage(buf))) return buf;
+        if (attempt < 9) await new Promise((r) => setTimeout(r, 4000));
+    }
+    throw new Error("mshots not ready");
+}
+
+async function fetchThum(targetUrl) {
+    const url = "https://image.thum.io/get/width/1024/crop/768/wait/8/noanimate/" + targetUrl;
+    const buf = await downloadImage(url, TIMEOUT_MS);
     const isPng = buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50;
     const isJpg = buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8;
-    if (buf.length < 1000 || (!isPng && !isJpg)) throw new Error("bad image");
+    if (!isPng && !isJpg) throw new Error("bad image");
+    if (await isBlankImage(buf)) throw new Error("blank screenshot");
     return buf;
+}
+
+async function fetchScreenshot(targetUrl) {
+    try {
+        return await fetchMshots(targetUrl);
+    } catch (e) {
+        console.error("[screenshot] mshots failed:", e && e.message, "- trying thum.io");
+        return fetchThum(targetUrl);
+    }
 }
 
 const USAGE = "📸 Usage: .screenshot <website link>\nExample: .screenshot https://example.com\nPublic websites only, friend.";
@@ -109,3 +156,4 @@ module.exports = B.safe("screenshot", "Screenshot of a public website. Usage: .s
 module.exports.validateTarget = validateTarget;
 module.exports.isPrivateIp = isPrivateIp;
 module.exports.fetchScreenshot = fetchScreenshot;
+module.exports.isBlankImage = isBlankImage;
