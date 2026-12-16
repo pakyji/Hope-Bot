@@ -32,6 +32,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
+const bridgeEcho = require("./bridgeEcho");
 
 const AUDIO_CAP_BYTES = 16 * 1024 * 1024;
 const PS_AUDIO_CAP_BYTES = 6 * 1024 * 1024; // converted AAC, base64 on the wire
@@ -219,13 +220,27 @@ async function resolvePeer(client, Api, chat) {
 
 async function tgSendAudio(target, audio) {
     const { cfg, mode, chat } = await telegramAccount(target);
+    // Register the echo BEFORE sending: another own account in the
+    // same chat sees this post as incoming and must not relay the
+    // song back to WhatsApp (.song duplicate bug).
+    const echoKey = bridgeEcho.registerEcho("audio", String(audio.caption || "").trim());
+    try {
+        return await tgSendAudioInner(target, audio, cfg, mode, chat);
+    } catch (e) {
+        bridgeEcho.unregisterEcho(echoKey);
+        throw e;
+    }
+}
+
+async function tgSendAudioInner(target, audio, cfg, mode, chat) {
     if (mode === "bot") {
         const form = new FormData();
         form.append("chat_id", String(chat.id));
         form.append("audio", new Blob([audio.buffer], { type: "audio/mpeg" }), audio.fileName);
         form.append("title", String(audio.title || "").slice(0, 64));
         if (audio.caption) form.append("caption", String(audio.caption).slice(0, 1024));
-        await tgBotApi(cfg, "sendAudio", form, true);
+        const sent = await tgBotApi(cfg, "sendAudio", form, true);
+        try { telegramMod().noteSentId(chat.id, sent && sent.message_id); } catch (e) {}
         return { note: "audio sent to " + (chat.title || "chosen chat") };
     }
     return withUserbotClient(cfg, async (client, Api) => {
@@ -240,12 +255,13 @@ async function tgSendAudio(target, audio) {
                     title: String(audio.title || "").slice(0, 64),
                 }));
             } catch (e) { /* attribute is optional */ }
-            await client.sendFile(peer, {
+            const sentMsg = await client.sendFile(peer, {
                 file: tmp,
                 caption: String(audio.caption || "").slice(0, 1024),
                 attributes: attrs,
                 forceDocument: false,
             });
+            try { telegramMod().noteSentId(chat.id, sentMsg && sentMsg.id); } catch (e) {}
         } finally {
             try { fs.unlinkSync(tmp); } catch (e) {}
         }
@@ -305,7 +321,7 @@ async function discordApi(method, apiPath, body, isForm) {
         method,
         headers: {
             Authorization: discordAuth(),
-            "User-Agent": "DiscordBot (hope-bridge, 1.0)",
+            "User-Agent": "DiscordBot (gay-bridge, 1.0)",
             ...(isForm ? {} : { "content-type": "application/json" }),
         },
         body: isForm ? body : (body ? JSON.stringify(body) : undefined),
