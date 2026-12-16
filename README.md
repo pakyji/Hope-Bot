@@ -68,10 +68,8 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 | `CLEAR_NUMBERS` | Optional | Numbers allowed to use owner-only commands, comma-separated. |
 | `NVIDIA_API_KEY` / `GEMINI_API_KEY` | Optional | AI replies, image and voice features. |
 | `GROQ_API_KEY` | Optional | Voice-note transcription. |
-| `DISCORD_TOKEN` | Optional | WhatsApp ↔ Discord bridge. |
 | `HOPE_GROUP_JID` | Optional | Group that receives update notifications. |
 
-otherwise Hope Bot runs on WhatsApp alone.
 
 ## Commands
 
@@ -110,7 +108,7 @@ in English. Example: `hope how are you` or `hope menu`.
 
 ```text
 commands/   217 command files, one per command
-utils/      pairing, protection, bridges, menu rendering
+utils/      pairing, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point
 agent.js    group AI personality
