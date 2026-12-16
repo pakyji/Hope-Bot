@@ -1,20 +1,23 @@
-// .plugins — compact list of installed command files.
+// .plugins — owner only. Lists Gist-installed plugins (see .install).
 const fs = require("fs");
 const B = require("../utils/bigPack");
+const PM = require("../utils/pluginManager");
 
-module.exports = B.safe("plugins", "Installed commands (compact). Usage: .plugins", async (sock, msg, sender) => {
-    const names = fs.readdirSync(__dirname)
-        .filter((f) => f.endsWith(".js"))
-        .map((f) => f.slice(0, -3))
-        .sort();
-    const header = "🧩 *Plugins* — {n} commands installed".replace("{n}", names.length) + "\n\n";
-    const items = names.map((n, i) => "." + n);
-    // Chunk under B.send's 6000-char cap so a big pack never truncates.
-    let chunk = header;
-    for (const item of items) {
-        const piece = (chunk === header || chunk.endsWith("\n\n") ? "" : ", ") + item;
-        if (chunk.length + piece.length > 5000) { await B.send(sock, msg, sender, chunk); chunk = item; }
-        else chunk += piece;
+module.exports = B.safe("plugins", "List installed Gist plugins (owner only). Usage: .plugins", async (sock, msg, sender) => {
+    if (!(await B.requireOwner(sock, msg, sender))) return;
+    const installed = PM.listPlugins();
+    let builtin = 0;
+    try { builtin = fs.readdirSync(__dirname).filter((f) => f.endsWith(".js")).length; } catch (e) {}
+    if (!installed.length) {
+        return B.send(sock, msg, sender,
+            "No Gist plugins installed yet.\n" +
+            "Install one: .install <gist link>\n" +
+            "Built-in commands: " + builtin + " (see .help)");
     }
-    await B.send(sock, msg, sender, chunk);
+    const lines = installed.map((p, i) =>
+        (i + 1) + ". ." + p.name + (p.description ? " — " + p.description : "") +
+        "\n    " + (p.source || ""));
+    return B.send(sock, msg, sender,
+        "Installed Gist plugins (" + installed.length + ")\n\n" + lines.join("\n") +
+        "\n\nRemove one: .remove <name>\nBuilt-in commands: " + builtin + " (see .help)");
 });

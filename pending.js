@@ -48,12 +48,22 @@ function ownerJid() {
 }
 
 // True when the message came from the owner (group: msg.key.participant;
-// the bot's own messages also count as owner).
+// the bot's own messages also count as owner). Matches bigPack.isOwner:
+// CLEAR_NUMBERS (default the owner's Hope number) + OWNER_NUMBER/config,
+// checking participantAlt/participantPn too (LID addressing).
 function isOwner(msg, sender) {
-    const requester = (msg.key && msg.key.participant) || sender || "";
-    const oj = ownerJid();
     if (msg.key && msg.key.fromMe) return true;
-    return !!(oj && requester === oj);
+    const allowed = (process.env.CLEAR_NUMBERS || "")
+        .split(",").map((x) => x.replace(/\D/g, "")).filter(Boolean);
+    const oj = ownerJid();
+    if (oj) allowed.push(oj.split("@")[0].replace(/\D/g, ""));
+    const key = msg.key || {};
+    for (const cand of [key.participant, key.participantAlt, key.participantPn, sender]) {
+        if (!cand) continue;
+        const d = String(cand).split("@")[0].split(":")[0].replace(/\D/g, "");
+        if (d && allowed.includes(d)) return true;
+    }
+    return false;
 }
 
 // Add a request. Returns the stored request.

@@ -1078,7 +1078,7 @@ async function _tempOpenMeteo(lat, lon) {
         "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&wind_speed_unit=kmh", 10000);
     const c = d && d.current;
     if (!c || c.temperature_2m == null) return null;
-    return { temp: c.temperature_2m, humidity: c.relative_humidity_2m, code: c.weather_code, wind: c.wind_speed_10km_h };
+    return { temp: c.temperature_2m, humidity: c.relative_humidity_2m, code: c.weather_code, wind: c.wind_speed_10m };
 }
 
 async function _tempMetNo(lat, lon) {
