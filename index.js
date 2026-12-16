@@ -90,7 +90,7 @@ function blockedNumberList() {
     return BLOCKED_NUMBERS_DEFAULT.slice();
 }
 
-// Digits of a JID's user part (":12@s.whatsapp.net" -> "").
+// Digits of a JID user part ("<number>:12@s.whatsapp.net" -> "<number>").
 function jidDigits(jid) {
     return String(jid || "").split("@")[0].split(":")[0].replace(/\D/g, "");
 }
@@ -98,7 +98,7 @@ function jidDigits(jid) {
 // Cache: groupJid -> Map(lidOrJidDigits -> phoneDigits). Group participants
 // often appear as LIDs with no phone JID on the message itself, so the LID
 // has to be resolved via group metadata — same pattern botchat.js uses for
-// ADI X (match p.phoneNumber digits).
+// another bot (match p.phoneNumber digits).
 const blockedLidPhoneCache = new Map(); // groupJid -> {map, at}
 
 // Returns the blocked phone digits that matched, or null. Checks every
@@ -157,9 +157,10 @@ for (const file of commandFiles) {
     }
 }
 // Hidden aliases (not in menu/help, no extra command files):
-// .telegram -> .t, .telegram2 -> .t2, .dis/.discord -> .d (renamed 2026-12-16).
+// .telegram -> .t, .telegram2 -> .t2, .telegram3 -> .t3, .dis/.discord -> .d (renamed 2026-12-16).
 if (commands.has("t")) commands.set("telegram", commands.get("t"));
 if (commands.has("t2")) commands.set("telegram2", commands.get("t2"));
+if (commands.has("t3")) commands.set("telegram3", commands.get("t3"));
 if (commands.has("d")) { commands.set("dis", commands.get("d")); commands.set("discord", commands.get("d")); }
 // Gist-installed plugins (.install/.plugins/.remove, owner only): load any
 // previously installed plugins and give the manager the dispatcher Map so
@@ -215,6 +216,7 @@ async function startBot() {
     try { startBridgeServer(sock); } catch (e) { console.error("[psBridge] hook failed:", e.message); }
     try { startDiscordBridge(sock); } catch (e) { console.error("[discordBridge] hook failed:", e.message); }
     try { startTelegramBridge(sock); } catch (e) { console.error("[telegramBridge] hook failed:", e.message); }
+    try { require("./commands/bschedule").attachSock(sock); } catch (e) { console.error("[bschedule] hook failed:", e.message); }
 
     // ------------------------------------------------------------------
     // Watchdog: Baileys can leave the socket in a "zombie" state — it
@@ -334,7 +336,7 @@ async function startBot() {
             console.log(getAutoReplyStatus());
             startReminderTimer();
             runStartupScan();
-            // One-time send: qawwali voice note to the group (user
+            // One-time send: Ayaz qawwali voice note to the group (user
             // order 2026-12-06). The flag file is deleted after a
             // successful send, so later restarts never resend it.
             sendQawwaliOnce(sock).catch((e) => {
@@ -359,7 +361,7 @@ async function startBot() {
         for (const g of (cfg.groups || [])) {
             if (typeof g === "string" && g.endsWith("@g.us")) jids.push(g);
         }
-        if (!jids.length) jids.push("");
+        if (!jids.length && process.env.WA_SYNDICATE_JID) jids.push(process.env.WA_SYNDICATE_JID);
         return jids;
     });
 
@@ -398,7 +400,7 @@ async function startBot() {
         // Blocked senders: never reply to these numbers (user order
         // 2026-12-06). Runs before auto-reply AND command dispatch, so a
         // blocked sender gets zero replies anywhere — no auto-reply, no
-        // command output, no error message. (The ADI X bot-chat path is
+        // command output, no error message. (The another bot bot-chat path is
         // also covered: it only triggers from inside the handler below.)
         const blockedDigits = await blockedSenderDigits(sock, msg, msg.key.remoteJid.endsWith("@g.us"));
         if (blockedDigits) {
@@ -439,7 +441,7 @@ async function startBot() {
             messageText = msg.message[mType]?.caption || "";
         }
 
-        // Clear-chat (user order 2026-12-06): the owner writes "clear" in
+        // Clear-chat (user order 2026-12-06): The owner writes "clear" in
         // a group -> delete all tracked group messages for everyone.
         // Only his own numbers trigger it; anyone else's "clear" is
         // just a normal message.
@@ -545,7 +547,7 @@ async function startBot() {
         if (gayMatch && commands.has(gayMatch[1].toLowerCase()) && !isVoiceToggle) {
             const cmd = gayMatch[1].toLowerCase();
             // cleanCommandArgs strips question filler words for the four
-            // natural commands ("gay weather kya hai" -> ".weather Rome",
+            // natural commands ("gay weather kya hai" -> ".weather Ravenna",
             // not ".weather kya hai"); other commands keep args verbatim.
             const cleanedArgs = cleanCommandArgs(cmd, gayMatch[2] || "");
             trimmedText = "." + cmd + (cleanedArgs ? " " + cleanedArgs : "");
@@ -605,7 +607,7 @@ async function startBot() {
 
         if (commands.has(commandName)) {
             // Ban-protection: per-user command cooldown/anti-spam.
-            // Owner (the owner) exempt; blocked attempts dropped silently.
+            // Owner exempt; blocked attempts dropped silently.
             try {
                 const _uid = msg.key.participant || msg.key.participantAlt || sender;
                 const _owner = await isClearSender(sock, msg).catch(() => false);

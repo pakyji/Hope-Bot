@@ -15,3 +15,7 @@ utils/telegramSession.txt
 utils/telegramChat.json
 utils/telegramSession2.txt
 utils/telegramChat2.json
+utils/telegramSession3.txt
+utils/telegramChat3.json
+utils/autoTranslateState.json
+utils/bscheduleState.json

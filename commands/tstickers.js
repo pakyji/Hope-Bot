@@ -38,7 +38,7 @@ const command = B.safe("tstickers", "Download a Telegram sticker pack (Professor
     }
     await B.send(sock, msg, sender, "✈️ Downloading sticker pack \"" + shortName + "\" from Telegram…");
     let pack = null, lastErr = null;
-    for (const account of [telegram.account1, telegram.account2]) {
+    for (const account of [telegram.account1, telegram.account2, telegram.account3]) {
         try { pack = await account.fetchStickerPack(shortName); break; }
         catch (e) {
             lastErr = e;

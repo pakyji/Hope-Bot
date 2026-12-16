@@ -1,7 +1,8 @@
 // telegramCommand.js — shared WhatsApp command for one Telegram
-// bridge account. .t (account 1, commands/telegram.js) and .t2
-// (account 2, commands/telegram2.js) are thin wrappers around
-// this; .telegram / .telegram2 stay as hidden loader aliases.
+// bridge account. .t (account 1, commands/telegram.js), .t2
+// (account 2, commands/telegram2.js) and .t3 (account 3,
+// commands/telegram3.js) are thin wrappers around this;
+// .telegram / .telegram2 stay as hidden loader aliases.
 //
 // Primary mode is a BotFather badge bot (token env per account).
 // Group relay needs privacy mode disabled in BotFather
@@ -98,7 +99,9 @@ function makeTelegramCommand(name, bridge, label, tokenEnv) {
             }
         }
 
-        const text = (args || []).join(" ").trim();
+        // Send: "<cmd> <message>" or explicit "<cmd> send <message>".
+        const text = (sub === "send" ? (args || []).slice(1) : (args || [])).join(" ").trim();
+        if (!text) return B.send(sock, msg, sender, "Usage: " + cmd + " <message>");
         try {
             const out = await bridge.sendToTelegram(text);
             return B.send(sock, msg, sender, "✈️ Sent to " + out.chat.title + " ✅");
