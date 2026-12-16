@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const B = require("../utils/bigPack");
+const { listCommands: scanList } = require("../utils/commandCount");
 
 // Category rules, checked in order; first match wins. Explicit names
 // first, then prefix/substring rules so future commands group sensibly.
@@ -89,38 +90,10 @@ function categoryOf(name) {
     return OTHER;
 }
 
-// Read command files as text; extract declared name + description if present.
+// Command list + count come from utils/commandCount (single source of
+// truth shared with the menu caption and menu GIF).
 function listCommands() {
-    let files = [];
-    try {
-        files = fs.readdirSync(__dirname).filter((f) => f.endsWith(".js")).sort();
-    } catch (e) { /* folder unreadable -> empty list, caller reports it */ }
-    const seen = new Set();
-    const out = [];
-    for (const file of files) {
-        let name = file.replace(/\.js$/i, "").toLowerCase();
-        let description = "";
-        try {
-            const src = fs.readFileSync(path.join(__dirname, file), "utf8");
-            // The safe() export first — a bare name: match can hit
-            // unrelated data objects (e.g. shop items) earlier in the file.
-            const declared = src.match(/=\s*B\.safe\(\s*["'`]([\w-]+)["'`]\s*,\s*["'`]([^"'`]*)["'`]/) ||
-                src.match(/module\.exports\s*=\s*\{[^}]*?\bname\s*:\s*["'`]([\w-]+)["'`]/s) ||
-                src.match(/\bname\s*:\s*["'`]([\w-]+)["'`]/);
-            if (declared) {
-                name = declared[1].toLowerCase();
-                if (declared[2]) description = declared[2].trim();
-            }
-            if (!description) {
-                const d = src.match(/\bdescription\s*:\s*["'`]([^"'`]*)["'`]/);
-                if (d) description = d[1].trim();
-            }
-        } catch (e) { /* unreadable file still counts by filename */ }
-        if (seen.has(name)) continue;
-        seen.add(name);
-        out.push({ name, description, category: categoryOf(name) });
-    }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    return scanList().map((c) => ({ ...c, category: categoryOf(c.name) }));
 }
 
 // Split text into <=limit chunks on line boundaries (B.send caps at 6000).

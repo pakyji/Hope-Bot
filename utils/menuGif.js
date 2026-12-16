@@ -8,6 +8,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
+const { countCommands } = require("./commandCount");
 
 // Point fontconfig at the bundled fonts BEFORE sharp/librsvg loads, so
 // text renders even on containers with no system fonts installed.
@@ -37,7 +38,6 @@ const STYLES = [
     ["marvel",       ["#1a0505", "#991b1b", "#2563eb"], "#facc15", "#ffffff", "skyline", "pulse"],
     ["cartoon",      ["#0284c7", "#38bdf8", "#fde047"], "#ef4444", "#ffffff", "bubbles", "zoom"],
     ["sasha",        ["#fdf2f8", "#f9a8d4", "#c084fc"], "#db2777", "#581c87", "hearts",  "zoom"],
-    ["realistic",    ["#1e1b4b", "#9a3412", "#f59e0b"], "#fed7aa", "#fff7ed", "photo",   "zoom"],
     ["neon",         ["#030014", "#4c1d95", "#0891b2"], "#f0abfc", "#ffffff", "grid",    "pulse"],
     ["retro",        ["#292524", "#92400e", "#d97706"], "#fef3c7", "#fffbeb", "rays",    "pan"],
     ["3d",           ["#111827", "#6d28d9", "#db2777"], "#93c5fd", "#ffffff", "rings",   "pulse"],
@@ -46,11 +46,10 @@ const STYLES = [
     ["gaming",       ["#0f0529", "#701a75", "#0e7490"], "#a3e635", "#ffffff", "grid",    "shake"],
     ["gold",         ["#1c1005", "#92400e", "#f59e0b"], "#fde68a", "#fffbeb", "rings",   "zoom"],
     ["ocean",        ["#082f49", "#0369a1", "#2dd4bf"], "#bae6fd", "#ffffff", "waves",   "pan"],
-    ["fire",         ["#1a0500", "#9a3412", "#f97316"], "#fde047", "#fff7ed", "burst",   "pulse"],
     ["ice",          ["#0c1a2e", "#155e75", "#a5f3fc"], "#ffffff", "#f0f9ff", "stars",   "zoom"],
 ];
 // Featured themed styles — picked ~70% of opens, never same twice in a row.
-const FEATURED = ["anime-fight", "marvel", "ghibli", "manga", "gaming", "realistic"];
+const FEATURED = ["anime-fight", "marvel", "heroes", "ghibli", "manga", "gaming"];
 function pickStyleIndex(last) {
     const feat = STYLES.map((st, i) => FEATURED.includes(st[0]) ? i : -1).filter(i => i >= 0);
     let i;
@@ -382,7 +381,7 @@ ${scene(name, accent, rand)}
 <text x="512" y="262" font-size="54" font-weight="bold" letter-spacing="18" fill="${accent}">${esc("THE HOPE")}</text>
 <line x1="362" y1="300" x2="662" y2="300" stroke="${accent}" stroke-width="3" opacity="0.8"/>
 <text x="512" y="452" font-size="126" font-weight="bold" letter-spacing="${spacing}" fill="${ink}" stroke="#000000" stroke-width="3" stroke-opacity="0.35">${esc("HOPE BOT")}</text>
-<text x="512" y="548" font-size="44" letter-spacing="10" fill="${accent}">${esc("✦ 218 COMMANDS ✦")}</text>
+<text x="512" y="548" font-size="44" letter-spacing="10" fill="${accent}">${esc(`✦ ${countCommands()} COMMANDS ✦`)}</text>
 <text x="512" y="652" font-size="40" letter-spacing="3" fill="${ink}" opacity="0.95">${esc("AI  ·  MEDIA  ·  GROUP  ·  GAMES")}</text>
 <text x="512" y="716" font-size="40" letter-spacing="3" fill="${ink}" opacity="0.95">${esc("TOOLS  ·  ECONOMY  ·  GIF MAKER")}</text>
 <rect x="332" y="762" width="360" height="72" rx="36" fill="none" stroke="${accent}" stroke-width="3"/>
