@@ -86,6 +86,7 @@ ${H("Full list")} » .help
 ${H("One command")} » .help <name>
 
 Just say hope, and it gets done.
+♥ Support: github.com/sponsors/pakyji
 `;
 }
 const MENU = menuText("sansbold");
