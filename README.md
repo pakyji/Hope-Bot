@@ -28,8 +28,9 @@ appears on the site and is also sent to your own WhatsApp chat.
 
 > **Recommended: deploy on Bot-Hosting — get 30% off your first payment
 > with this link.** It runs Hope Bot 24/7 with no PC needed.
-> (Referral link: you get 30% off your first payment, and the referrer
-> earns 30% of payments for 90 days. Signup alone pays nothing.)
+> (Referral link: you get 30% off your first payment, and the maintainer
+> receives a €1 signup credit for each referred account. It costs you
+> nothing extra.)
 
 <div align="center">
 
