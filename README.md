@@ -254,6 +254,14 @@ agent.js    group AI personality
 aiCombo.js  multi-provider AI routing with key rotation and fallback
 ```
 
+## Support Hope Bot
+
+Hope Bot is free and open source. If it saves you time, you can support
+development and hosting through GitHub Sponsors — tiers start at $1/month,
+with a $500/month goal to cover hosting and keep the bot online 24/7.
+
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/pakyji)
+
 ## License
 
 The code is released under the [MIT License](LICENSE). You can use, modify
