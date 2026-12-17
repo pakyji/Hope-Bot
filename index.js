@@ -90,7 +90,7 @@ function blockedNumberList() {
     return BLOCKED_NUMBERS_DEFAULT.slice();
 }
 
-// Digits of a JID user part ("<number>:12@s.whatsapp.net" -> "<number>").
+// Digits of a JID's user part ("5353333555:12@s.whatsapp.net" -> "5353333555").
 function jidDigits(jid) {
     return String(jid || "").split("@")[0].split(":")[0].replace(/\D/g, "");
 }
@@ -98,7 +98,7 @@ function jidDigits(jid) {
 // Cache: groupJid -> Map(lidOrJidDigits -> phoneDigits). Group participants
 // often appear as LIDs with no phone JID on the message itself, so the LID
 // has to be resolved via group metadata — same pattern botchat.js uses for
-// another bot (match p.phoneNumber digits).
+// ADI X (match p.phoneNumber digits).
 const blockedLidPhoneCache = new Map(); // groupJid -> {map, at}
 
 // Returns the blocked phone digits that matched, or null. Checks every
@@ -363,6 +363,7 @@ async function startBot() {
             if (typeof g === "string" && g.endsWith("@g.us")) jids.push(g);
         }
         if (!jids.length && process.env.WA_HOPE_JID) jids.push(process.env.WA_HOPE_JID);
+        if (!jids.length && process.env.HOPE_GROUP_JID) jids.push(process.env.HOPE_GROUP_JID);
         return jids;
     });
 
@@ -401,7 +402,7 @@ async function startBot() {
         // Blocked senders: never reply to these numbers (user order
         // 2026-12-06). Runs before auto-reply AND command dispatch, so a
         // blocked sender gets zero replies anywhere — no auto-reply, no
-        // command output, no error message. (The another bot bot-chat path is
+        // command output, no error message. (The ADI X bot-chat path is
         // also covered: it only triggers from inside the handler below.)
         const blockedDigits = await blockedSenderDigits(sock, msg, msg.key.remoteJid.endsWith("@g.us"));
         if (blockedDigits) {
@@ -442,7 +443,7 @@ async function startBot() {
             messageText = msg.message[mType]?.caption || "";
         }
 
-        // Clear-chat (user order 2026-12-06): The owner writes "clear" in
+        // Clear-chat (user order 2026-12-06): the owner writes "clear" in
         // a group -> delete all tracked group messages for everyone.
         // Only his own numbers trigger it; anyone else's "clear" is
         // just a normal message.
@@ -533,6 +534,8 @@ async function startBot() {
         // 5. COMMAND DISPATCHER (Flexible Prefix with Mode Check)
         // ==========================
         let trimmedText = messageText.trim();
+        // ". setmain" (dot + space) typed by hand must work like
+        // ".setmain" (live report 2026-12-16: .setmain not working).
         trimmedText = trimmedText.replace(/^([.,])\s+(?=[A-Za-z])/, "$1");
 
         // Natural-language trigger: "gay <command> ..." works like ".<command> ...".
@@ -549,11 +552,11 @@ async function startBot() {
         if (gayMatch && commands.has(gayMatch[1].toLowerCase()) && !isVoiceToggle) {
             const cmd = gayMatch[1].toLowerCase();
             // cleanCommandArgs strips question filler words for the four
-            // natural commands ("gay weather kya hai" -> ".weather the city",
+            // natural commands ("gay weather kya hai" -> ".weather Rome",
             // not ".weather kya hai"); other commands keep args verbatim.
             const cleanedArgs = cleanCommandArgs(cmd, gayMatch[2] || "");
             trimmedText = "." + cmd + (cleanedArgs ? " " + cleanedArgs : "");
-            console.log(`🔁 Natural trigger: "${messageText.trim()}" -> "${trimmedText}"`);
+            console.log(`🔁 Natural trigger: "${require("./utils/secretGuard").scrubSecrets(messageText.trim())}" -> "${require("./utils/secretGuard").scrubSecrets(trimmedText)}"`);
         }
 
         const configuredPrefix = config.bot?.prefix || ",";
@@ -593,6 +596,9 @@ async function startBot() {
             // Pending .song choice: Professor replies 1 (all bridges)
             // or 2 (WhatsApp only) — consume it before auto-reply.
             try {
+                const psCmd = commands.get("ps");
+                if (psCmd && typeof psCmd.handleChoiceReply === "function"
+                    && await psCmd.handleChoiceReply(sock, msg, sender, trimmedText)) return;
                 const songCmd = commands.get("song");
                 if (songCmd && typeof songCmd.handleChoiceReply === "function"
                     && await songCmd.handleChoiceReply(sock, msg, sender, trimmedText)) return;
@@ -616,7 +622,7 @@ async function startBot() {
 
         if (commands.has(commandName)) {
             // Ban-protection: per-user command cooldown/anti-spam.
-            // Owner exempt; blocked attempts dropped silently.
+            // Owner (owner) exempt; blocked attempts dropped silently.
             try {
                 const _uid = msg.key.participant || msg.key.participantAlt || sender;
                 const _owner = await isClearSender(sock, msg).catch(() => false);

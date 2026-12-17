@@ -46,6 +46,14 @@ async function initDb() {
         );
         CREATE UNIQUE INDEX IF NOT EXISTS memory_key_lower_idx
             ON memory (LOWER(key), group_jid);
+        CREATE TABLE IF NOT EXISTS hope_conversation (
+            id SERIAL PRIMARY KEY,
+            group_jid TEXT NOT NULL DEFAULT '',
+            sender TEXT NOT NULL DEFAULT '',
+            direction TEXT NOT NULL,
+            text TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
         CREATE TABLE IF NOT EXISTS reminders (
             id TEXT PRIMARY KEY,
             text TEXT NOT NULL,
