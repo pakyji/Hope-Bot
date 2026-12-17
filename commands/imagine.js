@@ -1,5 +1,5 @@
 // .imagine — generate an AI image from a text prompt.
-// Usage: .imagine <what to imagine>  |  Example: .imagine silver eagle over London at night
+// Usage: .imagine <what to imagine>  |  Example: .imagine silver eagle over a city at night
 const B = require("../utils/bigPack");
 const tools = require("../tools");
 
@@ -7,7 +7,7 @@ module.exports = B.safe("imagine", "Generate an AI image. Usage: .imagine <what 
     const prompt = (args || []).join(" ").trim();
     if (!prompt) {
         return B.send(sock, msg, sender,
-            "🎨 *Imagine*\nUsage: .imagine <what to create>\nExample: .imagine silver eagle over London at night, cinematic light");
+            "🎨 *Imagine*\nUsage: .imagine <what to create>\nExample: .imagine silver eagle over a city at night, cinematic light");
     }
     try {
         if (sock.sendPresenceUpdate) await sock.sendPresenceUpdate("composing", sender).catch(() => {});
