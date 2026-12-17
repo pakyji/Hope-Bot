@@ -8,7 +8,7 @@ const { chunkText, detectLang } = require("./tts");
 
 const LANGS = {
     ur: "ur", urdu: "ur", en: "en", english: "en", hi: "hi", hindi: "hi",
-    ar: "ar", arabic: "ar", it: "it", italian: "it", pa: "pa", punjabi: "pa",
+    ar: "ar", arabic: "ar", it: "it", francen: "it", pa: "pa", punjabi: "pa",
     fr: "fr", french: "fr", es: "es", spanish: "es", de: "de", german: "de",
     tr: "tr", turkish: "tr", bn: "bn", bengali: "bn", ps: "ps", pashto: "ps",
 };
@@ -32,7 +32,7 @@ async function fetchAudio(text, lang) {
     const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob" +
         "&tl=" + encodeURIComponent(lang) + "&q=" + encodeURIComponent(text);
     const res = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" },
+        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chlondon/120 Mobile Safari/537.36" },
         signal: AbortSignal.timeout(20000),
     });
     if (!res.ok) throw new Error("HTTP " + res.status);

@@ -3,7 +3,7 @@ const B = require("../utils/bigPack");
 
 const CATALOG = [
     { id: "chai",    emoji: "☕", name: "Chai",          buy: 50,    sell: 25,    desc: "Hot tea for friends" },
-    { id: "pizza",   emoji: "🍕", name: "Pizza",         buy: 200,   sell: 100,   desc: "Hope party pizza" },
+    { id: "pizza",   emoji: "🍕", name: "Pizza",         buy: 200,   sell: 100,   desc: "community party pizza" },
     { id: "shield",  emoji: "🛡️", name: "Shield",        buy: 600,   sell: 300,   desc: "Protection gear" },
     { id: "sword",   emoji: "⚔️", name: "Sword",         buy: 800,   sell: 400,   desc: "Sword for battle" },
     { id: "phone",   emoji: "📱", name: "Phone",         buy: 1000,  sell: 600,   desc: "Brand new smartphone" },

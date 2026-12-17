@@ -1,6 +1,6 @@
-// ps.js — .ps <text>: Owner only. Short prompt: 1 = Psaccount,
-// 2 = Professor. Shortcuts: .ps psaccount <msg> / .ps professor <msg>
-// send directly, no prompt. (.professor <msg> also works.)
+// ps.js — .ps <text>: Owner only. Short prompt: 1 = the first PS account,
+// 2 = owner. Shortcuts: .ps ps1 <msg> / .ps owner <msg>
+// send directly, no prompt. (.owner <msg> also works.)
 const { isOwner, sendToPs } = require("../utils/psBridge");
 
 const PROMPT = "Send to the PS group — reply 1 or 2";
@@ -18,7 +18,7 @@ async function sendChoice(sock, msg, sender, text, target) {
         let result = null;
         if (senderOverride) result = await senderOverride(text, target);
         else result = await sendToPs(text, target);
-        const label = target === "professor" ? "PS 2" : "PS 1";
+        const label = target === "ps2" ? "PS 2" : "PS 1";
         const wording = result && result.sent === false ? "Queued 📤 " + label : "Sent ✅ " + label;
         await sock.sendMessage(sender, { text: wording }, { quoted: msg });
     } catch (e) {
@@ -33,9 +33,9 @@ const cmd = {
         if (!(await isOwner(sock, msg))) return;
         const words = (args || []).slice();
         let target = null;
-        if (words.length && ["psaccount", "professor", "1", "2"].includes(String(words[0]).toLowerCase())) {
+        if (words.length && ["1", "2"].includes(String(words[0]).toLowerCase())) {
             const w = String(words[0]).toLowerCase();
-            target = w === "1" ? "psaccount" : w === "2" ? "professor" : w;
+            target = w === "1" ? "ps1" : "ps2";
             words.shift();
         }
         const text = words.join(" ").trim();
@@ -71,7 +71,7 @@ cmd.handleChoiceReply = async (sock, msg, sender, text) => {
         return true;
     }
     pendingChoice.delete(key);
-    await sendChoice(sock, msg, sender, pending.text, reply === "2" ? "professor" : "psaccount");
+    await sendChoice(sock, msg, sender, pending.text, reply === "2" ? "ps2" : "ps1");
     return true;
 };
 

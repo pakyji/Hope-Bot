@@ -2,7 +2,7 @@
 // bot logs/notifications land here. Owner sets it with .setmain inside
 // the group; the choice persists in utils/mainGroup.json across
 // restarts. When no main group is set, the env group
-// (HOPE_GROUP_JID / WA_HOPE_JID) is the fallback.
+// (MAIN_GROUP_JID / MAIN_GROUP_JID) is the fallback.
 // Normal bot behaviour (commands, replies, per-group features) is
 // NOT affected — this only picks the relay/log target.
 const fs = require("fs");
@@ -23,7 +23,7 @@ function readState() {
 }
 
 function envFallbackJid() {
-    const jid = String(process.env.HOPE_GROUP_JID || process.env.WA_HOPE_JID || "").trim();
+    const jid = String(process.env.MAIN_GROUP_JID || process.env.MAIN_GROUP_JID || "").trim();
     return validGroupJid(jid) ? jid : "";
 }
 

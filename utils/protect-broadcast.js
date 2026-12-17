@@ -50,7 +50,7 @@ const DEFAULTS = Object.freeze({
     broadcastMaxMessagesPerDay: 60,     // group-messages/day across all runs
     broadcastDelayBaseMs: 3000,         // pause between groups (was fixed 700)
     broadcastDelayJitterMs: 2000,
-    timeZone: "Europe/Rome",            // day boundary for daily caps
+    timeZone: "UTC",            // day boundary for daily caps
 });
 
 // Config/env can tighten limits but never loosen past these ceilings.

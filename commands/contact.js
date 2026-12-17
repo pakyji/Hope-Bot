@@ -7,13 +7,13 @@ module.exports = {
         const vcard =
             "BEGIN:VCARD\n" +
             "VERSION:3.0\n" +
-            "FN:⚔️ Hope Bot — Hope Community ⚔️\n" +
-            "ORG:Hope Community\n" +
+            "FN:⚔️ Hope Bot — the community ⚔️\n" +
+            "ORG:the community\n" +
             `TEL;type=CELL;type=VOICE;waid=${number}:+${number}\n` +
             "END:VCARD";
         await sock.sendMessage(sender, {
             contacts: {
-                displayName: "⚔️ Hope Bot — Hope Community ⚔️",
+                displayName: "⚔️ Hope Bot — the community ⚔️",
                 contacts: [{ vcard }],
             },
         }, { quoted: msg });

@@ -48,7 +48,7 @@ const LIMITATION =
     "What I *can actually* do:\n" +
     "• Reply to a photo with `.removebg sticker` — the photo will become a WhatsApp sticker (the background stays exactly as it is; only the format becomes a sticker)\n" +
     "• `.sticker <prompt>` — a new AI image in sticker style\n\n" +
-    "_If Professor adds a remove.bg API key to the bot (env: REMOVE_BG_API_KEY), this same `.removebg` will start returning a real transparent PNG._";
+    "_If owner adds a remove.bg API key to the bot (env: REMOVE_BG_API_KEY), this same `.removebg` will start returning a real transparent PNG._";
 
 module.exports = B.safe("removebg",
     "Remove an image background (real removal with an API key, otherwise an honest limitation + sticker option). Usage: reply to a photo with .removebg",

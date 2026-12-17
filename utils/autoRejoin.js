@@ -1,10 +1,10 @@
-// autoRejoin.js — if GAY is kicked from the Hope Community group, rejoin via
+// autoRejoin.js — if GAY is kicked from the community group, rejoin via
 // invite link automatically (user order 2026-12-08).
 // Invite code from env GROUP_INVITE_CODE (the part after chat.whatsapp.com/).
 //
 // Hardened 2026-12-08 (prepared, not yet deployed):
 // - A kick event may carry the bot as a LID with no phone number, so ANY
-//   "remove" event in the Hope Community group now triggers a membership check
+//   "remove" event in the community group now triggers a membership check
 //   instead of relying only on matching the removed participant.
 // - Membership is verified against group metadata participants
 //   (phoneNumber / id / lid), not just "metadata call did not throw".

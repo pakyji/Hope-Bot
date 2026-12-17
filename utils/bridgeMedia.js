@@ -21,11 +21,11 @@
 //     account messages are skipped by the relay, so no echo to WA.
 // Discord: REST attachment upload + pin with DISCORD_TOKEN and the
 //   chosen channel from discordBridge.discoverChannel().
-// PS: audio is converted to AAC (.m4a, the format psaccount's verified
+// PS: audio is converted to AAC (.m4a, the format ps1's verified
 //   voice-send path uploads as audio/3gpp), split into <=50s parts
-//   (one long voice upload hung 2026-12-16), and POSTed to psaccount's
+//   (one long voice upload hung 2026-12-16), and POSTed to ps1's
 //   /bridge/ps-send-audio endpoint; a 404 means that endpoint is not
-//   deployed on psaccount yet and is reported honestly. PS groups have
+//   deployed on ps1 yet and is reported honestly. PS groups have
 //   no pin feature, so .pin sends the text and notes that.
 //
 // Caps: audio 16 MB, 20 bridge operations/hour here, small gap between
@@ -367,11 +367,11 @@ function ffmpegBin() {
     return fs.existsSync(bundled) ? bundled : "ffmpeg";
 }
 
-// MP3 -> AAC/.m4a parts for psaccount's verified PSN voice path.
+// MP3 -> AAC/.m4a parts for ps1's verified PSN voice path.
 // PSN voice messages are short (verified parts were ~60s): a whole
 // 234s song in one voice upload hung with no timeout on 2026-12-16
 // and only the caption text arrived. So split into <=50s parts and
-// psaccount sends each part as its own voice message, in order.
+// ps1 sends each part as its own voice message, in order.
 // Returns { parts: [{ buffer, durationSec }], durationSec }.
 const PS_PART_SEC = 50;
 const PS_MAX_PARTS = 20;
@@ -455,9 +455,9 @@ async function psSendAudio(audio) {
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 404) {
-        throw new Error("psaccount does not have the PS audio endpoint yet \u2014 it needs the updated bot.py deployed");
+        throw new Error("ps1 does not have the PS audio endpoint yet \u2014 it needs the updated bot.py deployed");
     }
-    if (!res.ok || !data.ok) throw new Error("psaccount bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error("ps1 bridge HTTP " + res.status);
     return { note: "voice message queued for the PS group (" + converted.parts.length + " part" +
         (converted.parts.length === 1 ? "" : "s") + ")" };
 }

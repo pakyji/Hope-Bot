@@ -6,7 +6,7 @@
     "mode": "public",
     "language": "en",
     "ownerNumber": "",
-    "ownerName": "Hope",
+    "ownerName": "Owner",
     "owners": []
   },
   "features": {
@@ -23,7 +23,7 @@
   },
   "media": {
     "stickerPackName": "\u26a1 SYND",
-    "stickerAuthor": "Made by Hope",
+    "stickerAuthor": "Made by Hope Bot",
     "maxDownloadSizeMB": 50
   },
   "apis": {
@@ -33,7 +33,7 @@
   "autoReply": {
     "enabled": true,
     "groups": [
-      "Hope Community",
+      "the community",
       ""
     ]
   },

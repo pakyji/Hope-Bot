@@ -1,7 +1,7 @@
 // .addkey <provider> <key> — owner only, private chat OR the private
 // key group (.setkeygroup, owner + bot only, bot admin). Key is
-// stored AES-256-GCM encrypted in Neon and auto-syncs to Professor +
-// psaccount rotation. The command message is deleted for EVERY
+// stored AES-256-GCM encrypted in Neon and auto-syncs to owner +
+// ps1 rotation. The command message is deleted for EVERY
 // provider, success or failure (owner order 2026-12-17: "Add k bad
 // key delete kar de chat se — keys koi bhi ho"). In DM WhatsApp only
 // lets the sender delete-for-everyone, so the message can stay on
@@ -48,7 +48,7 @@ module.exports = {
             // Success reply format is fixed by owner order 2026-12-17
             // ("Ye reply rakho") — exact short format, no extra lines.
             await sock.sendMessage(sender, { text:
-                `✅ ${out.provider} key added. Professor + psaccount will pick it up within 5 minutes.` });
+                `✅ ${out.provider} key added. The other bots will pick it up within 5 minutes.` });
             if (inKeyGroup && !del.revokeOk) {
                 await sock.sendMessage(sender, { text: "⚠️ Could not delete the key message — delete it yourself." });
             }

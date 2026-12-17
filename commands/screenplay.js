@@ -4,7 +4,7 @@ const B = require("../utils/bigPack");
 
 module.exports = B.safe("screenplay", "Write a short screenplay. Usage: .screenplay <idea>", async (sock, msg, sender, args) => {
     const idea = args.join(" ").trim();
-    if (!idea) return B.send(sock, msg, sender, "🎬 Usage: `.screenplay <idea>`\nExample: `.screenplay a boy looking for a job in Rome, funny + emotional`");
+    if (!idea) return B.send(sock, msg, sender, "🎬 Usage: `.screenplay <idea>`\nExample: `.screenplay a boy looking for a job in London, funny + emotional`");
     return B.aiReply(sock, msg, sender,
         `Write a short screenplay based on this idea: ${idea}\n\n` +
         "Structure: 🎬 Title, one-line logline, characters (name + one line each), then 3-5 scenes. " +

@@ -148,7 +148,7 @@ async function sendCodeFile(sock, msg, sender, text, format, wantedName) {
         return true;
     }
     const ext = LANG_EXT[found.lang] || "txt";
-    const base = "hope-code";
+    const base = "community-code";
     const safeName = wantedName && /^[A-Za-z0-9._-]{1,60}$/.test(wantedName) ? wantedName : null;
     let buffer, fileName, mimetype;
     if (format === "pdf") {

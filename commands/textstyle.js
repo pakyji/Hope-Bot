@@ -77,7 +77,7 @@ module.exports = B.safe("textstyle",
                 "✍️ *Text Styles*\n\n" +
                 "• `.textstyle <text>` — all styles at once\n" +
                 "• `.textstyle <style> <text>` — just one style\n\n" +
-                `Styles: ${names.join(", ")}\n\nExample: \`.textstyle script Hope\`\n` +
+                `Styles: ${names.join(", ")}\n\nExample: \`.textstyle script community\`\n` +
                 "_Styles apply to English A-Z/a-z/0-9; Urdu/emoji stay as they are._");
         }
         let styleKey = String(args[0]).toLowerCase().replace(/[-_]/g, "");

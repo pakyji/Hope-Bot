@@ -56,7 +56,7 @@ async function aiFunnyCaption() {
     try {
         const out = await Promise.race([
             chat([
-                { role: "system", content: "You are Hope Bot, the funniest bot in Hope Community WhatsApp group. Someone sent a reel/video link and you downloaded and sent it. Now write ONE short, very funny line in English only to put under that video — friendly roasting, like: 'Here you go — and go easy on the wanking, you cannot even download a reel yourself'. A completely new line every time, never repeat an old one. Give only the line, no explanation, with one emoji at the end." },
+                { role: "system", content: "You are Hope Bot, the funniest bot in the community WhatsApp group. Someone sent a reel/video link and you downloaded and sent it. Now write ONE short, very funny line in English only to put under that video — friendly roasting, like: 'Here you go — and go easy on the wanking, you cannot even download a reel yourself'. A completely new line every time, never repeat an old one. Give only the line, no explanation, with one emoji at the end." },
                 { role: "user", content: "Give me a new funny caption line in English only. Random number: " + Math.floor(Math.random() * 1e9) },
             ]),
             new Promise((_, rej) => setTimeout(() => rej(new Error("caption timeout")), 10000)),

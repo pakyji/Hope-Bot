@@ -1,14 +1,14 @@
-// psBridge.js — GAY (WhatsApp) <-> psaccount (PSN) bridge.
+// psBridge.js — GAY (WhatsApp) <-> ps1 (PSN) bridge.
 // WA -> PS: Owner only. `.ps <text>` sends directly (user removed
-// confirmation 2026-12-16); psaccount posts to the PS group.
-// PS -> WA: psaccount POSTs /bridge/wa-send (shared secret) and the
-// message lands in the Hope Community WhatsApp group. Read-only relay.
+// confirmation 2026-12-16); ps1 posts to the PS group.
+// PS -> WA: ps1 POSTs /bridge/wa-send (shared secret) and the
+// message lands in the community WhatsApp group. Read-only relay.
 // Payload: {sender, group, text, uid, note?, media?} where media is
 // {kind, mimetype, fileName, dataBase64} (kind: image/video/voice/
 // audio/document/sticker, max 16 MB — bigger gets an honest English
 // note instead). Legacy {text} payloads relay as plain text.
 // Duplicate uids are dropped; relays capped at 30/hour here too
-// (psaccount paces 2s + caps 30/hour on its side as well).
+// (ps1 paces 2s + caps 30/hour on its side as well).
 // Caption text passes through utils/autoTranslate.js
 // maybeTranslate(text) when present (optional require, original
 // text on any failure).
@@ -19,7 +19,7 @@ const crypto = require("crypto");
 const OWNER_SENDER_NUMBER = (process.env.OWNER_NUMBER || (process.env.CLEAR_NUMBERS || "").split(",")[0] || "").replace(/\D/g, ""); // only sender allowed (env, never hardcode numbers)
 const { getMainGroupJid } = require("./mainGroup");
 // Relay target = main group (.setmain), env group as fallback.
-function HOPE_JID() { return getMainGroupJid(); }
+function MAIN_GROUP_JID() { return getMainGroupJid(); }
 const PENDING_TTL_MS = 10 * 60 * 1000;
 
 let pending = null; // {text, chatJid, at}
@@ -59,12 +59,12 @@ function relayCapOk() {
     return true;
 }
 
-// Handle one psaccount -> WhatsApp relay payload. Returns
+// Handle one ps1 -> WhatsApp relay payload. Returns
 // {code, body} for the HTTP layer; never throws for bad media —
 // unrelayable media becomes an honest English note instead.
 async function handleWaSend(data) {
     if (!sockRef) return { code: 503, body: { ok: false, error: "whatsapp not connected" } };
-    if (!HOPE_JID()) return { code: 503, body: { ok: false, error: "no main group set" } };
+    if (!MAIN_GROUP_JID()) return { code: 503, body: { ok: false, error: "no main group set" } };
     data = data && typeof data === "object" ? data : {};
     const uid = data.uid ? String(data.uid) : "";
     if (uid && seenRelayUids.has(uid)) return { code: 200, body: { ok: true, duplicate: true } };
@@ -84,7 +84,7 @@ async function handleWaSend(data) {
 
     // Legacy payload: pre-labelled plain text, relay untouched.
     if (!structured && !media && !note) {
-        await sockRef.sendMessage(HOPE_JID(), { text: caption.slice(0, 1000) });
+        await sockRef.sendMessage(MAIN_GROUP_JID(), { text: caption.slice(0, 1000) });
         console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
         return { code: 200, body: { ok: true } };
     }
@@ -95,7 +95,7 @@ async function handleWaSend(data) {
 
     if (note && !media) {
         const text = head + ": " + note + (caption ? " — " + caption.slice(0, 900) : "");
-        await sockRef.sendMessage(HOPE_JID(), { text });
+        await sockRef.sendMessage(MAIN_GROUP_JID(), { text });
         console.log("[psBridge] PS -> WA relayed note");
         return { code: 200, body: { ok: true, note: true } };
     }
@@ -113,7 +113,7 @@ async function handleWaSend(data) {
             const why = buffer && buffer.length > MEDIA_CAP_BYTES
                 ? "that is too large to relay to WhatsApp (16 MB limit)"
                 : "that could not be relayed to WhatsApp";
-            await sockRef.sendMessage(HOPE_JID(), {
+            await sockRef.sendMessage(MAIN_GROUP_JID(), {
                 text: head + ": sent a " + what + " " + why + "." + (caption ? " — " + caption.slice(0, 900) : ""),
             });
             console.log("[psBridge] PS -> WA media note (" + kind + ", unusable payload)");
@@ -121,24 +121,24 @@ async function handleWaSend(data) {
         }
         try {
             if (kind === "image") {
-                await sockRef.sendMessage(HOPE_JID(), { image: buffer, caption: labelled });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { image: buffer, caption: labelled });
             } else if (kind === "video") {
-                await sockRef.sendMessage(HOPE_JID(), { video: buffer, caption: labelled });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { video: buffer, caption: labelled });
             } else if (kind === "sticker") {
-                await sockRef.sendMessage(HOPE_JID(), { text: labelled });
-                await sockRef.sendMessage(HOPE_JID(), { sticker: buffer });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { text: labelled });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { sticker: buffer });
             } else if (kind === "voice" || kind === "audio") {
-                await sockRef.sendMessage(HOPE_JID(), { text: labelled });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { text: labelled });
                 // PSN voice is audio/3gpp; WhatsApp voice notes want
                 // ogg/opus, so only mark ptt for opus, else plain audio.
                 const isOpus = /ogg|opus/i.test(mime);
-                await sockRef.sendMessage(HOPE_JID(), {
+                await sockRef.sendMessage(MAIN_GROUP_JID(), {
                     audio: buffer,
                     ptt: kind === "voice" && isOpus,
                     mimetype: mime || "audio/3gpp",
                 });
             } else {
-                await sockRef.sendMessage(HOPE_JID(), {
+                await sockRef.sendMessage(MAIN_GROUP_JID(), {
                     document: buffer, fileName,
                     mimetype: mime || "application/octet-stream", caption: labelled,
                 });
@@ -147,7 +147,7 @@ async function handleWaSend(data) {
             console.error("[psBridge] media relay send failed (" + kind + "):", e.message);
             const what = kind === "voice" ? "voice message" : kind;
             try {
-                await sockRef.sendMessage(HOPE_JID(), {
+                await sockRef.sendMessage(MAIN_GROUP_JID(), {
                     text: head + ": sent a " + what + " that could not be relayed to WhatsApp.",
                 });
             } catch (e2) {}
@@ -157,7 +157,7 @@ async function handleWaSend(data) {
         return { code: 200, body: { ok: true } };
     }
 
-    await sockRef.sendMessage(HOPE_JID(), { text: labelled.slice(0, 1000) });
+    await sockRef.sendMessage(MAIN_GROUP_JID(), { text: labelled.slice(0, 1000) });
     console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
     return { code: 200, body: { ok: true } };
 }
@@ -196,30 +196,30 @@ function getPending() {
 }
 function clearPending() { pending = null; }
 
-// WA -> PS target: "psaccount" (default, PS_BRIDGE_URL/BRIDGE_SECRET)
-// or "professor" (PROFESSOR_BRIDGE_URL/PROFESSOR_BRIDGE_SECRET).
-// Both bots post to the same PS Hope group; the owner picks who.
+// WA -> PS target: "ps1" (default, PS_BRIDGE_URL/BRIDGE_SECRET)
+// or "owner" (PS2_BRIDGE_URL/PS2_BRIDGE_SECRET).
+// Both bots post to the same PS community group; the owner picks who.
 async function sendToPs(text, target) {
-    const prof = String(target || "").toLowerCase() === "professor";
-    const base = (prof ? process.env.PROFESSOR_BRIDGE_URL : process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
-    const secret = prof ? (process.env.PROFESSOR_BRIDGE_SECRET || "") : (process.env.BRIDGE_SECRET || "");
-    if (!base || !secret) throw new Error("Bridge not configured (" + (prof ? "PROFESSOR_BRIDGE_URL/PROFESSOR_BRIDGE_SECRET" : "PS_BRIDGE_URL/BRIDGE_SECRET") + " missing)");
+    const prof = String(target || "").toLowerCase() === "ps2";
+    const base = (prof ? process.env.PS2_BRIDGE_URL : process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
+    const secret = prof ? (process.env.PS2_BRIDGE_SECRET || "") : (process.env.BRIDGE_SECRET || "");
+    if (!base || !secret) throw new Error("Bridge not configured (" + (prof ? "PS2_BRIDGE_URL/PS2_BRIDGE_SECRET" : "PS_BRIDGE_URL/BRIDGE_SECRET") + " missing)");
     const res = await fetch(base + "/bridge/ps-send", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
         body: JSON.stringify({ text }),
-        signal: AbortSignal.timeout(50000), // professor bridge waits for actual PS send
+        signal: AbortSignal.timeout(50000), // owner bridge waits for actual PS send
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error((prof ? "professor" : "psaccount") + " bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error((prof ? "ps2" : "ps1") + " bridge HTTP " + res.status);
     return data;
 }
-// Professor <-> psaccount chat toggle on Professor (secret endpoint).
+// owner <-> ps1 chat toggle on owner (secret endpoint).
 // action: "on" | "off" | "status" -> { pschat: boolean }
 async function psChat(action) {
-    const base = (process.env.PROFESSOR_BRIDGE_URL || "").replace(/\/$/, "");
-    const secret = process.env.PROFESSOR_BRIDGE_SECRET || "";
-    if (!base || !secret) throw new Error("Bridge not configured (PROFESSOR_BRIDGE_URL/PROFESSOR_BRIDGE_SECRET missing)");
+    const base = (process.env.PS2_BRIDGE_URL || "").replace(/\/$/, "");
+    const secret = process.env.PS2_BRIDGE_SECRET || "";
+    if (!base || !secret) throw new Error("Bridge not configured (PS2_BRIDGE_URL/PS2_BRIDGE_SECRET missing)");
     const res = await fetch(base + "/bridge/ps-chat", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
@@ -227,14 +227,14 @@ async function psChat(action) {
         signal: AbortSignal.timeout(10000),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error("professor bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error("owner bridge HTTP " + res.status);
     return { pschat: Boolean(data.pschat) };
 }
-function professorConfigured() {
-    return Boolean(process.env.PROFESSOR_BRIDGE_URL && process.env.PROFESSOR_BRIDGE_SECRET);
+function ps2Configured() {
+    return Boolean(process.env.PS2_BRIDGE_URL && process.env.PS2_BRIDGE_SECRET);
 }
 
-// PS relay toggle/status on psaccount (secret-protected endpoint).
+// PS relay toggle/status on ps1 (secret-protected endpoint).
 // action: "on" | "off" | "status" -> { relay: boolean }
 async function psRelay(action) {
     const base = (process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
@@ -247,7 +247,7 @@ async function psRelay(action) {
         signal: AbortSignal.timeout(10000),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error("psaccount bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error("ps1 bridge HTTP " + res.status);
     return { relay: Boolean(data.relay) };
 }
 function psConfigured() {
@@ -312,7 +312,7 @@ function startBridgeServer(sock) {
 }
 
 module.exports = {
-    isOwner, psRelay, psChat, psConfigured, professorConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, mainGroupJid: HOPE_JID,
+    isOwner, psRelay, psChat, psConfigured, ps2Configured, setPending, getPending, clearPending, sendToPs, startBridgeServer, mainGroupJid: MAIN_GROUP_JID,
     // Test hooks (not part of the bridge contract).
     handleWaSend,
     _setSock: (s) => { sockRef = s; },

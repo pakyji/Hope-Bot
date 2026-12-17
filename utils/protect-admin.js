@@ -341,7 +341,7 @@ function createProtectAdmin(options) {
 
         const chk = await checkAdmin(a.sock, a.msg, groupJid);
         if (ownerOnly) {
-            if (!chk.owner) return deny("not-owner", "⛔ This is only for Professor (the owner).");
+            if (!chk.owner) return deny("not-owner", "⛔ This is only for the owner.");
         } else if (!chk.admin && !chk.owner) {
             return deny("not-admin", "⛔ This is only for group admins.");
         }

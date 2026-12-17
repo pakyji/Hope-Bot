@@ -5,7 +5,7 @@ module.exports = B.safe("story", "Write a short story from your idea. Usage: .st
     const input = (args || []).join(" ").trim();
     if (!input) {
         return B.send(sock, msg, sender,
-            "📖 *Story*\nUsage: .story <story idea>\nExample: .story a boy in Rome who sees an old train at night that does not really exist");
+            "📖 *Story*\nUsage: .story <story idea>\nExample: .story a boy in London who sees an old train at night that does not really exist");
     }
     return B.aiReply(sock, msg, sender,
         "Write a complete short story based on this idea: " + input,

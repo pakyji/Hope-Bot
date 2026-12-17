@@ -15,7 +15,6 @@ const pino = require("pino");
 const { getGroupSettings } = require("./utils/settings");
 const { translateText } = require("./translator"); 
 const { runStartupScan } = require("./utils/startup-scanner");
-const { sendQawwaliOnce } = require("./utils/qawwali-once");
 const { sendContactOnce } = require("./utils/contact-once");
 const { maybeAutoReply, getAutoReplyStatus, isAllowedGroup, loadAutoReplyConfig } = require("./autoReply");
 const { cleanCommandArgs } = require("./natural");
@@ -202,7 +201,7 @@ async function startBot() {
         logger: pino({ level: "silent" }),
         markOnlineOnConnect: false,
         syncFullHistory: false,
-        browser: sessionBrowser || ["Hope", "Android", "14"], // SESSION_ID sessions keep pairing identity; live Android session untouched
+        browser: sessionBrowser || ["community", "Android", "14"], // SESSION_ID sessions keep pairing identity; live Android session untouched
         // NOTE (2026-12-06): Baileys 6.7.24's fetchLatestBaileysVersion() is broken
         // (its version JSON URL 404s), so it falls back to the stale WA version
         // [2,3000,1043857760], which WhatsApp rejects (socket closes instantly,
@@ -337,12 +336,6 @@ async function startBot() {
             console.log(getAutoReplyStatus());
             startReminderTimer();
             runStartupScan();
-            // One-time send: Ayaz qawwali voice note to the group (user
-            // order 2026-12-06). The flag file is deleted after a
-            // successful send, so later restarts never resend it.
-            sendQawwaliOnce(sock).catch((e) => {
-                console.error("[qawwali-once] Failed:", e.message);
-            });
             sendContactOnce(sock).catch((e) => {
                 console.error("[contact-once] Failed:", e.message);
             });
@@ -362,8 +355,8 @@ async function startBot() {
         for (const g of (cfg.groups || [])) {
             if (typeof g === "string" && g.endsWith("@g.us")) jids.push(g);
         }
-        if (!jids.length && process.env.WA_HOPE_JID) jids.push(process.env.WA_HOPE_JID);
-        if (!jids.length && process.env.HOPE_GROUP_JID) jids.push(process.env.HOPE_GROUP_JID);
+        if (!jids.length && process.env.MAIN_GROUP_JID) jids.push(process.env.MAIN_GROUP_JID);
+        if (!jids.length && process.env.MAIN_GROUP_JID) jids.push(process.env.MAIN_GROUP_JID);
         return jids;
     });
 
@@ -483,7 +476,7 @@ async function startBot() {
         if (!messageText) {
             // Auto features for media (user orders 2026-12-06/07):
             // image -> sticker (+ OCR text when the image has text),
-            // voice note -> Roman Urdu text, document -> summary.
+            // voice note -> Londonn Urdu text, document -> summary.
             // Each checks the media type itself and fails silently.
             const stickered = await tryAutoSticker(sock, msg, sender, isGroup, isAllowedGroup, loadAutoReplyConfig);
             if (stickered) {
@@ -552,7 +545,7 @@ async function startBot() {
         if (gayMatch && commands.has(gayMatch[1].toLowerCase()) && !isVoiceToggle) {
             const cmd = gayMatch[1].toLowerCase();
             // cleanCommandArgs strips question filler words for the four
-            // natural commands ("gay weather kya hai" -> ".weather Rome",
+            // natural commands ("gay weather kya hai" -> ".weather London",
             // not ".weather kya hai"); other commands keep args verbatim.
             const cleanedArgs = cleanCommandArgs(cmd, gayMatch[2] || "");
             trimmedText = "." + cmd + (cleanedArgs ? " " + cleanedArgs : "");
@@ -593,7 +586,7 @@ async function startBot() {
             }
             // (Auto-sticker runs at the no-text early return above —
             // images never reach this branch, they have no messageText.)
-            // Pending .song choice: Professor replies 1 (all bridges)
+            // Pending .song choice: owner replies 1 (all bridges)
             // or 2 (WhatsApp only) — consume it before auto-reply.
             try {
                 const psCmd = commands.get("ps");
@@ -603,7 +596,7 @@ async function startBot() {
                 if (songCmd && typeof songCmd.handleChoiceReply === "function"
                     && await songCmd.handleChoiceReply(sock, msg, sender, trimmedText)) return;
             } catch (e) {}
-            // No command prefix: let the group auto-reply handle it (Hope group only).
+            // No command prefix: let the group auto-reply handle it (community group only).
             await maybeAutoReply(sock, msg, { sender, messageText: trimmedText, isGroup });
             return;
         }

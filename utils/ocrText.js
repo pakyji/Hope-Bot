@@ -2,7 +2,7 @@
 // 2026-12-07: "Image se text parna"). Runs alongside the sticker
 // maker: every group image still becomes a sticker, and when the
 // image actually contains readable text (>= MIN_TEXT_CHARS) the bot
-// also sends that text. Urdu text comes back in correct Roman Urdu.
+// also sends that text. Urdu text comes back in correct Londonn Urdu.
 // Engine: NVIDIA nemotron omni vision (key already in env).
 let downloadMediaMessage = null;
 try {

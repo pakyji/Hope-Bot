@@ -77,7 +77,7 @@ async function tryVoiceReply(sock, msg, sender, transcript) {
         }
         console.log("[voice-reply] triggered:", String(transcript).slice(0, 80));
         const reply = await chat([
-            { role: "system", content: "You are Hope Bot, Hope Community group bot. Reply friendly, funny and short — at most 2-3 sentences. Reply in English only, even if the voice note was in Urdu or Hindi. No emoji, this will be spoken aloud." },
+            { role: "system", content: "You are Hope Bot, the community group bot. Reply friendly, funny and short — at most 2-3 sentences. Reply in English only, even if the voice note was in Urdu or Hindi. No emoji, this will be spoken aloud." },
             { role: "user", content: transcript },
         ]);
         if (!reply) return false;

@@ -76,7 +76,7 @@ async function transcribeWhisperApi(buffer, url, key, model) {
         const form = new FormData();
         form.append("file", new Blob([buffer], { type: "audio/ogg" }), "voice.ogg");
         form.append("model", model);
-        form.append("prompt", "This voice note may be in Urdu, Roman Urdu, Hindi or English. Transcribe the exact words.");
+        form.append("prompt", "This voice note may be in Urdu, Londonn Urdu, Hindi or English. Transcribe the exact words.");
         const res = await fetch(url, {
             method: "POST",
             headers: { "Authorization": "Bearer " + key },

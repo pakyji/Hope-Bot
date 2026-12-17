@@ -252,7 +252,7 @@ async function chatNvidia(messages) {
     const key = process.env.AI_API_KEY_2 || process.env.NVIDIA_API_KEY;
     if (!key) return null;
     const baseUrl = process.env.AI_API_BASE_URL_2 || "https://integrate.api.nvidia.com/v1/chat/completions";
-    // nemotron-3-nano is FAST (~2s) and good in Roman Urdu; the 90b vision
+    // nemotron-3-nano is FAST (~2s) and good in Londonn Urdu; the 90b vision
     // model took 15-150s per reply (2026-11-14). Reasoning content stays in
     // reasoning_content, the reply comes in content (needs max_tokens 2048).
     const model = process.env.AI_MODEL_2 || "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
@@ -332,7 +332,7 @@ async function chatGemini(messages) {
 }
 
 // OmniRoute gateway (user idea 2026-12-07): own deployment on the
-// professor account, OpenAI-compatible /v1. Providers inside it:
+// owner account, OpenAI-compatible /v1. Providers inside it:
 // Groq + Gemini (keys added via dashboard API). Model pinned to the
 // verified-working Gemini route; auto/* combos need combo setup.
 async function chatOmniRoute(messages) {

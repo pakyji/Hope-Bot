@@ -38,7 +38,7 @@ return ch;
 
 // Each variant: [label, transform]. Wrappers use the styled text inside.
 const VARIANTS = [
-["Hope royal", t => `꧁༺ ${script(t)} ༻꧂`],
+["community royal", t => `꧁༺ ${script(t)} ༻꧂`],
 ["Bold script crown", t => `👑 ${boldScript(t)} 👑`],
 ["Fraktur dark", t => `⚔️ ${fraktur(t)} ⚔️`],
 ["Bold fraktur", t => `༒ ${boldFraktur(t)} ༒`],
@@ -61,7 +61,7 @@ async (sock, msg, sender, args) => {
 if (!args.length) {
 return B.send(sock, msg, sender,
 "✨ *Fancy Text*\n\n• `.fancytext <text>` — all fancy designs\n" +
-"• `.fancytext <number> <text>` — just one design\n\nExample: `.fancytext Hope` or `.fancytext 1 Hope`");
+"• `.fancytext <number> <text>` — just one design\n\nExample: `.fancytext community` or `.fancytext 1 community`");
 }
 //.fancytext <n> <text>
 const n = Number(args[0]);

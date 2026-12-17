@@ -5,7 +5,7 @@ const B = require("../utils/bigPack");
 // Used only if OpenTDB is unreachable, so the command never dead-ends.
 const FALLBACK = [
     { category: "General", difficulty: "easy", question: "Which planet is known as the Red Planet?", correct: "Mars", wrong: ["Venus", "Jupiter", "Saturn"] },
-    { category: "General", difficulty: "easy", question: "What is the capital of Italy?", correct: "Rome", wrong: ["Milan", "Naples", "Turin"] },
+    { category: "General", difficulty: "easy", question: "What is the capital of France?", correct: "Paris", wrong: ["Berlin", "Madrid", "Lisbon"] },
     { category: "Science", difficulty: "easy", question: "What is the chemical symbol for water?", correct: "H2O", wrong: ["CO2", "O2", "NaCl"] },
     { category: "Geography", difficulty: "easy", question: "Which is the largest ocean on Earth?", correct: "Pacific Ocean", wrong: ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean"] },
     { category: "General", difficulty: "medium", question: "How many sides does a hexagon have?", correct: "Six", wrong: ["Five", "Seven", "Eight"] },

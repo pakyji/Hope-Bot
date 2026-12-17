@@ -1,13 +1,13 @@
-# Deploying Hope Community bot (Baileys) on Render
+# Deploying the community bot (Baileys) on Render
 
 The bot runs as a Render **background worker** so it stays connected to
-WhatsApp 24/7 and replies in the Hope Community group without a browser.
+WhatsApp 24/7 and replies in the community group without a browser.
 
 ## What auto-reply does
 
-- Only replies in groups listed in `AUTO_REPLY_GROUPS` (default: `Hope Community`).
-- Answers any topic with the Hope Bot persona — short, natural replies, Roman Urdu
-  when the message is Roman Urdu. - Never makes promises or commitments, never agrees to rota changes in the
+- Only replies in groups listed in `AUTO_REPLY_GROUPS` (default: `the community`).
+- Answers any topic with the Hope Bot persona — short, natural replies, Londonn Urdu
+  when the message is Londonn Urdu. - Never makes promises or commitments, never agrees to rota changes in the
   group, never shares private details (phone numbers, etc.), ignores the
   bot's own messages and simple acknowledgements like "ok".
 - Toggle it with `AUTO_REPLY=true/false` or `config.json` → `autoReply.enabled`.
@@ -21,7 +21,7 @@ WhatsApp 24/7 and replies in the Hope Community group without a browser.
 | `AI_API_BASE_URL` | Default `https://api.groq.com/openai/v1/chat/completions` (already in render.yaml). |
 | `AI_MODEL` | Default `openai/gpt-oss-20b` (already in render.yaml). |
 | `AUTO_REPLY` | `true` to switch auto-reply on (already in render.yaml). |
-| `AUTO_REPLY_GROUPS` | Group names or JIDs, comma-separated (default `Hope Community`). |
+| `AUTO_REPLY_GROUPS` | Group names or JIDs, comma-separated (default `the community`). |
 | `SESSION_DIR` | `/var/data/auth_info` (already in render.yaml). |
 
 ## Deploy steps
@@ -42,7 +42,7 @@ WhatsApp 24/7 and replies in the Hope Community group without a browser.
 ## Group allow-list: name vs JID
 
 - Matching is by group JID first (exact), otherwise by group name (normalized,
-  so decorative characters in the group subject still match "Hope Community").
+  so decorative characters in the group subject still match "the community").
 - The bot logs `[auto-reply] Active in group "<name>" (<jid>)` the first time
   it sees an allowed group — copy that JID into `AUTO_REPLY_GROUPS` if you
   want exact matching.

@@ -1,5 +1,5 @@
 // ==========================================
-// THE HOPE - Complete Categories & Menu Module
+// HOPE BOT - Complete Categories & Menu Module
 // ==========================================
 
 const DEFAULT_CATEGORIES = {
@@ -19,7 +19,7 @@ const DEFAULT_CATEGORIES = {
 // Multi-language translations for category headers and UI elements
 const MENU_LOCALES = {
     en: {
-        title: "THE HOPE",
+        title: "HOPE BOT",
         mainMenu: "MAIN MENU",
         lang: "LANG",
         prefix: "PREFIX",

@@ -1,4 +1,4 @@
-// One-time contact card send to Hope Community group (user order 2026-12-08).
+// One-time contact card send to the community group (user order 2026-12-08).
 const fs = require("fs");
 const path = require("path");
 
@@ -17,13 +17,13 @@ async function sendContactOnce(sock) {
         return false;
     }
     const number = (process.env.OWNER_NUMBER || "").replace(/\D/g, "");
-    const vcard = "BEGIN:VCARD\nVERSION:3.0\nFN:⚔️ Hope Bot — Hope Community ⚔️\nORG:Hope Community\n" +
+    const vcard = "BEGIN:VCARD\nVERSION:3.0\nFN:⚔️ Hope Bot — the community ⚔️\nORG:the community\n" +
         `TEL;type=CELL;type=VOICE;waid=${number}:+${number}\nEND:VCARD`;
     await sock.sendMessage(groupJid, {
-        text: "📇 Hope, save my number — I am sending the contact card below, tap it and press *Save*.",
+        text: "📇 community, save my number — I am sending the contact card below, tap it and press *Save*.",
     });
     await sock.sendMessage(groupJid, {
-        contacts: { displayName: "⚔️ Hope Bot — Hope Community ⚔️", contacts: [{ vcard }] },
+        contacts: { displayName: "⚔️ Hope Bot — the community ⚔️", contacts: [{ vcard }] },
     });
     fs.unlinkSync(flagPath);
     console.log("[contact-once] Sent contact card to the group, flag removed.");

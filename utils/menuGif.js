@@ -31,7 +31,7 @@ const STYLES = [
     ["github",       ["#0d1117", "#161b22", "#21262d"], "#3fb950", "#f0f6fc", "grid",    "pan"],
     ["whatsapp",     ["#052e22", "#075e54", "#25d366"], "#dcf8c6", "#ffffff", "bubbles", "zoom"],
     ["Muse",         ["#0b0b1e", "#312e81", "#7c3aed"], "#c4b5fd", "#ffffff", "rings",   "pulse"],
-    ["romantic",     ["#3b0a1e", "#9d174d", "#f59e0b"], "#fde68a", "#fff7ed", "hearts",  "zoom"],
+    ["londonntic",     ["#3b0a1e", "#9d174d", "#f59e0b"], "#fde68a", "#fff7ed", "hearts",  "zoom"],
     ["ghibli",       ["#0284c7", "#38bdf8", "#86efac"], "#fde047", "#ffffff", "hills",   "pan"],
     ["manga",        ["#111111", "#374151", "#9ca3af"], "#111111", "#111111", "burst",   "shake"],
     ["heroes",       ["#0a1128", "#1d4ed8", "#f97316"], "#fde047", "#ffffff", "rays",    "pulse"],
@@ -378,7 +378,7 @@ ${scene(name, accent, rand)}
 <rect x="34" y="34" width="956" height="956" rx="36" fill="none" stroke="${accent}" stroke-width="5" opacity="0.85"/>
 <rect x="52" y="52" width="920" height="920" rx="28" fill="none" stroke="${ink}" stroke-width="1.6" opacity="0.4"/>
 <g font-family="${family}" font-style="${fstyle}" text-anchor="middle">
-<text x="512" y="262" font-size="54" font-weight="bold" letter-spacing="18" fill="${accent}">${esc("THE HOPE")}</text>
+<text x="512" y="262" font-size="54" font-weight="bold" letter-spacing="18" fill="${accent}">${esc("HOPE BOT")}</text>
 <line x1="362" y1="300" x2="662" y2="300" stroke="${accent}" stroke-width="3" opacity="0.8"/>
 <text x="512" y="452" font-size="126" font-weight="bold" letter-spacing="${spacing}" fill="${ink}" stroke="#000000" stroke-width="3" stroke-opacity="0.35">${esc("HOPE BOT")}</text>
 <text x="512" y="548" font-size="44" letter-spacing="10" fill="${accent}">${esc(`✦ ${countCommands()} COMMANDS ✦`)}</text>
@@ -386,7 +386,7 @@ ${scene(name, accent, rand)}
 <text x="512" y="716" font-size="40" letter-spacing="3" fill="${ink}" opacity="0.95">${esc("TOOLS  ·  ECONOMY  ·  GIF MAKER")}</text>
 <rect x="332" y="762" width="360" height="72" rx="36" fill="none" stroke="${accent}" stroke-width="3"/>
 <text x="512" y="812" font-size="42" font-weight="bold" letter-spacing="4" fill="${ink}">${esc(".help")}</text>
-<text x="512" y="922" font-size="36" letter-spacing="6" fill="${ink}" opacity="0.85">${esc("BY PROFESSOR")}</text>
+<text x="512" y="922" font-size="36" letter-spacing="6" fill="${ink}" opacity="0.85">${esc("HOPE BOT")}</text>
 </g>
 <rect width="1024" height="1024" fill="url(#vig)"/>
 </svg>`;

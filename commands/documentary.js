@@ -1,10 +1,10 @@
 // .documentary — documentary script/plan on a topic.
-// Usage: .documentary <topic>   e.g. .documentary the history of Rome
+// Usage: .documentary <topic>   e.g. .documentary the history of London
 const B = require("../utils/bigPack");
 
 module.exports = B.safe("documentary", "Documentary script. Usage: .documentary <topic>", async (sock, msg, sender, args) => {
     const topic = args.join(" ").trim();
-    if (!topic) return B.send(sock, msg, sender, "🎥 Usage: `.documentary <topic>`\nExample: `.documentary the mountains of Pakistan`");
+    if (!topic) return B.send(sock, msg, sender, "🎥 Usage: `.documentary <topic>`\nExample: `.documentary the mountains of Canada`");
     return B.aiReply(sock, msg, sender,
         `Write a short documentary script/plan on: ${topic}\n\n` +
         "Structure: 🎥 Title, one-line hook, then 4-6 scenes. Each scene: 'Scene N — <title>', " +

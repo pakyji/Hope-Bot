@@ -1,14 +1,11 @@
 // .time — current time by city/timezone (Intl, no API needed).
 // Usage: .time                 -> main cities list
-//        .time karachi | .time rome | .time Asia/Karachi (IANA zone)
+//        .time dubai | .time london | .time Asia/Dubai (IANA zone)
 const B = require("../utils/bigPack");
 
 const CITIES = {
-    karachi: "Asia/Karachi", lahore: "Asia/Karachi", islamabad: "Asia/Karachi",
-    pakistan: "Asia/Karachi", rome: "Europe/Rome",
-    roma: "Europe/Rome", italy: "Europe/Rome", italia: "Europe/Rome",
-    milan: "Europe/Rome", riyadh: "Asia/Riyadh", saudi: "Asia/Riyadh",
-    jeddah: "Asia/Riyadh", dubai: "Asia/Dubai", uae: "Asia/Dubai",
+    dubai: "Asia/Dubai", uae: "Asia/Dubai",
+    riyadh: "Asia/Riyadh", saudi: "Asia/Riyadh", jeddah: "Asia/Riyadh",
     london: "Europe/London", uk: "Europe/London", paris: "Europe/Paris",
     berlin: "Europe/Berlin", germany: "Europe/Berlin",
     delhi: "Asia/Kolkata", india: "Asia/Kolkata", mumbai: "Asia/Kolkata",
@@ -17,17 +14,15 @@ const CITIES = {
     toronto: "America/Toronto", sydney: "Australia/Sydney",
     tokyo: "Asia/Tokyo", beijing: "Asia/Shanghai", china: "Asia/Shanghai",
     istanbul: "Europe/Istanbul", turkey: "Europe/Istanbul",
-    makkah: "Asia/Riyadh", mecca: "Asia/Riyadh", madina: "Asia/Riyadh",
     utc: "UTC", gmt: "UTC",
 };
 
 const DEFAULT_LIST = [
-    ["🇵🇰 Karachi", "Asia/Karachi"],
-    ["🇮🇹 Rome", "Europe/Rome"],
-    ["🇸🇦 Riyadh", "Asia/Riyadh"],
-    ["🇦🇪 Dubai", "Asia/Dubai"],
-    ["🇬🇧 London", "Europe/London"],
-    ["🇺🇸 New York", "America/New_York"],
+    ["London", "Europe/London"],
+    ["Dubai", "Asia/Dubai"],
+    ["Riyadh", "Asia/Riyadh"],
+    ["New York", "America/New_York"],
+    ["Tokyo", "Asia/Tokyo"],
 ];
 
 function isValidZone(tz) {
@@ -49,7 +44,7 @@ function resolveZone(input) {
     if (CITIES[key]) return CITIES[key];
     const compact = key.replace(/\s/g, "");
     if (CITIES[compact]) return CITIES[compact];
-    // Direct IANA name, e.g. Asia/Karachi — fix casing segment by segment.
+    // Direct IANA name, e.g. Asia/Dubai — fix casing segment by segment.
     if (key.includes("/")) {
         const titled = key.split("/").map(s =>
             s.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join("_")
@@ -71,7 +66,7 @@ module.exports = B.safe("time", "Current time. Usage: .time [city]", async (sock
     const tz = resolveZone(input);
     if (!tz) {
         return B.send(sock, msg, sender,
-            `❌ No timezone found for "${input}", friend.\nTry: .time karachi / .time rome / .time dubai / .time Asia/Karachi`);
+            `❌ No timezone found for "${input}", friend.\nTry: .time dubai / .time london / .time dubai / .time Asia/Dubai`);
     }
     return B.send(sock, msg, sender, `🕐 *${input.trim()}* (${tz})\n${fmtZone(tz, now)}`);
 });

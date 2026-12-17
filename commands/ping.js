@@ -1,4 +1,4 @@
-// ping.js — real latency + uptime + memory, Hope style.
+// ping.js — real latency + uptime + memory, community style.
 function fmtUptime(sec) {
     const d = Math.floor(sec / 86400);
     const h = Math.floor((sec % 86400) / 3600);

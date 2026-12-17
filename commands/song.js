@@ -1,8 +1,8 @@
-// .song — download a song as MP3. Professor chooses where it goes:
+// .song — download a song as MP3. owner chooses where it goes:
 //   .song all <song name> WhatsApp + every bridge
 //                         (Telegram .t/.t2/.t3, Discord .d, PS .ps).
 //   .song wa <song name>  WhatsApp only.
-//   .song <song name>     Professor in the MAIN group: bot asks
+//   .song <song name>     owner in the MAIN group: bot asks
 //                         1 = all bridges, 2 = WhatsApp only,
 //                         3 = Telegram only, 4 = Discord only,
 //                         5 = PS only (song also lands in WhatsApp).
@@ -99,7 +99,7 @@ async function downloadSong(query) {
     }
 }
 
-// Pending ".song <name>" choice for Professor: key chat|user ->
+// Pending ".song <name>" choice for the owner: key chat|user ->
 // { query, expiresAt }. Reply 1 = all bridges, 2 = WhatsApp only.
 const PROMPT_LINES = "1 = All bridges\n2 = WhatsApp only\n3 = Telegram only\n4 = Discord only\n5 = PS only";
 const CHOICE_TARGETS = {
@@ -149,7 +149,7 @@ async function runSong(sock, msg, sender, query, bridgeTargets, owner, target, q
             if (!r.ok) fails.push(r.label + ": ❌ " + (r.error || "failed"));
         }
     } else if (!owner && target && target !== "wa") {
-        fails.push("Bridges are Professor-only, so the song stayed on WhatsApp.");
+        fails.push("Bridges are owner-only, so the song stayed on WhatsApp.");
     }
     // Short report only (user order): all good = "Sent 📤",
     // otherwise just the failed bridges.

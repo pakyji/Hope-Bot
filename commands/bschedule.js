@@ -1,5 +1,5 @@
 // bschedule.js — .bschedule <time> <target> <message>: schedule a
-// bridge message (Professor only). Targets: all, t, t2, t3, d, ps.
+// bridge message (owner only). Targets: all, t, t2, t3, d, ps.
 // Time uses the .schedule pattern: 30s, 10m, 2h, 1h30m.
 //   .bschedule 10m all Game starts soon
 //   .bschedule 2h t Meeting moved to tomorrow
@@ -100,7 +100,7 @@ function fmtDur(ms) {
 function fmtWhen(at) {
     try {
         return new Date(at).toLocaleString("en-GB", {
-            timeZone: "Europe/Rome", day: "2-digit", month: "short",
+            timeZone: process.env.TIMEZONE || "UTC", day: "2-digit", month: "short",
             hour: "2-digit", minute: "2-digit", hour12: false,
         });
     } catch (e) { return new Date(at).toISOString(); }
@@ -161,14 +161,14 @@ async function fireDue(now) {
 const timer = setInterval(() => { fireDue().catch(() => {}); }, 15000);
 if (timer.unref) timer.unref();
 
-const USAGE = "📅 *Bridge schedule* (Professor only)\n" +
+const USAGE = "📅 *Bridge schedule* (owner only)\n" +
     "• .bschedule 10m all <message> — send to all bridges in 10 minutes\n" +
     "• .bschedule 2h t <message> / .bschedule 1h30m d <message>\n" +
     "• Targets: all, t, t2, t3, d, ps\n" +
     "• .bschedule list — pending bridge messages\n" +
     "• .bschedule cancel <id> — cancel one";
 
-module.exports = B.safe("bschedule", "Schedule a bridge message (Professor only). Usage: .bschedule 10m all <message> | list | cancel <id>", async (sock, msg, sender, args) => {
+module.exports = B.safe("bschedule", "Schedule a bridge message (owner only). Usage: .bschedule 10m all <message> | list | cancel <id>", async (sock, msg, sender, args) => {
     if (!(await B.requireOwner(sock, msg, sender))) return;
     sockRef = sock;
     const sub = String((args && args[0]) || "").toLowerCase();

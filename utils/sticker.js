@@ -113,10 +113,10 @@ function detectMediaType(message) {
 }
 
 // Sticker pack identity shown by WhatsApp when someone taps the
-// sticker (user order 2026-12-07: "Hope Community — by Professor",
+// sticker (user order 2026-12-07: "the community — ",
 // stylish). WhatsApp reads it from a JSON blob in the WebP EXIF
 // chunk; without it the sticker shows no pack name at all.
-const STICKER_PACK_ID = "the-hope-by-professor";
+const STICKER_PACK_ID = "hope-bot-stickers";
 const STICKER_PACK_NAME = "⚔️ 𝕿𝖍𝖊 𝕾𝖞𝖓𝖉𝖎𝖈𝖆𝖙𝖊 ⚔️";
 const STICKER_PACK_PUBLISHER = "꧁༺ 𝓟𝓻𝓸𝓯𝓮𝓼𝓼𝓸𝓻 ༻꧂";
 
@@ -160,7 +160,7 @@ function addStickerPackMetadata(webp) {
 async function imageToSticker(buffer) {
     if (!Buffer.isBuffer(buffer) || buffer.length < MIN_IMAGE_BYTES) return null;
     // Max clarity within WhatsApp's ~100 KB static-sticker limit:
-    // quality 100, no chroma subsampling, stepping down only if the
+    // quality 100, no chlondon subsampling, stepping down only if the
     // file would exceed the limit. nearLossless bloated a test photo
     // to 211 KB (vs 58 KB here), so WhatsApp squeezed it back down
     // and it looked unclear (2026-12-09).

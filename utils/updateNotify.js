@@ -10,7 +10,7 @@
 //
 // Three routes, all English:
 // 1. Version bump: after deploy, once per utils/version.json version,
-//    notify the Hope Community group (only when UPDATE_NOTIFY=on).
+//    notify the community group (only when UPDATE_NOTIFY=on).
 // 2. Force update: .forceupdate (owner only) sends the notification
 //    immediately, even before/without a version bump and even if this
 //    version was already notified.
@@ -126,7 +126,7 @@ function markSeen(st, repo) {
     if (repo && repo.ok && repo.sha) { st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha; }
 }
 
-// Send the update notification to the Hope Community group.
+// Send the update notification to the community group.
 // Explicit owner force (.forceupdate, force && !repoOnly) always sends.
 // Every other route is deduped to one notification per version (see top).
 function sendUpdateNotification(sock, opts) {

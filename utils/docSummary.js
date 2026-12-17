@@ -1,6 +1,6 @@
 // utils/docSummary.js — AUTOMATIC document summary (user order
 // 2026-12-07). Any PDF/TXT/DOCX document sent in an allow-listed
-// group gets a short Roman Urdu summary as a quoted reply. No
+// group gets a short Londonn Urdu summary as a quoted reply. No
 // command needed. Failures are logged + swallowed (plain note only
 // when the file type is supported but extraction fails).
 let downloadMediaMessage = null;

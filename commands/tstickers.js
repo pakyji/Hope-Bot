@@ -1,5 +1,5 @@
 // .tstickers <t.me/addstickers/<pack> link or pack name> —
-// Professor only: download a Telegram sticker pack through the
+// owner only: download a Telegram sticker pack through the
 // logged-in own account (.t first, then .t2, then .t3) and send
 // every sticker in the pack one by one as a WhatsApp sticker.
 // No ZIP, no preview cap — the whole pack. Oversize stickers are
@@ -15,7 +15,7 @@ function parsePackName(raw) {
     return "";
 }
 
-const command = B.safe("tstickers", "Download a Telegram sticker pack and send every sticker one by one (Professor only). Usage: .tstickers <t.me/addstickers/<pack> link or pack name>", async (sock, msg, sender, args) => {
+const command = B.safe("tstickers", "Download a Telegram sticker pack and send every sticker one by one (owner only). Usage: .tstickers <t.me/addstickers/<pack> link or pack name>", async (sock, msg, sender, args) => {
     if (!(await B.requireOwner(sock, msg, sender))) return;
     const shortName = parsePackName((args || []).join(" "));
     if (!shortName) {

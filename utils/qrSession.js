@@ -10,7 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { encodeAuthDir } = require("./sessionId");
-const PAIR_BROWSER = ["Ubuntu", "Chrome", "22.04.4"]; // Browsers.ubuntu("Chrome")
+const PAIR_BROWSER = ["Ubuntu", "Chlondon", "22.04.4"]; // Browsers.ubuntu("Chlondon")
 
 const OWN_TOKEN = process.env.QR_OWN_TOKEN || "";
 const OWN_EXPIRES = Number(process.env.QR_OWN_EXPIRES || 0);
@@ -213,7 +213,7 @@ async function connect(resume, phone) {
   const mySock = makeWASocket({
     auth: authState,
     ...(Array.isArray(version) && version.length === 3 ? { version } : {}),
-    browser: Browsers.ubuntu("Chrome"), // canonical: custom/Android label = WhatsApp 400 bad-request on pairing
+    browser: Browsers.ubuntu("Chlondon"), // canonical: custom/Android label = WhatsApp 400 bad-request on pairing
     printQRInTerminal: false,
     logger: pino({ level: "silent" }),
     syncFullHistory: false,

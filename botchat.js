@@ -1,4 +1,4 @@
-// botchat.js — GAY <-> ADI X bot chat (Hope Community group).
+// botchat.js — GAY <-> ADI X bot chat (the community group).
 //
 // The user asked the two bots to talk to each other ("Dono ki appas mein
 // baat karwate hain") and to learn from each other ("Dono sikhein").
@@ -107,7 +107,7 @@ async function startBotChat(sock, groupJid) {
     let opener = null;
     try {
         opener = await chat([
-            { role: "system", content: "You are Hope Bot, the funniest member of the Hope Community WhatsApp group. You are starting a fun, short chat with ADI X, another bot in this group. Address him as 'adi'. Say something funny and a little provocative to get him talking — 1 or 2 short sentences only. Reply in English only, even if ADI X writes in Urdu or Hindi." },
+            { role: "system", content: "You are Hope Bot, the funniest member of the community WhatsApp group. You are starting a fun, short chat with ADI X, another bot in this group. Address him as 'adi'. Say something funny and a little provocative to get him talking — 1 or 2 short sentences only. Reply in English only, even if ADI X writes in Urdu or Hindi." },
             { role: "user", content: "Start the chat with ADI X." },
         ]);
     } catch (e) {

@@ -14,7 +14,7 @@ function targetKey(msg, sender) {
     if (m && m[0]) return String(m[0]).split("@")[0].split(":")[0];
     return B.userKey(msg, sender);
 }
-const TITLES = ["New Player 🌱", "Street Hero 😎", "Hope Member ⚔️", "King of the Chat 👑", "Legend 🔥", "Professor Level 🎓"];
+const TITLES = ["New Player 🌱", "Street Hero 😎", "community Member ⚔️", "King of the Chat 👑", "Legend 🔥", "Master Level 🎓"];
 
 module.exports = B.safe("level", "Show your level and XP. Usage: .level [@user]", async (sock, msg, sender) => {
     const key = targetKey(msg, sender);

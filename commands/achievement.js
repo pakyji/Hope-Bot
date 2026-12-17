@@ -29,7 +29,7 @@ function achievementsFor(u) {
         ["🚀", "XP Legend", u.xp, 5000, "XP"],
         ["🪙", "First Earnings", u.coins, 100, "coins"],
         ["💰", "Rich Friend", u.coins, 1000, "coins"],
-        ["🏦", "Hope Tycoon", u.coins, 10000, "coins"],
+        ["🏦", "community Tycoon", u.coins, 10000, "coins"],
         ["👑", "Coin King", u.coins, 100000, "coins"],
         ["🎒", "First Purchase", invTotal, 1, "items"],
         ["🛍️", "Collector", invTotal, 5, "items"],

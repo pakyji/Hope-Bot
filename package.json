@@ -1,7 +1,7 @@
 {
   "name": "hope-bot",
   "version": "1.3.1",
-  "description": "Hope Bot \u2014 Baileys WhatsApp bot for Hope Community",
+  "description": "Hope Bot \u2014 Baileys WhatsApp bot for the community",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
@@ -37,7 +37,7 @@
     "mode": "public",
     "language": "en",
     "ownerNumber": "",
-    "ownerName": "Hope",
+    "ownerName": "Owner",
     "owners": []
   },
   "features": {
@@ -54,7 +54,7 @@
   },
   "media": {
     "stickerPackName": "\u26a1 SYND",
-    "stickerAuthor": "Made by Hope",
+    "stickerAuthor": "Made by Hope Bot",
     "maxDownloadSizeMB": 50
   },
   "apis": {

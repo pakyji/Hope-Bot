@@ -1,7 +1,7 @@
 // keySync.js — API key auto-sync + health (2026-12-17, owner order).
 // Owner adds a key once in Hope private chat (.addkey); it is tested
 // against the provider first, stored AES-256-GCM encrypted in Neon
-// (ai_key_sync) and Professor/psaccount pull + decrypt it into their
+// (ai_key_sync) and owner/ps1 pull + decrypt it into their
 // rotation within 5 minutes. Health (working / rate-limited / dead /
 // unchecked, fail count, last checked/used) lives in the same table.
 // A synced key confirmed dead by 3 definite auth failures spread over

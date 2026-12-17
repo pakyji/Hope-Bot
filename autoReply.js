@@ -1,4 +1,4 @@
-// autoReply.js — GAY auto-reply for the Hope Community WhatsApp group.
+// autoReply.js — GAY auto-reply for the community WhatsApp group.
 //
 // Listens for incoming group messages and answers them with the AI combo
 // in aiCombo.js (Meta first, NVIDIA as fallback). Only replies in
@@ -11,10 +11,10 @@
 // handler answers those.
 //
 // Config (config.json):
-//   "autoReply": { "enabled": true, "groups": ["Hope Community"] }
+//   "autoReply": { "enabled": true, "groups": ["the community"] }
 // Env overrides (env wins over config):
 //   AUTO_REPLY=true|false        enable/disable auto-reply
-//   AUTO_REPLY_GROUPS="Hope Community"   comma-separated group JIDs or names
+//   AUTO_REPLY_GROUPS="the community"   comma-separated group JIDs or names
 //   AI_API_KEY / AI_API_BASE_URL / AI_MODEL           primary (Meta)
 //   AI_API_KEY_2 / AI_API_BASE_URL_2 / AI_MODEL_2     fallback (NVIDIA)
 //
@@ -104,7 +104,7 @@ const DECORATIVE_LETTER_MAP = {
 };
 
 // Normalize a group name for comparison: folds fancy unicode (e.g. mathematical
-// bold letters in "Hope Community"), strips accents, lowercases, keeps letters/digits.
+// bold letters in "the community"), strips accents, lowercases, keeps letters/digits.
 function normalizeGroupName(name) {
     const folded = String(name || "").split("").map((ch) => DECORATIVE_LETTER_MAP[ch] || ch).join("");
     return folded
@@ -391,7 +391,7 @@ async function maybeAutoReply(sock, msg, { sender, messageText, isGroup }) {
             console.log(`[auto-reply] Active in group "${subject || sender}" (${sender})`);
         }
 
-        // Natural-language agent: "gay weather Rome", "gay search ...",
+        // Natural-language agent: "gay weather London", "gay search ...",
         // "gay translate ..." — deterministic routing BEFORE the AI chat,
         // because the model's JSON tool-call path is unreliable. Anything
         // it cannot route falls through to the AI chat unchanged.

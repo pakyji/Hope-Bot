@@ -4,7 +4,7 @@ module.exports = {
         successLang: "SUCCESS: Bot language changed to English!",
         successAdd: "SUCCESS: Number added to whitelist successfully!",
         usageAdd: "Usage: .adduser <number_or_mention>",
-        menuTitle: "✦ THE HOPE ✦",
+        menuTitle: "✦ HOPE BOT ✦",
         langName: "English"
     },
     it: {
@@ -12,7 +12,7 @@ module.exports = {
         successLang: "SUCCESS: Bot language changed to English!",
         successAdd: "SUCCESS: Number added to whitelist successfully!",
         usageAdd: "Usage: .adduser <number_or_mention>",
-        menuTitle: "✦ THE HOPE ✦",
+        menuTitle: "✦ HOPE BOT ✦",
         langName: "English"
     },
     ur: {
@@ -20,7 +20,7 @@ module.exports = {
         successLang: "SUCCESS: Bot language changed to English!",
         successAdd: "SUCCESS: Number added to whitelist successfully!",
         usageAdd: "Usage: .adduser <number_or_mention>",
-        menuTitle: "✦ THE HOPE ✦",
+        menuTitle: "✦ HOPE BOT ✦",
         langName: "English"
     }
 };

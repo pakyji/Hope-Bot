@@ -18,7 +18,7 @@ const STYLES = {
     github: ["GitHub profile page style UI, dark theme, contribution graph, repositories list, clean interface screenshot style", "pan"],
     whatsapp: ["WhatsApp chat screen style UI, green chat bubbles, phone interface, clean mobile UI", "zoom"],
     Muse: ["Muse AI chat interface style, elegant dark UI, glowing assistant orb, futuristic", "pulse"],
-    romantic: ["romantic scene, soft golden light, roses, dreamy atmosphere", "zoom"],
+    londonntic: ["londonntic scene, soft golden light, roses, dreamy atmosphere", "zoom"],
     ghibli: ["Studio Ghibli inspired hand-painted animation, lush nature, whimsical, soft colors", "pan"],
     manga: ["black and white manga panel, ink line art, screentone shading, dramatic", "shake"],
     animeheroes: ["anime heroes team posing heroically, capes, dramatic sky, shonen style", "pulse"],

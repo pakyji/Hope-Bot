@@ -1,4 +1,4 @@
-// .t — Professor only, first Telegram badge bot.
+// .t — owner only, first Telegram badge bot.
 // Primary: BotFather bot, TELEGRAM_BOT_TOKEN env. Add the bot to a
 // Telegram group and disable privacy mode in BotFather
 // (/setprivacy -> Disable) or group messages will not relay.

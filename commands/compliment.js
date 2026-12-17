@@ -45,7 +45,7 @@ module.exports = B.safe(
             const r = await B.ai(
                 `Write one short, warm, sincere compliment (2-3 lines max) for: "${topic.slice(0, 200)}". ` +
                 `Address them as "${label}". English only, like a friendly WhatsApp group. ` +
-                `No exaggeration, nothing romantic or inappropriate, no disallowed content. ` +
+                `No exaggeration, nothing londonntic or inappropriate, no disallowed content. ` +
                 `Start with "💖 *Compliment*" on its own line.`,
                 "You are Hope Bot, a friendly WhatsApp assistant. Kind compliments only, concise."
             ).catch(() => null);

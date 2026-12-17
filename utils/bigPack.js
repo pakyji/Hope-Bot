@@ -91,13 +91,13 @@ async function requireAdmin(sock, msg, sender) {
     return true;
 }
 async function requireOwner(sock, msg, sender) {
-    if (!(await isOwner(sock, msg))) { await send(sock, msg, sender, "⛔ This is only for Professor (the owner)."); return false; }
+    if (!(await isOwner(sock, msg))) { await send(sock, msg, sender, "⛔ This is only for the owner."); return false; }
     return true;
 }
 async function ai(prompt, system) {
     try {
         const r = await chat([
-            { role: "system", content: system || "You are Hope Bot, friendly WhatsApp assistant. Reply in English only, even if the user writes in Roman Urdu, Urdu or Hindi. Be helpful, concise but complete. No fake claims." },
+            { role: "system", content: system || "You are Hope Bot, friendly WhatsApp assistant. Reply in English only, even if the user writes in Londonn Urdu, Urdu or Hindi. Be helpful, concise but complete. No fake claims." },
             { role: "user", content: String(prompt).slice(0, 4000) },
         ]);
         return r || null;
