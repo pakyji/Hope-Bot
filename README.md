@@ -8,7 +8,7 @@
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Version](https://img.shields.io/badge/Version-1.3.0-25d366?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.3.1-25d366?style=for-the-badge)](#commands)
 [![Commands](https://img.shields.io/badge/Commands-244-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
@@ -136,8 +136,21 @@ Add AI provider keys from WhatsApp itself — no panel edits, no restarts:
 - **Auto fallback:** if a key fails or hits its limit, the bot tries the
   next key, then the next provider, in this order:
   NVIDIA → Gemini → Groq → OpenRouter → OpenAI → NaraRouter → Meta.
-- `.keys` shows counts only, never key values. `.removekey` removes a key
-  from every linked bot.
+- **Auto test on add:** `.addkey` tests the key against the provider
+  first (tiny 1-token request). A definite auth failure (401/403) is
+  rejected and not saved. A rate limit (429) means the key is valid, so
+  it saves as rate-limited. A network error or 5xx never falsely
+  rejects: the key saves as unchecked and health tracking takes over.
+- **Key health:** `.keys` shows per-provider counts by status
+  (working / rate-limited / dead / unchecked), short hashes and the
+  last check time — never key values. Health is stored in Neon and
+  updated on every use and startup check.
+- **Dead key auto-remove:** a synced key confirmed dead by 3 definite
+  auth failures spread over at least 10 minutes is automatically
+  removed from Neon, so every linked bot drops it within one sync
+  cycle. A provider outage burst never mass-deletes keys. Env keys
+  that die stay hash-blocked locally and show in `.keys`.
+- `.removekey` removes a key from every linked bot manually.
 - **Secret protection:** key messages are never stored or reposted by
   anti-delete (secretGuard), and the bot deletes the key message after
   adding (secretDelete). In a private chat WhatsApp only lets the sender

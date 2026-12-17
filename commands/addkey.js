@@ -39,7 +39,12 @@ module.exports = {
         }
         try {
             const out = await keySync.addKey(provider, key);
-            console.log(`[addkey] ${out.provider} key added #${out.hash}`);
+            if (out.rejected) {
+                console.log(`[addkey] ${out.provider} key rejected (invalid, HTTP ${out.http})`);
+                return sock.sendMessage(sender, { text:
+                    `❌ That ${out.provider} key is invalid (auth failed). Not added.` + note });
+            }
+            console.log(`[addkey] ${out.provider} key added #${out.hash} (${out.status})`);
             // Success reply format is fixed by owner order 2026-12-17
             // ("Ye reply rakho") — exact short format, no extra lines.
             await sock.sendMessage(sender, { text:
