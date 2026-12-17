@@ -8,8 +8,9 @@
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Version](https://img.shields.io/badge/Version-1.3.1-25d366?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.3.2-25d366?style=for-the-badge)](#commands)
 [![Commands](https://img.shields.io/badge/Commands-243-f0b429?style=for-the-badge)](#commands)
+[![License: MIT](https://img.shields.io/badge/License-MIT-25d366?style=for-the-badge)](LICENSE)
 
 ### Get your session first
 
@@ -233,6 +234,16 @@ index.js    entry point
 agent.js    group AI personality
 aiCombo.js  multi-provider AI routing with key rotation and fallback
 ```
+
+## License
+
+The code is released under the [MIT License](LICENSE). You can use, modify
+and deploy it, including commercially — just keep the copyright and license
+notice in your copy.
+
+The **Hope Bot** name, logo and banner artwork are not covered by the MIT
+License and remain reserved. Please do not use them to present another
+project as Hope Bot. Forks are welcome under their own name.
 
 ---
 
