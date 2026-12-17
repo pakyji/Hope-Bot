@@ -106,6 +106,9 @@ async function _validateKeys() {
         ["cheaperinference", keysFor("CHEAPERINFERENCE_API_KEY"),
          "https://api.cheaperinference.com/v1/chat/completions",
          process.env.CHEAPERINFERENCE_MODEL || "gpt-5.4-mini"],
+        ["meta", keysFor("META_API_KEY", ["AI_API_KEY"]),
+         process.env.AI_API_BASE_URL || "https://api.meta.ai/v1/chat/completions",
+         process.env.AI_MODEL || "muse-spark-1.3"],
         ["deepseek", keysFor("DEEPSEEK_API_KEY"),
          "https://api.deepseek.com/chat/completions",
          process.env.DEEPSEEK_MODEL || "deepseek-chat"],
@@ -119,8 +122,16 @@ async function _validateKeys() {
                     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
                     body: JSON.stringify({ model, messages: [{ role: "user", content: "hi" }], max_tokens: 1 }),
                     signal: AbortSignal.timeout(30000) });
-                if (res.status === 401 || res.status === 403) { _markDead(key, label); dead++; }
-                else alive++;
+                const outcome = _keySync ? _keySync.classifyHttp(res.status) : "unchecked";
+                if (outcome === "dead") {
+                    if (_keySync && _keySync.isSynced(label, key)) {
+                        const r = await _keySync.recordResult(label, key, "dead");
+                        if (r.removed) dead++; else alive++;
+                    } else { _markDead(key, label); dead++; }
+                } else {
+                    if (_keySync) _keySync.recordResult(label, key, outcome).catch(() => {});
+                    alive++;
+                }
             } catch (e) { alive++; }
         }
         console.log(`[aiCombo] key check ${label}: ${alive} working, ${dead} removed`);
@@ -370,11 +381,16 @@ async function chatOpenAICompat(messages, keyOrKeys, baseUrl, model, label, maxT
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
             body: JSON.stringify({ model, messages, temperature: 0.9, max_tokens: maxTokens }),
             signal: AbortSignal.timeout(45000) });
-        if (!res.ok) { if (res.status === 401 || res.status === 403) _markDead(key, label); console.error(`[aiCombo] ${label} API error: HTTP ${res.status}`); continue; }
+        if (!res.ok) {
+            const outcome = _keySync ? _keySync.classifyHttp(res.status) : "unchecked";
+            if (outcome === "dead" && !(_keySync && _keySync.isSynced(label, key))) _markDead(key, label);
+            if (_keySync) _keySync.recordResult(label, key, outcome).catch(() => {});
+            console.error(`[aiCombo] ${label} API error: HTTP ${res.status}`); continue;
+        }
         const data = await res.json();
         const text = data && data.choices && data.choices[0] && data.choices[0].message
             ? String(data.choices[0].message.content || "").trim() : "";
-        if (text) return text;
+        if (text) { if (_keySync) _keySync.recordResult(label, key, "working").catch(() => {}); return text; }
     } catch (e) { console.error(`[aiCombo] ${label} request failed:`, e.message); }
     }
     return null;
@@ -423,7 +439,9 @@ async function chat(messages) {
         "https://api.deepseek.com/chat/completions",
         process.env.DEEPSEEK_MODEL || "deepseek-chat", "deepseek");
     if (deepseek) return deepseek;
-    const meta = await chatMeta(messages);
+    const meta = await chatOpenAICompat(messages, keysFor("META_API_KEY", ["AI_API_KEY"]),
+        process.env.AI_API_BASE_URL || "https://api.meta.ai/v1/chat/completions",
+        process.env.AI_MODEL || "muse-spark-1.3", "meta", 8192);
     if (meta) return meta;
     return null;
 }
