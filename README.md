@@ -241,9 +241,6 @@ The code is released under the [MIT License](LICENSE). You can use, modify
 and deploy it, including commercially — just keep the copyright and license
 notice in your copy.
 
-The **Hope Bot** name, logo and banner artwork are not covered by the MIT
-License and remain reserved. Please do not use them to present another
-project as Hope Bot. Forks are welcome under their own name.
 
 ---
 
