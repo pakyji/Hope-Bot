@@ -3,7 +3,7 @@
 // send directly, no prompt. (.professor <msg> also works.)
 const { isOwner, sendToPs } = require("../utils/psBridge");
 
-const PROMPT = "1 = Proposta\n2 = Professor";
+const PROMPT = "Send to the PS group — reply 1 or 2";
 const CHOICE_TTL_MS = 2 * 60 * 1000;
 const pendingChoice = new Map(); // chat|user -> {text, expiresAt}
 let senderOverride = null; // test hook only
@@ -18,7 +18,7 @@ async function sendChoice(sock, msg, sender, text, target) {
         let result = null;
         if (senderOverride) result = await senderOverride(text, target);
         else result = await sendToPs(text, target);
-        const label = target === "professor" ? "Professor" : "Proposta";
+        const label = target === "professor" ? "PS 2" : "PS 1";
         const wording = result && result.sent === false ? "Queued 📤 " + label : "Sent ✅ " + label;
         await sock.sendMessage(sender, { text: wording }, { quoted: msg });
     } catch (e) {
@@ -28,13 +28,14 @@ async function sendChoice(sock, msg, sender, text, target) {
 
 const cmd = {
     name: "ps",
-    description: "Send message to PS group: .ps <message> then reply 1 = Proposta, 2 = Professor. Shortcuts: .ps proposta <message>, .ps professor <message>",
+    description: "Send message to PS group: .ps <message> then reply 1 or 2",
     async execute(sock, msg, sender, args) {
         if (!(await isOwner(sock, msg))) return;
         const words = (args || []).slice();
         let target = null;
-        if (words.length && ["proposta", "professor"].includes(String(words[0]).toLowerCase())) {
-            target = String(words[0]).toLowerCase();
+        if (words.length && ["proposta", "professor", "1", "2"].includes(String(words[0]).toLowerCase())) {
+            const w = String(words[0]).toLowerCase();
+            target = w === "1" ? "proposta" : w === "2" ? "professor" : w;
             words.shift();
         }
         const text = words.join(" ").trim();

@@ -102,8 +102,8 @@ converted to animated WebP stickers on WhatsApp.
 | `.t` / `.t2` / `.t3` | Send to your chosen Telegram chat (three own-account userbots supported) |
 | `.tstickers <pack link>` | Send a whole Telegram sticker pack, one sticker at a time (no ZIP) |
 | `.d` | Send to your Discord channel |
-| `.ps <text>` | Send to the PS group — reply `1` for Proposta or `2` for Professor |
-| `.ps proposta <text>` / `.ps professor <text>` / `.professor <text>` | Shortcuts for the PS sender choice |
+| `.ps <text>` | Send to the PS group — reply `1` for the first PS account or `2` for the second |
+| `.ps 1 <text>` / `.ps 2 <text>` | Shortcuts for the PS sender choice |
 | `.pschat on/off/status` | Turn the PS group chat relay on or off |
 | `.psrelay on/off/status` | PS group to WhatsApp auto-relay control |
 | `.all <text>` | Send one owner message to every connected bridge at once |
@@ -183,8 +183,8 @@ Set these on your deployment. Names only — never commit real values.
 | `TELEGRAM_CHAT_ID` (+ `_2`, `_3`) | Optional | Chosen Telegram chat for each account. |
 | `DISCORD_TOKEN` | Optional | Discord bot token for the `.d` bridge. |
 | `DISCORD_CHANNEL_ID` | Optional | Discord channel the bridge reads and posts to. |
-| `PS_BRIDGE_URL` + `BRIDGE_SECRET` | Optional | PlayStation bridge endpoint and shared secret (Proposta). |
-| `PROFESSOR_BRIDGE_URL` + `PROFESSOR_BRIDGE_SECRET` | Optional | Second PlayStation bridge endpoint and secret (Professor). |
+| `PS_BRIDGE_URL` + `BRIDGE_SECRET` | Optional | First PlayStation bridge endpoint and shared secret. |
+| `PROFESSOR_BRIDGE_URL` + `PROFESSOR_BRIDGE_SECRET` | Optional | Second PlayStation bridge endpoint and secret. |
 | `UPDATE_NOTIFY` | Optional | `on` re-enables automatic update notifications (default off). |
 | `PORT` | Optional | HTTP port for the session/bridge server. |
 
@@ -198,7 +198,7 @@ Set these on your deployment. Names only — never commit real values.
 | AI & Chat | `.ai` `.ask` `.image` `.translate` `.vision` `.debug` |
 | Media & Download | `.reel` `.song` `.sticker` `.gifmaker` `.voice` `.ytmp3` |
 | Group & Admin | `.tagall` `.kick` `.welcome` `.antilink` `.antidelete` `.setmain` |
-| Bridges (owner) | `.t` `.t2` `.t3` `.d` `.ps` `.professor` `.all` `.bridge` |
+| Bridges (owner) | `.t` `.t2` `.t3` `.d` `.ps` `.all` `.bridge` |
 | API keys (owner) | `.addkey` `.keys` `.removekey` `.setkeygroup` |
 | Fun & Games | `.joke` `.quiz` `.roast` `.8ball` `.rps` |
 | Tools & Info | `.weather` `.search` `.calc` `.ping` `.qr` `.currency` `.screenshot` |
@@ -236,7 +236,7 @@ aiCombo.js  multi-provider AI routing with key rotation and fallback
 
 <div align="center">
 
-**Hope Bot** · By **Professor** · The Syndicate
+**Hope Bot** · The Syndicate
 
 [Get a session](https://getbotsession.vercel.app/) ·
 [Deploy on Bot-Hosting — 30% off your first payment](https://bot-hosting.net/?aff=professor) ·

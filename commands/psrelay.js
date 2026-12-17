@@ -20,6 +20,6 @@ module.exports = B.safe("psrelay", "PS relay toggle (Professor only). Usage: .ps
             : "🎮 PS relay turned " + state + (out.relay ? "\nPS group messages will now relay to the WhatsApp Syndicate group." : "\nPS group messages will no longer relay to WhatsApp.");
         await B.send(sock, msg, sender, text);
     } catch (e) {
-        await B.send(sock, msg, sender, "❌ Could not reach proposta to " + (action === "status" ? "check" : "change") + " the PS relay (" + e.message + "). Try again in a bit.");
+        await B.send(sock, msg, sender, "❌ Could not reach the first PS bridge to " + (action === "status" ? "check" : "change") + " the PS relay (" + e.message + "). Try again in a bit.");
     }
 });
