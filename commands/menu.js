@@ -1,4 +1,4 @@
-// menu.js — premium Syndicate menu. Fresh local GIF every open (unlimited,
+// menu.js — premium community menu. Fresh local GIF every open (unlimited,
 // no external service), rotating premium font styles, never same twice.
 const fs = require("fs");
 const path = require("path");
@@ -54,7 +54,7 @@ function pickVideo() {
 function nextIdx(len, last) { let i; do { i = Math.floor(Math.random() * len); } while (len > 1 && i === last); return i; }
 function menuText(font) {
     const H = (t) => fontify(t, font);
-    return `THE SYNDICATE
+    return `HOPE BOT
 ${H("HOPE BOT")}
 ━━━━━━━━━━━━
 ${H(countCommands() + " Commands")}
@@ -74,7 +74,7 @@ ${H("Fun & Games")}
 ${H("Tools & Info")}
 .weather  .search  .calc  .ping  .qr
 .remind  .screenshot  .currency
-.t  .t2  .t3  .d  .ps  .professor  .bridge
+.t  .t2  .t3  .d  .ps  .owner  .bridge
 .bschedule  .autotranslate  .psrelay  .tstickers
 .song  .pin  .all
 
@@ -86,7 +86,7 @@ ${H("Full list")} » .help
 ${H("One command")} » .help <name>
 
 Just say hope, and it gets done.
-By Professor`;
+`;
 }
 const MENU = menuText("sansbold");
 module.exports = {

@@ -1,6 +1,6 @@
 // discordBridge.js — GAY WhatsApp <-> Discord bridge (same bot).
 // WA -> Discord: `.d <message>` posts to the chosen channel.
-// Discord -> WA: messages in that channel relay to Syndicate group,
+// Discord -> WA: messages in that channel relay to community group,
 // including attachments (photo/video/audio/document), stickers,
 // embed title/links/images, and full URLs behind hidden links.
 // Media cap 16 MB (WhatsApp limit); bigger files get an honest
@@ -12,14 +12,14 @@
 // any failure relays the original text unchanged).
 // Token lives ONLY in deployment env: DISCORD_TOKEN. Channel choice:
 // owner-set saved choice (utils/discordChannel.json, survives restart)
-// > DISCORD_CHANNEL_ID env > auto-discover syndicate/general.
+// > DISCORD_CHANNEL_ID env > auto-discover community/general.
 // Never log the token.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { getMainGroupJid } = require("./mainGroup");
 // Relay target = main group (.setmain), env group as fallback.
-function SYNDICATE_JID() { return getMainGroupJid(); }
+function MAIN_GROUP_JID() { return getMainGroupJid(); }
 const STATE_PATH = process.env.DISCORD_STATE_PATH || path.join(__dirname, "discordChannel.json");
 let sockRef = null;
 let ws = null, heartbeat = null, seq = null, reconnects = 0, started = false;
@@ -126,7 +126,7 @@ async function discoverChannel() {
     for (const g of guilds || []) {
         const chans = await api("GET", "/guilds/" + g.id + "/channels").catch(() => []);
         const text = (chans || []).filter((c) => c.type === 0);
-        const pick = text.find((c) => /syndicate/i.test(c.name)) || text.find((c) => /general/i.test(c.name));
+        const pick = text.find((c) => /community/i.test(c.name)) || text.find((c) => /general/i.test(c.name));
         if (pick) { channelCache = { id: pick.id, name: pick.name, guild: g.name }; return channelCache; }
         if (!fallback && text[0]) fallback = { id: text[0].id, name: text[0].name, guild: g.name };
     }
@@ -264,7 +264,7 @@ function relayGapMs() {
 // One paced, capped WhatsApp send. Returns false when the hourly
 // cap is hit (message dropped, logged — never queued unbounded).
 async function sendRelay(payload) {
-    if (!sockRef || !SYNDICATE_JID()) return false;
+    if (!sockRef || !MAIN_GROUP_JID()) return false;
     const now = Date.now();
     relayTimes = relayTimes.filter((t) => now - t < 3600000);
     if (relayTimes.length >= RELAY_CAP_PER_HOUR) {
@@ -275,7 +275,7 @@ async function sendRelay(payload) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     lastRelayAt = Date.now();
     relayTimes.push(lastRelayAt);
-    await sockRef.sendMessage(SYNDICATE_JID(), payload);
+    await sockRef.sendMessage(MAIN_GROUP_JID(), payload);
     return true;
 }
 

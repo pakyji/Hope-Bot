@@ -1,5 +1,5 @@
 // .dailychallenge — one date-seeded challenge per day (same for everyone that
-// day, Europe/Rome date), 3 attempts per user, streak tracking.
+// day, UTC date), 3 attempts per user, streak tracking.
 // Usage: .dailychallenge | .dailychallenge <answer> | .dailychallenge hint|score
 const B = require("../utils/bigPack");
 
@@ -10,7 +10,7 @@ const RIDDLES = [
     { q: "The more of them you take, the more you leave behind. What are they?", a: ["footsteps", "steps", "footstep"], hint: "You make them when you walk." },
     { q: "I have cities but no houses, forests but no trees, and rivers without water. What am I?", a: ["map"], hint: "It is drawn on paper and shows you the way." },
     { q: "What has to be broken before you can use it?", a: ["egg"], hint: "You eat it at breakfast." },
-    { q: "What is the capital of Italy?", a: ["rome"], hint: "The Colosseum is there." },
+    { q: "What is the capital of France?", a: ["paris"], hint: "The Colosseum is there." },
     { q: "What is the largest ocean in the world?", a: ["pacific", "pacific ocean"], hint: "It lies between Asia and America." },
     { q: "How many weeks are there in a year?", a: ["52"], hint: "Divide 365 by 7." },
     { q: "What is the chemical formula of water?", a: ["h2o"], hint: "Hydrogen 2, Oxygen 1." },
@@ -19,7 +19,7 @@ const RIDDLES = [
     { q: "I have a neck but no head. What am I?", a: ["bottle"], hint: "You drink water from it." },
     { q: "Which month has 28 days?", a: ["all", "every month", "all months"], hint: "It is a trick question, friend 😄" },
 ];
-const SCRAMBLE = ["rainbow", "karachi", "cricket", "whatsapp", "biryani", "elephant", "computer", "football", "chocolate", "istanbul", "penguin", "keyboard"];
+const SCRAMBLE = ["rainbow", "dubai", "cricket", "whatsapp", "biryani", "elephant", "computer", "football", "chocolate", "istanbul", "penguin", "keyboard"];
 
 function slot(msg, sender) {
     const g = B.bucket("games");
@@ -27,10 +27,10 @@ function slot(msg, sender) {
     if (!g[k]) g[k] = {};
     return g[k];
 }
-// Europe/Rome calendar date, e.g. "2026-12-16" — the challenge rolls over at
+// UTC calendar date, e.g. "2026-12-16" — the challenge rolls over at
 // local midnight for the user, not UTC.
-function todayRome() {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+function todayLondon() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: process.env.TIMEZONE || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 function hashSeed(str) {
     let h = 2166136261;
@@ -94,7 +94,7 @@ module.exports = B.safe("dailychallenge", "Daily challenge (new every day). Usag
     const s = slot(msg, sender);
     if (!s.daily) s.daily = { date: null, attempts: 0, done: false, streak: 0, best: 0, lastDone: null, totalDone: 0 };
     const d = s.daily;
-    const today = todayRome();
+    const today = todayLondon();
     if (d.date !== today) {
         d.date = today; d.attempts = 0; d.done = false;
         if (d.lastDone !== prevDay(today)) d.streak = 0; // missed a day: streak broken
@@ -141,4 +141,4 @@ module.exports = B.safe("dailychallenge", "Daily challenge (new every day). Usag
 
 // Exposed for local mock tests only; the loader only uses name/description/execute.
 module.exports._challengeFor = challengeFor;
-module.exports._todayRome = todayRome;
+module.exports._todayLondon = todayLondon;

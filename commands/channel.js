@@ -1,4 +1,4 @@
-// channel.js — post text or media to the Noor-e-Quran WhatsApp channel (bot must be channel admin).
+// channel.js — post text or media to your WhatsApp channel (bot must be channel admin).
 // Usage: .channel <text>  |  reply to a video/image with .channel [caption]
 const CHANNEL_INVITE = process.env.CHANNEL_INVITE || "";
 let cachedJid = null;
@@ -50,70 +50,6 @@ module.exports = {
         const imageMsg = mediaMessage?.imageMessage;
         try {
             const jid = await resolveChannelJid(sock);
-            if (["falaq","falak"].includes(text.toLowerCase())) {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "falaq-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "Chapters for seeking refuge from Satan 🛡️\nSurah Al-Ikhlas (112), Surah Al-Falaq (113), Surah An-Nas (114)\nUrdu translation\nNoor-e-Quran", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The Falaq/Nas video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
-            if (text.toLowerCase() === "kamyabi") {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "kamyabi-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "Prayer for success 🤲\nSurah Al-Baqarah, Verse 201\nNoor-e-Quran", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The prayer-for-success video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
-            if (text.toLowerCase() === "waqiah") {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "waqiah-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "The chapter of blessings in sustenance 🌙\nSurah Al-Waqiah (56)\nUrdu translation\nNoor-e-Quran", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The Surah Al-Waqiah video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
-            if (text.toLowerCase() === "short1") {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "short1-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "The light of the Quran ✨\nUrdu translation: Meraj Uddin Khan\nNoor-e-Quran", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
-            if (text.toLowerCase() === "kahf") {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "kahf-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "Surah Al-Kahf 🕌\nThe blessed chapter for Friday\nRecitation and Urdu translation: Meraj Uddin Khan", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The Surah Al-Kahf video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
-            if (text.toLowerCase() === "rahman") {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "rahman-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "Surah Ar-Rahman 🌿\nSo which of the favors of your Lord would you deny?\nRecitation and Urdu translation: Meraj Uddin Khan", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The Surah Ar-Rahman video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
-            if (text.toLowerCase() === "mulk") {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "mulk-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "Surah Al-Mulk 📖\nRecitation and Urdu translation: Meraj Uddin Khan\nNoor-e-Quran", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The Surah Al-Mulk video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
-            if (text.toLowerCase() === "yaseen") {
-                const fs = require("fs");
-                const path = require("path");
-                const buffer = fs.readFileSync(path.join(__dirname, "..", "assets", "yaseen-channel.mp4"));
-                await sock.sendMessage(jid, { video: buffer, caption: "Surah Yaseen 📖\nRecitation and Urdu translation\nNoor-e-Quran", mimetype: "video/mp4" });
-                await sock.sendMessage(sender, { text: "✅ The Surah Yaseen video has been posted to the channel." }, { quoted: msg });
-                return;
-            }
             if ((videoMsg || imageMsg) && downloadMediaMessage) {
                 const buffer = await downloadMediaMessage({ message: mediaMessage }, "buffer", {});
                 if (videoMsg) {

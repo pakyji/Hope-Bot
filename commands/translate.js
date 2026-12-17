@@ -1,6 +1,6 @@
 // .translate — translate text with MyMemory (free, no key).
-// Accepts: .translate to Italian hello world  |  .translate in Urdu good morning
-//          .translate hello world to Italian  |  .translate hello world (defaults to English)
+// Accepts: .translate to Francen hello world  |  .translate in Urdu good morning
+//          .translate hello world to Francen  |  .translate hello world (defaults to English)
 // Example: .translate to Urdu I love you
 const { translate } = require("../tools");
 

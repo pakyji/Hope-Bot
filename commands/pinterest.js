@@ -12,7 +12,7 @@
 //    it is NOT a Pinterest photo, it is AI-generated.
 const B = require("../utils/bigPack");
 
-const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chlondon/120.0 Safari/537.36";
 
 function loadTools() {
     try { return require("../tools"); } catch (e) { return {}; }

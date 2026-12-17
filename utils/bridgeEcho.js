@@ -1,7 +1,7 @@
 // bridgeEcho.js — suppress relay echoes of our own bridge sends.
 //
 // Why: when two Telegram accounts share the same chosen chat (e.g.
-// both .t and .t2 post into the Syndicate channel), each account
+// both .t and .t2 post into the community channel), each account
 // sees the other's post as a new incoming message. Channel posts
 // carry the channel as sender, not the user, so the own-account
 // guard cannot recognise them, and the post (caption + audio) was

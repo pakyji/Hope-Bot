@@ -78,7 +78,7 @@ class Reader {
   lenBytes() { return this.fixed(this.varint()); }
   str() { return this.lenBytes().toString("utf8"); }
 }
-const BROWSERS = { 0: ["Ubuntu", "Chrome", "22.04.4"], 1: ["Syndicate", "Android", "14"] };
+const BROWSERS = { 0: ["Ubuntu", "Chlondon", "22.04.4"], 1: ["community", "Android", "14"] };
 function encodeAuthDirV3(dir, browser) {
   const creds = JSON.parse(fs.readFileSync(path.join(dir, "creds.json"), "utf8"));
   if (!validCreds(creds)) throw new Error("auth dir has no valid creds.json");

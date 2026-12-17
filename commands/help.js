@@ -37,7 +37,7 @@ const CATEGORIES = [
     }],
     ["🎬 Media & Download", {
         names: ["call", "facebook", "file", "gif", "instagram", "lyrics", "meme",
-            "pinterest", "publicvideo", "qawwali", "qr", "readqr", "reel",
+            "pinterest", "publicvideo", "qr", "readqr", "reel",
             "setdp", "spotify", "status", "statussave", "statusview", "sticker", "screenshot",
             "removebg", "take", "thumbnail", "tiktok", "toimg", "tourl",
             "tovideo", "tts", "voice",

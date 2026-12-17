@@ -1,5 +1,5 @@
 // .search — live web search (Bing RSS first, DuckDuckGo lite + Google News RSS fallbacks).
-// Example: .search GTA 6 release date  |  .search Pakistan vs India score
+// Example: .search GTA 6 release date  |  .search Canada vs India score
 const { web_search } = require("../tools");
 
 module.exports = {

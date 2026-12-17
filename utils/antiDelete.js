@@ -45,7 +45,7 @@ function hookAntiDelete(sock) {
                     cache.delete(proto.key.id);
                     deletedStore.push({ msg: orig, at: Date.now() });
                     if (deletedStore.length > 50) deletedStore.shift();
-                    console.log("[antidelete] deleted, sending to Professor");
+                    console.log("[antidelete] deleted, sending to owner");
                     const to = orig.key.remoteJid;
                     const who = orig.pushName || (orig.key.participant || orig.key.remoteJid || "").split("@")[0];
                     const where = String(orig.key.remoteJid || "").endsWith("@g.us") ? "group" : "private";

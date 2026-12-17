@@ -3,7 +3,7 @@
 // Each tool returns text (or a Promise of text). Tools only run for the
 // allow-listed group, and only through the agent loop in agent.js.
 // Reminder and memory data live in data/ (DATA_DIR env or ./data).
-// Times are Europe/Rome unless stated otherwise.
+// Times are UTC unless stated otherwise.
 // NOTE: the safai rota was REMOVED (2026-11-11) — there is intentionally
 // no rota tool here. Do not re-add rota facts or a get_rota tool.
 
@@ -18,10 +18,10 @@ const REMINDERS_FILE = path.join(DATA_DIR, "reminders.json");
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// Today's date in Europe/Rome as YYYY-MM-DD.
-function romeTodayISO() {
+// Today's date in UTC as YYYY-MM-DD.
+function londonTodayISO() {
     const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit",
+        timeZone: process.env.TIMEZONE || "UTC", year: "numeric", month: "2-digit", day: "2-digit",
     }).formatToParts(new Date());
     const get = (t) => parts.find((p) => p.type === t).value;
     return `${get("year")}-${get("month")}-${get("day")}`;
@@ -37,17 +37,17 @@ function formatDay(ms) {
     return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}`;
 }
 
-// Offset of Europe/Rome from UTC at the given instant, in ms.
-function romeOffsetMs(date) {
+// Offset of UTC from UTC at the given instant, in ms.
+function londonOffsetMs(date) {
     const fmt = new Intl.DateTimeFormat("en-US", {
-        timeZone: "Europe/Rome", hour12: false,
+        timeZone: process.env.TIMEZONE || "UTC", hour12: false,
         year: "numeric", month: "2-digit", day: "2-digit",
         hour: "2-digit", minute: "2-digit", second: "2-digit",
     });
     const parts = fmt.formatToParts(date);
     const get = (t) => parts.find((p) => p.type === t).value;
-    const romeAsUTC = Date.UTC(+get("year"), +get("month") - 1, +get("day"), +get("hour"), +get("minute"), +get("second"));
-    return romeAsUTC - date.getTime();
+    const londonAsUTC = Date.UTC(+get("year"), +get("month") - 1, +get("day"), +get("hour"), +get("minute"), +get("second"));
+    return londonAsUTC - date.getTime();
 }
 
 // ---------------------------------------------------------------------------
@@ -56,17 +56,17 @@ function romeOffsetMs(date) {
 function get_time() {
     const now = new Date();
     const date = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long", year: "numeric",
+        timeZone: process.env.TIMEZONE || "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric",
     }).format(now);
     const time = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false,
+        timeZone: process.env.TIMEZONE || "UTC", hour: "2-digit", minute: "2-digit", hour12: false,
     }).format(now);
-    return `${date}, ${time} (Europe/Rome)`;
+    return `${date}, ${time} (UTC)`;
 }
 
 function formatReminderWhen(date) {
     return new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/Rome", weekday: "short", day: "numeric", month: "short",
+        timeZone: process.env.TIMEZONE || "UTC", weekday: "short", day: "numeric", month: "short",
         hour: "2-digit", minute: "2-digit", hour12: false,
     }).format(date);
 }
@@ -121,7 +121,7 @@ async function saveReminders(list) {
 }
 
 // Understand: ISO/full dates, "in 10 minutes", "in 2 hours",
-// "today 18:30", "tomorrow 09:00" (Europe/Rome). Returns a Date or null.
+// "today 18:30", "tomorrow 09:00" (UTC). Returns a Date or null.
 function parseWhen(raw) {
     const s = String(raw || "").trim();
     if (!s) return null;
@@ -138,7 +138,7 @@ function parseWhen(raw) {
 
     m = s.match(/^(today|tomorrow)\s+(\d{1,2})[:.](\d{2})\s*(am|pm)?$/i);
     if (m) {
-        let dayMs = parseISODate(romeTodayISO());
+        let dayMs = parseISODate(londonTodayISO());
         if (m[1].toLowerCase() === "tomorrow") dayMs += 86400000;
         let hh = parseInt(m[2], 10);
         const mm = parseInt(m[3], 10);
@@ -147,7 +147,7 @@ function parseWhen(raw) {
             if (/pm/i.test(m[4]) && hh < 12) hh += 12;
             if (/am/i.test(m[4]) && hh === 12) hh = 0;
         }
-        const offset = romeOffsetMs(new Date(dayMs + 12 * 3600000));
+        const offset = londonOffsetMs(new Date(dayMs + 12 * 3600000));
         return new Date(dayMs + hh * 3600000 + mm * 60000 - offset);
     }
 
@@ -188,7 +188,7 @@ async function set_reminder(args, ctx) {
         list.push(reminder);
         await saveReminders(list);
     }
-    return `Reminder set: "${text}" at ${formatReminderWhen(when)} (Europe/Rome). I will send it to the group then. Reminders only fire while the bot is running.`;
+    return `Reminder set: "${text}" at ${formatReminderWhen(when)} (UTC). I will send it to the group then. Reminders only fire while the bot is running.`;
 }
 
 async function list_reminders(args, ctx) {
@@ -198,7 +198,7 @@ async function list_reminders(args, ctx) {
     );
     if (!list.length) return "There are no pending reminders.";
     return "Pending reminders:\n" + list
-        .map((r, i) => `${i + 1}. "${r.text}" — ${formatReminderWhen(new Date(r.when))} (Europe/Rome)`)
+        .map((r, i) => `${i + 1}. "${r.text}" — ${formatReminderWhen(new Date(r.when))} (UTC)`)
         .join("\n");
 }
 
@@ -307,7 +307,7 @@ async function tag_all(args, ctx) {
 // ---------------------------------------------------------------------------
 const { detectLang, translateFree } = require("./autotranslate");
 
-const WEB_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+const WEB_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chlondon/120.0 Safari/537.36";
 
 // Small HTML-entity decoder (no new dependency).
 function decodeEntities(s) {
@@ -512,7 +512,7 @@ const YTDLP_BIN = path.join(__dirname, "yt-dlp");
 // 256 MB container (OOM) — qjs uses ~3 MB and fits easily.
 const QJS_BIN = path.join(__dirname, "qjs");
 const JS_RUNTIMES = ["--no-js-runtimes", "--js-runtimes", "quickjs:" + QJS_BIN];
-// Bundled static ffmpeg (2026-12-07, professor account has 15 GB
+// Bundled static ffmpeg (2026-12-07, owner account has 15 GB
 // storage): enables HD merge, MP3 extraction, animated stickers.
 const FFMPEG_BIN = path.join(__dirname, "ffmpeg");
 const REEL_MAX_BYTES = 16 * 1024 * 1024;
@@ -749,7 +749,7 @@ async function downloadReel(url) {
     const clean = extractReelUrl(url);
     if (!clean) throw new Error("not a reel link");
     // YouTube: yt-dlp + QuickJS FIRST since 2026-12-07 - the bot moved
-    // to the professor Bot-Hosting account (Advanced plan) and was
+    // to the owner Bot-Hosting account (Advanced plan) and was
     // resized to 2048 MB RAM, so the signature solver (~192 MB heap)
     // fits easily and gives proper video+audio. The public extract
     // API (video-only, rate-limited) is now only the fallback in the
@@ -1019,7 +1019,7 @@ function downloadAudio(url) {
 }
 
 // --- Wikipedia summary (descriptive UA: Wikimedia rate-limits generic UAs) ---
-const WIKI_UA = "HopeBot/1.0 (WhatsApp group bot; contact: the-syndicate)";
+const WIKI_UA = "HopeBot/1.0 (WhatsApp group bot; contact: the-community)";
 async function wikipedia(args) {
     const query = String((args && (args.query || args.title || args.q)) || "").trim();
     if (!query) return "What should I look up on Wikipedia?";
@@ -1160,11 +1160,11 @@ async function news(args) {
 // --- Translate (MyMemory, free, no key — same as ADI X) ---
 const LANG_CODES = {
     english: "en", en: "en", urdu: "ur", ur: "ur", hindi: "hi", hi: "hi",
-    arabic: "ar", ar: "ar", italian: "it", it: "it", spanish: "es", es: "es",
+    arabic: "ar", ar: "ar", francen: "it", it: "it", spanish: "es", es: "es",
     french: "fr", fr: "fr", german: "de", de: "de", dutch: "nl", nl: "nl",
     turkish: "tr", tr: "tr", portuguese: "pt", pt: "pt", russian: "ru", ru: "ru",
     persian: "fa", fa: "fa", farsi: "fa", chinese: "zh", zh: "zh",
-    japanese: "ja", ja: "ja", korean: "ko", ko: "ko", romanian: "ro", ro: "ro",
+    japanese: "ja", ja: "ja", korean: "ko", ko: "ko", londonnian: "ro", ro: "ro",
     polish: "pl", pl: "pl", indonesian: "id", id: "id", punjabi: "pa", pa: "pa",
 };
 
@@ -1236,11 +1236,11 @@ async function download_song(args, ctx) {
 
 const TOOLS = {
     get_time: {
-        description: "Get the current date and time in Europe/Rome. Use when someone asks the time or date. No args.",
+        description: "Get the current date and time in UTC. Use when someone asks the time or date. No args.",
         run: () => get_time(),
     },
     set_reminder: {
-        description: "Set a reminder for the group. Args: {text, when}. 'when' can be 'in 10 minutes', 'in 2 hours', 'tomorrow 09:00', 'today 18:30', or a full date like '2026-11-12 09:00'. Times are Europe/Rome.",
+        description: "Set a reminder for the group. Args: {text, when}. 'when' can be 'in 10 minutes', 'in 2 hours', 'tomorrow 09:00', 'today 18:30', or a full date like '2026-11-12 09:00'. Times are UTC.",
         run: (args, ctx) => set_reminder(args, ctx),
     },
     list_reminders: {
@@ -1280,7 +1280,7 @@ const TOOLS = {
         run: (args, ctx) => news(args),
     },
     translate: {
-        description: "Translate text to another language. Args: {text, target} — target is a language name like English, Urdu, Italian, Russian. Use when someone asks to translate something. If no target is given, translates to English.",
+        description: "Translate text to another language. Args: {text, target} — target is a language name like English, Urdu, Francen, Russian. Use when someone asks to translate something. If no target is given, translates to English.",
         run: (args, ctx) => translate(args),
     },
     download_song: {

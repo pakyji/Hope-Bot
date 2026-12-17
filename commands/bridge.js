@@ -1,4 +1,4 @@
-// .bridge — Professor only: real status of every bridge in one message.
+// .bridge — owner only: real status of every bridge in one message.
 const B = require("../utils/bigPack");
 const telegram = require("../utils/telegramBridge");
 const discord = require("../utils/discordBridge");
@@ -47,7 +47,7 @@ function extraLines() {
     return lines;
 }
 
-module.exports = B.safe("bridge", "Bridge status (Professor only): Telegram .t/.t2/.t3, Discord .d, PS .ps + relay, auto-translate, schedules. Usage: .bridge", async (sock, msg, sender) => {
+module.exports = B.safe("bridge", "Bridge status (owner only): Telegram .t/.t2/.t3, Discord .d, PS .ps + relay, auto-translate, schedules. Usage: .bridge", async (sock, msg, sender) => {
     if (!(await B.requireOwner(sock, msg, sender))) return;
     let psState = { configured: ps.psConfigured(), relay: null };
     if (psState.configured) {

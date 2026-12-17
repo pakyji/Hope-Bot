@@ -5,7 +5,7 @@ const B = require("../utils/bigPack");
 const WORDS = {
     animals: ["elephant", "giraffe", "penguin", "kangaroo", "octopus", "cheetah", "buffalo", "peacock", "squirrel", "crocodile"],
     food: ["biryani", "pizza", "burger", "samosa", "chocolate", "mango", "pancake", "kebab", "noodles", "sandwich"],
-    cities: ["vienna", "karachi", "london", "tokyo", "paris", "dubai", "istanbul", "lahore", "madrid", "berlin"],
+    cities: ["vienna", "dubai", "london", "tokyo", "paris", "dubai", "istanbul", "lahore", "madrid", "berlin"],
     tech: ["computer", "internet", "whatsapp", "keyboard", "battery", "software", "android", "laptop", "camera", "robot"],
     sports: ["cricket", "football", "tennis", "boxing", "hockey", "badminton", "swimming", "cycling", "wrestling", "volleyball"],
 };

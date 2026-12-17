@@ -48,7 +48,7 @@ const HEAVY_COMMANDS = [
   "song", "play", "ytmp3", "video", "tiktok", "instagram", "facebook",
   "spotify", "reel", "sticker", "gif", "image", "imagine", "genimage",
   "tts", "voice", "removebg", "tovideo", "toimg", "tourl", "file",
-  "pinterest", "publicvideo", "screenshot", "take", "autotranslate", "text2voice", "translatevoice", "qawwali", "thumbnail", "welcomecard", "menu", "help", "commands", "tag", "kick", "add", "promote", "demote", "ban", "setname", "setdesc", "setdp", "revoke",
+  "pinterest", "publicvideo", "screenshot", "take", "autotranslate", "text2voice", "translatevoice", "thumbnail", "welcomecard", "menu", "help", "commands", "tag", "kick", "add", "promote", "demote", "ban", "setname", "setdesc", "setdp", "revoke",
 ];
 const CRITICAL_COMMANDS = [
   "broadcast", "tagall", "hidetag", "channel", "call", "voicezip",

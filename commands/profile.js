@@ -27,7 +27,7 @@ const fmt = (n) => Number(n || 0).toLocaleString("en-US");
 // Level L needs (L-1)^2 * 100 XP; next level at L^2 * 100 XP.
 const levelOf = (xp) => Math.floor(Math.sqrt(xp / 100)) + 1;
 function titleOf(level, coins) {
-    if (coins >= 100000) return "👑 Syndicate King";
+    if (coins >= 100000) return "👑 community King";
     if (level >= 20) return "🌟 Legend";
     if (level >= 15) return "🔥 Master";
     if (level >= 10) return "⚔️ Warrior";

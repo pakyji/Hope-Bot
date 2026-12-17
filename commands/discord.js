@@ -1,8 +1,8 @@
-// .d — Discord bridge (Professor only). Old .dis / .discord names
+// .d — Discord bridge (owner only). Old .dis / .discord names
 // stay as hidden aliases in the loader.
 const B = require("../utils/bigPack");
 const bridge = require("../utils/discordBridge");
-module.exports = B.safe("d", "Discord bridge (Professor only): .d <message> | .d channels | .d set <number/name>", async (sock, msg, sender, args) => {
+module.exports = B.safe("d", "Discord bridge (owner only): .d <message> | .d channels | .d set <number/name>", async (sock, msg, sender, args) => {
     if (!(await B.requireOwner(sock, msg, sender))) return;
     const sub = String((args && args[0]) || "").toLowerCase();
     if (!bridge.configured()) return B.send(sock, msg, sender, "🎮 Discord bridge is built but the token is not set on the deployment yet (DISCORD_TOKEN env). Once it is set, .d <message> will post to Discord.");

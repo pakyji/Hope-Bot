@@ -19,7 +19,7 @@ async function tryDelete(sock, msg, sender) {
 
 function makeTelegramCommand(name, bridge, label, tokenEnv) {
     const cmd = "." + name;
-    const description = label + " bridge (Professor only): " + cmd + " <message> | " + cmd + " chats | " + cmd + " set <number/id> | " + cmd + " login +<number> (private)";
+    const description = label + " bridge (owner only): " + cmd + " <message> | " + cmd + " chats | " + cmd + " set <number/id> | " + cmd + " login +<number> (private)";
     return B.safe(name, description, async (sock, msg, sender, args) => {
         if (!(await B.requireOwner(sock, msg, sender))) return;
         const sub = String((args && args[0]) || "").toLowerCase();

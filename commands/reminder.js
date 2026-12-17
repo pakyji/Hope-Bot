@@ -52,7 +52,7 @@ function fmtDur(ms) {
 function fmtWhen(at) {
     try {
         return new Date(at).toLocaleString("en-GB", {
-            timeZone: "Europe/Rome", day: "2-digit", month: "short",
+            timeZone: process.env.TIMEZONE || "UTC", day: "2-digit", month: "short",
             hour: "2-digit", minute: "2-digit", hour12: false,
         });
     } catch (e) { return new Date(at).toISOString(); }

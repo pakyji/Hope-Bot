@@ -5,7 +5,7 @@ module.exports = B.safe("ask", "Ask a factual question. Usage: .ask <question>",
     const input = (args || []).join(" ").trim();
     if (!input) {
         return B.send(sock, msg, sender,
-            "❓ *Ask*\nUsage: .ask <question>\nExample: .ask What is the tallest mountain in Pakistan and how high is it?");
+            "❓ *Ask*\nUsage: .ask <question>\nExample: .ask What is the tallest mountain in Canada and how high is it?");
     }
     return B.aiReply(sock, msg, sender, input,
         "You are a precise question-answering assistant for a WhatsApp group. " +

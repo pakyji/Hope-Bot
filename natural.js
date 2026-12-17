@@ -6,7 +6,7 @@
 // keywords decide instead. Anything it cannot route returns null and the
 // message falls through to the normal AI chat unchanged.
 //
-// English + Roman Urdu keywords. Routing is deliberately simple: keyword
+// English + Londonn Urdu keywords. Routing is deliberately simple: keyword
 // at the start (or a "<place> ka mausam" / "<query> search karo" shape),
 // with a small filler-word list stripped from the edges. No NLP, no
 // guessing. Only runs for messages already addressed to the bot
@@ -19,12 +19,12 @@ const reelCommand = require("./commands/reel");
 const contactCommand = require("./commands/contact");
 const { getGroupSettings, setGroupSetting } = require("./utils/settings");
 
-const DEFAULT_WEATHER_PLACE = "Rome";
+const DEFAULT_WEATHER_PLACE = process.env.WEATHER_PLACE || "London";
 
 // Words that carry no meaning in a request — stripped from the edges of
-// arguments ("gay weather kya hai" -> place "Rome", not "kya hai").
+// arguments ("gay weather kya hai" -> place "London", not "kya hai").
 // NOTE: "to" and "in" are deliberately NOT here — "translate to Urdu"
-// and "search in Rome" need them.
+// and "search in London" need them.
 const EDGE_FILLER = new Set([
     "kya", "hai", "hain", "karo", "batao", "btao", "dikhao", "please",
     "yaar", "dost", "zara", "mujhe", "kaisa", "kaisi", "ka", "ki",
@@ -99,7 +99,7 @@ function routeNatural(rawText) {
     // "generate image of cat" — BEFORE plain image routes, so "banao" /
     // "generate" always means create, never stock photo. ---
     // (Non-capturing groups: only the subject is captured.)
-    // "bnao" is the common Roman Urdu spelling (not just "banao") —
+    // "bnao" is the common Londonn Urdu spelling (not just "banao") —
     // "eagle ki image bnao" must generate, not fall through to chat.
     const GEN = "(?:banao|bnao|banaao|bnaao|banado|bnado|bana\\s*do|bna\\s*do|generate|generate\\s*karo)";
     const IMG = "(?:image|tasveer|tasweer|photo|pic|picture)";
@@ -138,7 +138,7 @@ function routeNatural(rawText) {
         if (q) return { kind: "image", query: q };
     }
 
-    // --- weather: "weather Rome" | "mausam batao" | "Karachi ka mausam" ---
+    // --- weather: "weather London" | "mausam batao" | "Dubai ka mausam" ---
     m = t.match(/^(weather|mausam)\b(.*)$/);
     if (m) {
         const place = stripEdgeFillers(m[2]) || DEFAULT_WEATHER_PLACE;
@@ -185,7 +185,7 @@ function routeNatural(rawText) {
         return { kind: "news", topic };
     }
 
-    // --- wikipedia: "wikipedia GTA" | "wiki Pakistan" ---
+    // --- wikipedia: "wikipedia GTA" | "wiki Canada" ---
     m = t.match(/^(wiki|wikipedia)\b(.*)$/);
     if (m) {
         const topic = stripEdgeFillers(m[2]);
@@ -492,10 +492,10 @@ async function tryNaturalDispatch(sock, msg, sender, messageText, pushName, repl
 }
 
 // Clean the args of a "gay <command> ..." rewrite in index.js: strip
-// question filler words ("gay weather kya hai" -> ".weather Rome",
+// question filler words ("gay weather kya hai" -> ".weather London",
 // not ".weather kya hai"). Only applies to the four natural commands;
 // every other command keeps its args verbatim. Weather with no place
-// left defaults to Rome.
+// left defaults to London.
 function cleanCommandArgs(command, argsText) {
     const cmd = String(command || "").toLowerCase();
     if (!["weather", "search", "translate", "image", "genimage"].includes(cmd)) {

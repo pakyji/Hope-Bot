@@ -16,7 +16,7 @@ module.exports = B.safe("setwelcome", "Set welcome message. Usage: .setwelcome <
         return B.send(sock, msg, sender,
             `👋 *Welcome message* (${on ? "ON ✅" : "OFF ❌"})\n${cur}\n\n` +
             "Usage: .setwelcome <text>\nPut {name} where the new member's name should appear.\n" +
-            "Example: .setwelcome Hello {name}, welcome to Syndicate! ⚔️\n" +
+            "Example: .setwelcome Hello {name}, welcome to community! ⚔️\n" +
             ".setwelcome on/off — welcome on/off\n.setwelcome reset — restore the default text");
     }
     if (low === "on" || low === "off") {

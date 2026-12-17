@@ -4,7 +4,7 @@ const B = require("../utils/bigPack");
 const HOUR = 3600000;
 const JOBS = [
     "washed dishes at a tea stall ☕",
-    "made a meme in the Syndicate group 😂",
+    "made a meme in the community group 😂",
     "drove a rickshaw and kept the passenger happy 🛺",
     "worked a shift on a big biryani pot 🍛",
     "worked at a mobile repair shop 📱",

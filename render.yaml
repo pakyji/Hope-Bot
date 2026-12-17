@@ -1,4 +1,4 @@
-# Render Blueprint for Hope Bot — The Syndicate WhatsApp bot.
+# Render Blueprint for Hope Bot — the community WhatsApp bot.
 # Deploy: connect this repo in the Render dashboard and create a Blueprint
 # from this file (or "New +" -> "Background Worker" with the same settings).
 # A background worker needs a paid instance (Starter or higher) — there is
@@ -14,12 +14,12 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # Auto-reply on: the bot answers in the Syndicate group 24/7.
+      # Auto-reply on: the bot answers in the community group 24/7.
       - key: AUTO_REPLY
         value: "true"
       # Group allow-list (group JIDs or names, comma-separated).
       - key: AUTO_REPLY_GROUPS
-        value: "The Syndicate"
+        value: "the community"
       # OpenAI-compatible chat API (Groq free tier by default).
       - key: AI_API_BASE_URL
         value: https://api.groq.com/openai/v1/chat/completions

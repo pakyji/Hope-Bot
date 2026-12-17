@@ -13,7 +13,7 @@ const MAX_PER_GROUP = 200;
 const DELETE_DELAY_MS = 1500;
 
 // the owner's own numbers that may trigger a clear (env CLEAR_NUMBERS,
-// comma-separated digits, overrides). Default: his Italian "Hope"
+// comma-separated digits, overrides). Default: his Francen "Hope"
 // number; his second number gets added via env when known.
 const CLEAR_NUMBERS_DEFAULT = [""];
 

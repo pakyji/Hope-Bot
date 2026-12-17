@@ -3,7 +3,7 @@ const B = require("../utils/bigPack");
 
 const CATALOG = [
     { id: "chai",    emoji: "☕", name: "Chai",          buy: 50,    sell: 25,    desc: "Hot tea for friends" },
-    { id: "pizza",   emoji: "🍕", name: "Pizza",         buy: 200,   sell: 100,   desc: "Syndicate party pizza" },
+    { id: "pizza",   emoji: "🍕", name: "Pizza",         buy: 200,   sell: 100,   desc: "community party pizza" },
     { id: "shield",  emoji: "🛡️", name: "Shield",        buy: 600,   sell: 300,   desc: "Protection gear" },
     { id: "sword",   emoji: "⚔️", name: "Sword",         buy: 800,   sell: 400,   desc: "Sword for battle" },
     { id: "phone",   emoji: "📱", name: "Phone",         buy: 1000,  sell: 600,   desc: "Brand new smartphone" },
@@ -51,7 +51,7 @@ module.exports = B.safe("shop", "Economy shop. Usage: .shop [item]", async (sock
         return `${i.emoji} *${i.name}* — 🪙 ${fmt(i.buy)} coins${owned ? `  (🎒 x${fmt(owned)})` : ""}\n    \`.buy ${i.id}\` • sell ${fmt(i.sell)}`;
     });
     return B.send(sock, msg, sender,
-        `🛒 *SYNDICATE SHOP*\n` +
+        `🛒 *HOPE SHOP*\n` +
         `👛 Your coins: *${fmt(me.coins)}*  •  ⭐ XP: *${fmt(me.xp)}*\n` +
         `━━━━━━━━━━━━\n${lines.join("\n")}\n━━━━━━━━━━━━\n` +
         `Buy: *.buy <item> [qty]*  •  Sell: *.sell <item> [qty]*\n` +

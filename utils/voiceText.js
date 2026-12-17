@@ -1,7 +1,7 @@
 // utils/voiceText.js — AUTOMATIC voice-note -> text (user order
-// 2026-12-07: "Voice note ko text mein auto", Roman Urdu correct).
+// 2026-12-07: "Voice note ko text mein auto", Londonn Urdu correct).
 // Any voice note in an allow-listed group is transcribed and sent
-// back as text in correct Roman Urdu. Transcription routes, in
+// back as text in correct Londonn Urdu. Transcription routes, in
 // order: NVIDIA nemotron omni audio input (key already in env),
 // Pollinations whisper (needs POLLINATION_API_KEY), Groq whisper
 // (needs GROQ_API_KEY). If no route works the bot stays silent in
@@ -83,7 +83,7 @@ async function transcribeWhisperApi(buffer, url, key, model) {
         const form = new FormData();
         form.append("file", new Blob([buffer], { type: "audio/ogg" }), "voice.ogg");
         form.append("model", model);
-        form.append("prompt", "This voice note may be in Urdu, Roman Urdu, Hindi or English. Transcribe the exact words.");
+        form.append("prompt", "This voice note may be in Urdu, Londonn Urdu, Hindi or English. Transcribe the exact words.");
         const res = await fetch(url, {
             method: "POST",
             headers: { "Authorization": "Bearer " + key },
@@ -102,9 +102,9 @@ async function transcribeWhisperApi(buffer, url, key, model) {
     }
 }
 
-// Whisper often returns Urdu script; convert to correct Roman Urdu.
-async function toRomanUrdu(text) {
-    // Always correct: Whisper Roman Urdu spellings are often wrong
+// Whisper often returns Urdu script; convert to correct Londonn Urdu.
+async function toLondonnUrdu(text) {
+    // Always correct: Whisper Londonn Urdu spellings are often wrong
     // ("Gaye kaseho" for "Gay, kaise ho", user report 2026-12-07).
     try {
         const out = await chat([
@@ -148,7 +148,7 @@ async function tryVoiceText(sock, msg, sender, isGroup, isAllowedGroup, loadAuto
             }
             return true;
         }
-        text = await toRomanUrdu(text); // always: fixes spellings too
+        text = await toLondonnUrdu(text); // always: fixes spellings too
         if (getGroupSettings(sender).voiceText !== false) {
             await sock.sendMessage(sender, { text: "🎙️ Voice note:\n" + text }, { quoted: msg });
         } else {

@@ -1,5 +1,5 @@
 // meme.js — .meme <prompt> | <top text> | <bottom text>
-// AI image with classic meme text. No prompt = random Syndicate meme.
+// AI image with classic meme text. No prompt = random community meme.
 const { generateImageBuffer } = require("../tools");
 
 const RANDOM = [

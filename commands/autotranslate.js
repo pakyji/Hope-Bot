@@ -1,4 +1,4 @@
-// autotranslate.js — .autotranslate on/off/status (Professor only):
+// autotranslate.js — .autotranslate on/off/status (owner only):
 // global bridge relay auto-translate. When ON, non-English relayed
 // messages get an English translation appended below the original
 // (utils/autoTranslate.js maybeTranslate, wired into the relays).
@@ -12,9 +12,9 @@ const USAGE = "🌐 *Auto-translate (bridges)*\n" +
     "• .autotranslate on — non-English relay messages get an English translation below\n" +
     "• .autotranslate off — relay messages exactly as written\n" +
     "• .autotranslate status — show the current state\n" +
-    "(Professor only. Default is OFF.)";
+    "(owner only. Default is OFF.)";
 
-module.exports = B.safe("autotranslate", "Bridge auto-translate to English on/off/status (Professor only). Usage: .autotranslate on/off/status", async (sock, msg, sender, args) => {
+module.exports = B.safe("autotranslate", "Bridge auto-translate to English on/off/status (owner only). Usage: .autotranslate on/off/status", async (sock, msg, sender, args) => {
     if (!(await B.requireOwner(sock, msg, sender))) return;
     const sub = String((args && args[0]) || "").toLowerCase();
     if (sub === "on" || sub === "off") {

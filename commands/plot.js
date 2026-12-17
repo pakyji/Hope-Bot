@@ -5,7 +5,7 @@ module.exports = B.safe("plot", "Build a film/story plot from an idea. Usage: .p
     const input = (args || []).join(" ").trim();
     if (!input) {
         return B.send(sock, msg, sender,
-            "🎬 *Plot*\nUsage: .plot <film or story idea>\nExample: .plot three friends in Karachi, Rome and Saudi Arabia hear the same signal");
+            "🎬 *Plot*\nUsage: .plot <film or story idea>\nExample: .plot three friends in Dubai, London and Saudi Arabia hear the same signal");
     }
     return B.aiReply(sock, msg, sender,
         "Build a complete plot from this idea: " + input,

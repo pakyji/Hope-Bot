@@ -41,7 +41,7 @@
 // instance exports sendToTelegram(text); sendToTelegramAccount(n,
 // text) at module level routes 1|2|3 for multi-send callers).
 // Telegram -> WA: messages in the chosen chat relay to the
-// Syndicate group, labelled Telegram, Telegram2 or Telegram3 —
+// community group, labelled Telegram, Telegram2 or Telegram3 —
 // text plus media (stickers, photos, video/GIF, voice/audio,
 // documents up to 16 MB; animated webm and tgs (lottie) stickers
 // are converted to animated WebP, with an honest note only when
@@ -59,7 +59,7 @@ const { execFile } = require("child_process");
 const bridgeEcho = require("./bridgeEcho");
 const { getMainGroupJid } = require("./mainGroup");
 // Relay target = main group (.setmain), env group as fallback.
-function SYNDICATE_JID() { return getMainGroupJid(); }
+function MAIN_GROUP_JID() { return getMainGroupJid(); }
 
 const SEND_GAP_MS = 2000;          // pacing between WA -> Telegram sends
 const SEND_CAP_PER_HOUR = 30;      // ban-protection caps (per account)
@@ -620,7 +620,7 @@ function createBridge(cfg) {
     // Relay cap + pacing gate. Media relays wait for the gap so a
     // burst of stickers/photos cannot flood the WhatsApp group.
     async function relayGate(pace) {
-        if (!sockRef || !SYNDICATE_JID()) return false;
+        if (!sockRef || !MAIN_GROUP_JID()) return false;
         if (!withinCap(relayTimes, RELAY_CAP_PER_HOUR)) return false;
         if (pace) {
             const wait = Math.max(0, RELAY_GAP_MS - (Date.now() - lastRelayAt));
@@ -633,7 +633,7 @@ function createBridge(cfg) {
     }
     async function relayTextToWhatsApp(chatTitleText, name, content) {
         if (!(await relayGate(false))) return false;
-        await sockRef.sendMessage(SYNDICATE_JID(), { text: relayLabel(chatTitleText, name) + ": " + content.slice(0, 1500) });
+        await sockRef.sendMessage(MAIN_GROUP_JID(), { text: relayLabel(chatTitleText, name) + ": " + content.slice(0, 1500) });
         console.log(logTag + " " + label + " -> WA relayed (" + content.length + " chars)");
         return true;
     }
@@ -649,39 +649,39 @@ function createBridge(cfg) {
         if (!(await relayGate(true))) return false;
         try {
             if (media.kind === "sticker") {
-                await sockRef.sendMessage(SYNDICATE_JID(), { text: cap });
-                await sockRef.sendMessage(SYNDICATE_JID(), { sticker: buffer });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { text: cap });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { sticker: buffer });
             } else if (media.kind === "sticker-animated") {
                 const webp = await webmToAnimatedSticker(buffer);
-                await sockRef.sendMessage(SYNDICATE_JID(), { text: cap });
-                if (webp) await sockRef.sendMessage(SYNDICATE_JID(), { sticker: webp });
-                else await sockRef.sendMessage(SYNDICATE_JID(), { video: buffer, gifPlayback: true });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { text: cap });
+                if (webp) await sockRef.sendMessage(MAIN_GROUP_JID(), { sticker: webp });
+                else await sockRef.sendMessage(MAIN_GROUP_JID(), { video: buffer, gifPlayback: true });
             } else if (media.kind === "sticker-tgs") {
                 const webp = await tgsToAnimatedSticker(buffer);
                 if (webp) {
-                    await sockRef.sendMessage(SYNDICATE_JID(), { text: cap });
-                    await sockRef.sendMessage(SYNDICATE_JID(), { sticker: webp });
+                    await sockRef.sendMessage(MAIN_GROUP_JID(), { text: cap });
+                    await sockRef.sendMessage(MAIN_GROUP_JID(), { sticker: webp });
                 } else {
                     // Conversion failed — honest note fallback.
-                    await sockRef.sendMessage(SYNDICATE_JID(), {
+                    await sockRef.sendMessage(MAIN_GROUP_JID(), {
                         text: head + ": sent an animated sticker (Telegram lottie stickers cannot be shown on WhatsApp)." +
                             (caption ? " \u2014 " + caption.slice(0, 900) : ""),
                     });
                 }
             } else if (media.kind === "photo") {
-                await sockRef.sendMessage(SYNDICATE_JID(), { image: buffer, caption: cap });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { image: buffer, caption: cap });
             } else if (media.kind === "video") {
-                await sockRef.sendMessage(SYNDICATE_JID(), { video: buffer, caption: cap });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { video: buffer, caption: cap });
             } else if (media.kind === "gif") {
-                await sockRef.sendMessage(SYNDICATE_JID(), { video: buffer, gifPlayback: true, caption: cap });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { video: buffer, gifPlayback: true, caption: cap });
             } else if (media.kind === "voice") {
-                await sockRef.sendMessage(SYNDICATE_JID(), { text: cap });
-                await sockRef.sendMessage(SYNDICATE_JID(), { audio: buffer, ptt: true, mimetype: media.mime || "audio/ogg; codecs=opus" });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { text: cap });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { audio: buffer, ptt: true, mimetype: media.mime || "audio/ogg; codecs=opus" });
             } else if (media.kind === "audio") {
-                await sockRef.sendMessage(SYNDICATE_JID(), { text: cap });
-                await sockRef.sendMessage(SYNDICATE_JID(), { audio: buffer, mimetype: media.mime || "audio/mpeg" });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { text: cap });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { audio: buffer, mimetype: media.mime || "audio/mpeg" });
             } else {
-                await sockRef.sendMessage(SYNDICATE_JID(), {
+                await sockRef.sendMessage(MAIN_GROUP_JID(), {
                     document: buffer,
                     fileName: media.fileName || "file",
                     mimetype: media.mime || "application/octet-stream",
@@ -693,7 +693,7 @@ function createBridge(cfg) {
         } catch (e) {
             console.error(logTag + " media relay send failed (" + media.kind + "):", e.message);
             try {
-                await sockRef.sendMessage(SYNDICATE_JID(), { text: head + ": sent a " + media.kind.replace("sticker-animated", "sticker").replace("sticker-tgs", "sticker") + " that could not be relayed to WhatsApp." });
+                await sockRef.sendMessage(MAIN_GROUP_JID(), { text: head + ": sent a " + media.kind.replace("sticker-animated", "sticker").replace("sticker-tgs", "sticker") + " that could not be relayed to WhatsApp." });
             } catch (e2) {}
             return false;
         }
@@ -704,7 +704,7 @@ function createBridge(cfg) {
     async function relayNoteToWhatsApp(chatTitleText, name, note, caption) {
         const text = relayLabel(chatTitleText, name) + ": " + note + (caption ? " — " + caption.slice(0, 900) : "");
         if (!(await relayGate(true))) return false;
-        await sockRef.sendMessage(SYNDICATE_JID(), { text });
+        await sockRef.sendMessage(MAIN_GROUP_JID(), { text });
         console.log(logTag + " " + label + " -> WA relayed note");
         return true;
     }

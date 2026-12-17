@@ -1,6 +1,6 @@
-// pschat.js — .pschat on/off/status: Owner only. Professor and
-// proposta keep talking in the PS group when ON; OFF = normal.
-const { isOwner, psChat, professorConfigured } = require("../utils/psBridge");
+// pschat.js — .pschat on/off/status: Owner only. owner and
+// ps1 keep talking in the PS group when ON; OFF = normal.
+const { isOwner, psChat, ps2Configured } = require("../utils/psBridge");
 let chatOverride = null; // test hook only
 const cmd = {
     name: "pschat",
@@ -11,7 +11,7 @@ const cmd = {
         if (!["on", "off", "status"].includes(action)) {
             return await sock.sendMessage(sender, { text: "Usage: .pschat on/off/status" }, { quoted: msg });
         }
-        if (!chatOverride && !professorConfigured()) {
+        if (!chatOverride && !ps2Configured()) {
             return await sock.sendMessage(sender, { text: "🎮 Second PS bridge is not configured yet." }, { quoted: msg });
         }
         try {

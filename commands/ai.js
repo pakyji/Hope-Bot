@@ -8,7 +8,7 @@ module.exports = B.safe("ai", "General AI assistant. Usage: .ai <your message>",
             "🤖 *AI Assistant*\nUsage: .ai <your question or task>\nExample: .ai give me a business idea I can start with little money");
     }
     return B.aiReply(sock, msg, sender, input,
-        "You are Hope Bot, the friendly AI assistant of The Syndicate WhatsApp group. " +
+        "You are Hope Bot, the friendly AI assistant of the community WhatsApp group. " +
         "Help with whatever the user asks: ideas, writing, advice, explanations, brainstorming, planning. " +
         "Always reply in English only, even if the user writes in another language. " +
         "Be warm, direct and genuinely useful — no filler, no repeating the question. " +

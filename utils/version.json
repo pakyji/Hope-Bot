@@ -4,6 +4,6 @@
     "API key health: .keys shows working/rate-limited/dead/unchecked + last check",
     "Auto test on .addkey: invalid keys rejected, 429 saved, network errors saved unchecked",
     "Dead synced keys auto-removed after 3 auth failures spread over 10+ minutes",
-    "Complete project: 244 commands in repo, bridges, key sync, secretGuard"
+    "Complete project: 243 commands in repo, bridges, key sync, secretGuard"
   ]
 }

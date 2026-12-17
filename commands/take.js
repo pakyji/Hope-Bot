@@ -50,7 +50,7 @@ module.exports = B.safe("take",
         const content = quotedContent(msg);
         if (!content || (!content.stickerMessage && !content.imageMessage)) {
             return B.send(sock, msg, sender,
-                "🏷️ Reply to a sticker or image and type:\n.take Pack Name | Author\nExample: .take Syndicate | Professor");
+                "🏷️ Reply to a sticker or image and type:\n.take Pack Name | Author\nExample: .take community | owner");
         }
         const raw = args.join(" ").trim();
         const [packPart, authorPart] = raw.split("|").map(s => (s || "").trim());

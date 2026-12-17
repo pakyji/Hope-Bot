@@ -1,11 +1,11 @@
 // pin.js — pin a message on WhatsApp and every bridge.
-//   .pin <message>            Professor only: the message is sent and
+//   .pin <message>            owner only: the message is sent and
 //                             pinned on WhatsApp, Telegram .t/.t2/.t3
 //                             and Discord .d; PS gets the message with
 //                             an honest note (PS has no pin feature).
 //                             Optional trailing duration: .pin <message> 7d
 //   .pin (reply/quoted)       Old behaviour: pin the quoted WhatsApp
-//                             message (group admin). If Professor does
+//                             message (group admin). If owner does
 //                             it and the quoted message has text, that
 //                             text is also sent + pinned on the bridges.
 //   .pin 24h|7d|30d (quoted)  Same, with a WhatsApp pin duration.
@@ -52,7 +52,7 @@ async function pinOnWhatsApp(sock, sender, key, label) {
     }
 }
 
-module.exports = B.safe("pin", "Pin a message everywhere (Professor): .pin <message> — WhatsApp + Telegram + Discord pinned, PS noted. Reply .pin [24h|7d|30d] pins the quoted message", async (sock, msg, sender, args) => {
+module.exports = B.safe("pin", "Pin a message everywhere (owner): .pin <message> — WhatsApp + Telegram + Discord pinned, PS noted. Reply .pin [24h|7d|30d] pins the quoted message", async (sock, msg, sender, args) => {
     const words = (args || []).slice();
     let label = "7d";
     // Trailing duration token, e.g. ".pin hello everyone 7d".
@@ -65,7 +65,7 @@ module.exports = B.safe("pin", "Pin a message everywhere (Professor): .pin <mess
     const text = words.join(" ").trim().slice(0, 900);
     const key = quotedKey(sock, msg, sender);
 
-    // Message mode: .pin <message> — Professor only, all bridges.
+    // Message mode: .pin <message> — owner only, all bridges.
     if (text) {
         if (!(await B.requireOwner(sock, msg, sender))) return;
         const lines = ["📌 Pinning everywhere..."];
@@ -89,11 +89,11 @@ module.exports = B.safe("pin", "Pin a message everywhere (Professor): .pin <mess
         return B.send(sock, msg, sender, lines.join("\n"));
     }
 
-    // Quoted mode: old WhatsApp pin (+ bridges for Professor).
+    // Quoted mode: old WhatsApp pin (+ bridges for the owner).
     if (!key) {
         return B.send(sock, msg, sender,
             "📌 Usage:\n" +
-            ".pin <message> — Professor only: send + pin on WhatsApp, Telegram and Discord (PS has no pin)\n" +
+            ".pin <message> — owner only: send + pin on WhatsApp, Telegram and Discord (PS has no pin)\n" +
             "Reply to a message with .pin — pin that message here (group admin). Duration: .pin 24h / .pin 7d / .pin 30d");
     }
     if (String(sender).endsWith("@g.us") && !(await B.requireAdmin(sock, msg, sender))) return;

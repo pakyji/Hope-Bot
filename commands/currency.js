@@ -44,7 +44,7 @@ async function fetchXeRate(from, to) {
         redirect: "follow",
         signal: AbortSignal.timeout(20000),
         headers: {
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130 Safari/537.36",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chlondon/130 Safari/537.36",
             "Accept-Language": "en-US",
         },
     });

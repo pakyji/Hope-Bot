@@ -1,5 +1,5 @@
 // .wikipedia — short Wikipedia summary (REST summary API, free, no key).
-// Usage: .wikipedia <topic>            Example: .wikipedia Pakistan
+// Usage: .wikipedia <topic>            Example: .wikipedia Canada
 //        .wikipedia <lang>:<topic>    another language edition (any lang code works)
 // Falls back to Wikipedia search when the exact title does not exist.
 const B = require("../utils/bigPack");
@@ -21,7 +21,7 @@ async function searchTitle(lang, query) {
 
 module.exports = B.safe("wikipedia", "Wikipedia summary. Usage: .wikipedia <topic> (<lang>:<topic> for another language)", async (sock, msg, sender, args) => {
     if (!args.length) {
-        return B.send(sock, msg, sender, "Usage: .wikipedia <topic>\nExample: .wikipedia Pakistan\nAnother language: .wikipedia ur:Pakistan");
+        return B.send(sock, msg, sender, "Usage: .wikipedia <topic>\nExample: .wikipedia Canada\nAnother language: .wikipedia ur:Canada");
     }
     let lang = "en";
     let query = args.join(" ").trim();

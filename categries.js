@@ -1,5 +1,5 @@
 // ==========================================
-// THE SYNDICATE - Complete Categories & Menu Module
+// HOPE BOT - Complete Categories & Menu Module
 // ==========================================
 
 const DEFAULT_CATEGORIES = {
@@ -19,7 +19,7 @@ const DEFAULT_CATEGORIES = {
 // Multi-language translations for category headers and UI elements
 const MENU_LOCALES = {
     en: {
-        title: "THE SYNDICATE",
+        title: "HOPE BOT",
         mainMenu: "MAIN MENU",
         lang: "LANG",
         prefix: "PREFIX",
@@ -78,7 +78,7 @@ function registerNewCommand(commandName, categoryName = null, customCategories =
     
     if (!categories[targetCat].includes(cleanCmd)) {
         categories[targetCat].push(cleanCmd);
-        console.log(`[SYNDICATE] Command '${cleanCmd}' automatically added to category '${targetCat}'.`);
+        console.log(`[HOPE] Command '${cleanCmd}' automatically added to category '${targetCat}'.`);
     }
     
     return categories;

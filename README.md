@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="assets/readme-banner.jpg" alt="Hope Bot" width="720">
+<img src="assets/banner.webp" alt="Hope Bot" width="640">
 
 # Hope Bot
 
-**The Syndicate WhatsApp bot — 244 commands, one session, live in minutes.**
+**WhatsApp bot — 243 commands, one session, live in minutes.**
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
 [![Version](https://img.shields.io/badge/Version-1.3.1-25d366?style=for-the-badge)](#commands)
-[![Commands](https://img.shields.io/badge/Commands-244-f0b429?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-243-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -65,7 +65,7 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
 ## Features
 
-- **244 commands** in this repo — AI chat, media downloaders, group admin,
+- **243 commands** in this repo — AI chat, media downloaders, group admin,
   fun and games, tools, economy and levels, converters, owner tools.
   Send `.help` for the full grouped list and `.menu` for the animated menu
   (the menu style and video change every time you open it).
@@ -169,7 +169,7 @@ Set these on your deployment. Names only — never commit real values.
 | `OWNER_NUMBER` | Recommended | Your number with country code, no `+`. Owner checks and contact card. |
 | `CLEAR_NUMBERS` | Optional | Numbers allowed to use owner-only commands, comma-separated. |
 | `BLOCKED_NUMBERS` | Optional | Numbers the bot never replies to, comma-separated. |
-| `SYNDICATE_GROUP_JID` / `WA_SYNDICATE_JID` | Optional | Main group JID fallback when `.setmain` is not set. |
+| `MAIN_GROUP_JID` / `MAIN_GROUP_JID` | Optional | Main group JID fallback when `.setmain` is not set. |
 | `CHANNEL_INVITE` | Optional | WhatsApp channel invite code for `.channel`. |
 | `GROUP_INVITE_CODE` | Optional | Group invite code used by auto-rejoin. |
 | `DATABASE_URL` | Optional | Neon/Postgres URL for memory and encrypted key sync. |
@@ -184,13 +184,15 @@ Set these on your deployment. Names only — never commit real values.
 | `DISCORD_TOKEN` | Optional | Discord bot token for the `.d` bridge. |
 | `DISCORD_CHANNEL_ID` | Optional | Discord channel the bridge reads and posts to. |
 | `PS_BRIDGE_URL` + `BRIDGE_SECRET` | Optional | First PlayStation bridge endpoint and shared secret. |
-| `PROFESSOR_BRIDGE_URL` + `PROFESSOR_BRIDGE_SECRET` | Optional | Second PlayStation bridge endpoint and secret. |
+| `PS2_BRIDGE_URL` + `PS2_BRIDGE_SECRET` | Optional | Second PlayStation bridge endpoint and secret. |
 | `UPDATE_NOTIFY` | Optional | `on` re-enables automatic update notifications (default off). |
+| `TIMEZONE` | Optional | IANA timezone for reminders and dates (default `UTC`). |
+| `WEATHER_PLACE` | Optional | Default city for weather replies (default `London`). |
 | `PORT` | Optional | HTTP port for the session/bridge server. |
 
 ## Commands
 
-244 commands in this repo. Send `.help` in WhatsApp for the full list,
+243 commands in this repo. Send `.help` in WhatsApp for the full list,
 `.menu` for the animated menu, `.help <name>` for one command.
 
 | Category | Examples |
@@ -224,7 +226,7 @@ Set these on your deployment. Names only — never commit real values.
 ## Project layout
 
 ```text
-commands/   244 command files, one per command
+commands/   243 command files, one per command
 utils/      bridges, key sync, secret guard, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point
@@ -236,7 +238,7 @@ aiCombo.js  multi-provider AI routing with key rotation and fallback
 
 <div align="center">
 
-**Hope Bot** · The Syndicate
+**Hope Bot** · the community
 
 [Get a session](https://getbotsession.vercel.app/) ·
 [Deploy on Bot-Hosting — 30% off your first payment](https://bot-hosting.net/?aff=professor) ·

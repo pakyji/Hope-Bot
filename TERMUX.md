@@ -1,8 +1,8 @@
-# Running The Syndicate bot on Termux (phone, free, 24/7)
+# Running the community bot on Termux (phone, free, 24/7)
 
 The bot runs on your phone inside Termux (Ubuntu via proot-distro, the same
 setup you use for Muse). No browser, no approval popups — once it is running
-it stays connected to WhatsApp and replies in the Syndicate group instantly.
+it stays connected to WhatsApp and replies in the community group instantly.
 
 ## 1. Get the code on your phone
 
@@ -10,8 +10,8 @@ Download the zip and extract it in Termux, for example:
 
 ```bash
 cd ~
-unzip syndicate-bot-termux.zip -d syndicate-bot
-cd syndicate-bot
+unzip community-bot-termux.zip -d community-bot
+cd community-bot
 ```
 
 ## 2. Install Node and dependencies
@@ -33,7 +33,7 @@ AI_API_KEY=your-meta-api-key-here
 AI_API_BASE_URL=https://api.meta.ai/v1/chat/completions
 AI_MODEL=muse-spark-1.3
 AUTO_REPLY=true
-AUTO_REPLY_GROUPS=The Syndicate
+AUTO_REPLY_GROUPS=the community
 OWNER_NUMBER=39xxxxxxxxxx
 ```
 
@@ -68,9 +68,9 @@ phone restarts, run step 4 again (no new pairing needed).
 
 ## What auto-reply does
 
-- Only replies in groups listed in `AUTO_REPLY_GROUPS` (default: `The Syndicate`).
-- Answers any topic as Hope Bot — short, natural replies, Roman Urdu when the
-  message is Roman Urdu. - Never makes promises or commitments, never agrees to rota changes in the
+- Only replies in groups listed in `AUTO_REPLY_GROUPS` (default: `the community`).
+- Answers any topic as Hope Bot — short, natural replies, Londonn Urdu when the
+  message is Londonn Urdu. - Never makes promises or commitments, never agrees to rota changes in the
   group, never shares private details. Ignores the bot's own messages and
   simple acknowledgements like "ok".
 - Toggle it with `AUTO_REPLY=true/false` in `.env` or `config.json` →

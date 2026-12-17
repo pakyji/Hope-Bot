@@ -1,5 +1,5 @@
 // .weather — current weather for a city (Open-Meteo, met.no / wttr.in fallback).
-// Example: .weather Rome  |  .weather Karachi  |  .weather New York
+// Example: .weather London  |  .weather Dubai  |  .weather New York
 const { weather } = require("../tools");
 
 module.exports = {
@@ -8,7 +8,7 @@ module.exports = {
     async execute(sock, msg, sender, args) {
         if (!args.length) {
             return await sock.sendMessage(sender, {
-                text: "Usage: .weather <city>\nExample: .weather Rome"
+                text: "Usage: .weather <city>\nExample: .weather London"
             }, { quoted: msg });
         }
         try {

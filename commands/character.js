@@ -5,7 +5,7 @@ module.exports = B.safe("character", "Create a character profile. Usage: .charac
     const input = (args || []).join(" ").trim();
     if (!input) {
         return B.send(sock, msg, sender,
-            "🧑 *Character*\nUsage: .character <what the character should be like>\nExample: .character a 27-year-old girl who lives in Rome, sharp-minded, secret agent");
+            "🧑 *Character*\nUsage: .character <what the character should be like>\nExample: .character a 27-year-old girl who lives in London, sharp-minded, secret agent");
     }
     return B.aiReply(sock, msg, sender,
         "Create an original character based on this brief: " + input,
