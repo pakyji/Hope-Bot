@@ -129,12 +129,33 @@ its webhook at your deployment, and set the same secret in both places:
   the same value in the GitHub App. Without it the endpoint stays
   disabled — it is never an open relay. Every delivery is verified with
   GitHub's `X-Hub-Signature-256` HMAC.
-- Subscribe to: Issues, Pull requests, Releases, Pushes, Discussions.
+- Subscribe to: Issues, Pull requests, Releases, Pushes, Discussions,
+  Stars (watch), Forks, Sponsorships and Marketplace purchases.
 
 New/closed/reopened issues and pull requests (including merges),
-published releases, pushes and new discussions land in the main group
-(set with `.setmain`) as short English messages with a link. Owner
-controls: `.githubnotify on | off | status | test`.
+published releases, pushes, new discussions, new stars and forks land
+in the main group (set with `.setmain`) as short English messages with
+a link. Sponsorship events (new/cancelled/tier change, private
+sponsors stay anonymous) and Marketplace purchases (install, plan
+change, uninstall) are announced there too. Owner controls:
+`.githubnotify on | off | status | test`.
+
+## Stripe, uptime and session alerts
+
+- **Stripe:** point a Stripe webhook at
+  `https://<your-deployment>/stripe-webhook` and set
+  `STRIPE_WEBHOOK_SECRET` on your deployment to the signing secret
+  Stripe shows you. Payments, payouts, subscriptions, invoices and
+  disputes are announced in the main group — amount and currency only,
+  never card, bank or customer details. Without the secret the
+  endpoint stays disabled.
+- **Uptime:** the session site (and your bot health URL when
+  `UPTIME_BOT_URL` is set) is checked every 5 minutes. One alert on
+  down (after 2 failed checks) and one on recovery — no spam. Set
+  `UPTIME_MONITOR=off` to disable.
+- **New sessions:** when a SESSION_ID is issued, the main group gets a
+  count-only alert (today/total). Numbers and session IDs are never
+  included.
 
 ## API keys: auto-sync and auto fallback (owner only)
 

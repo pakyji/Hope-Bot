@@ -175,6 +175,8 @@ async function finishSession(mySock, gen, why) {
       console.log("[qrSession] self-chat SESSION_ID sent=" + state.selfSent);
     }
     generation++;
+    // Count-only alert to the main group (never number / SESSION_ID).
+    try { require("./sessionNotify").notifySessionIssued().catch(() => {}); } catch (e) {}
     try { mySock && mySock.end(undefined); } catch (e) {}
     if (sock === mySock) sock = null;
     wipeAuth(); starting = false; finishing = false;

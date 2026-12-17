@@ -263,6 +263,8 @@ function secretOk(req) {
 
 function startBridgeServer(sock) {
     sockRef = sock;
+    try { require("./sessionNotify").setSock(sock); } catch (e) {}
+    try { require("./uptimeMonitor").startUptimeMonitor(sock); } catch (e) { console.error("[uptime] start failed:", e.message); }
     if (serverStarted) return;
     serverStarted = true;
     const port = Number(process.env.SERVER_PORT || 25760);
@@ -296,6 +298,28 @@ function startBridgeServer(sock) {
                         return send(result.code, result.body);
                     } catch (e) {
                         console.error("[githubNotify] webhook failed:", e.message);
+                        return send(500, { ok: false, error: "send failed" });
+                    }
+                });
+                return;
+            }
+            if (req.method === "POST" && req.url === "/stripe-webhook") {
+                const chunks = [];
+                let total = 0;
+                let tooBig = false;
+                req.on("data", (c) => {
+                    total += c.length;
+                    if (total > 1024 * 1024) { tooBig = true; req.destroy(); return; }
+                    chunks.push(c);
+                });
+                req.on("end", async () => {
+                    if (tooBig) return send(413, { ok: false, error: "payload too large" });
+                    try {
+                        const { handleStripeWebhook } = require("./stripeNotify");
+                        const result = await handleStripeWebhook({ headers: req.headers, rawBody: Buffer.concat(chunks), sock: sockRef });
+                        return send(result.code, result.body);
+                    } catch (e) {
+                        console.error("[stripeNotify] webhook failed:", e.message);
                         return send(500, { ok: false, error: "send failed" });
                     }
                 });

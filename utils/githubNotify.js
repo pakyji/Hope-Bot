@@ -117,6 +117,42 @@ function formatEvent(event, p) {
         const d = p.discussion || {};
         return `💬 *${repo}* new discussion #${d.number || ""}\n${cleanTitle(d.title)}\nby ${who}\n${d.html_url || ""}`.trim();
     }
+    if (event === "watch" && action === "started") {
+        const stars = p.repository && p.repository.stargazers_count;
+        return `⭐ *${repo}* new star\nby ${who}${stars != null ? "\nTotal stars: " + stars : ""}\n${(p.repository && p.repository.html_url) || ""}`.trim();
+    }
+    if (event === "fork") {
+        const f = p.forkee || {};
+        return `🍴 *${repo}* forked\nby ${who}\n${f.html_url || ""}`.trim();
+    }
+    if (event === "sponsorship") {
+        const s = p.sponsorship || {};
+        const tier = s.tier || {};
+        const sponsor = s.privacy_level === "private" ? "a private sponsor"
+            : (s.sponsor && s.sponsor.login) || who;
+        const amount = tier.monthly_price_in_dollars != null ? "$" + tier.monthly_price_in_dollars + "/month" : "";
+        const tierName = cleanTitle(tier.name || "");
+        const detail = [tierName, amount].filter(Boolean).join(" · ");
+        if (action === "created") return `♥ *New sponsor!*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "cancelled") return `💔 *Sponsorship cancelled*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "tier_changed" || action === "pending_tier_change") return `♥ *Sponsor tier changed*\n${sponsor}${detail ? "\nNow: " + detail : ""}`.trim();
+        if (action === "pending_cancellation") return `⚠️ *Sponsorship ending soon*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "edited") return `♥ *Sponsorship updated*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
+        return null;
+    }
+    if (event === "marketplace_purchase") {
+        const m = p.marketplace_purchase || {};
+        const plan = m.plan || {};
+        const account = (m.account && m.account.login) || who;
+        const price = plan.monthly_price_in_cents ? "$" + (plan.monthly_price_in_cents / 100).toFixed(2) + "/month"
+            : plan.yearly_price_in_cents ? "$" + (plan.yearly_price_in_cents / 100).toFixed(2) + "/year" : "Free";
+        const detail = [cleanTitle(plan.name || ""), price].filter(Boolean).join(" · ");
+        if (action === "purchased") return `🛒 *Marketplace install!*\n${account}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "cancelled") return `🛒 *Marketplace uninstall*\n${account}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "changed" || action === "pending_change") return `🛒 *Marketplace plan changed*\n${account}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "pending_change_cancelled") return `🛒 *Marketplace pending change cancelled*\n${account}`.trim();
+        return null;
+    }
     return null;
 }
 
@@ -142,10 +178,6 @@ async function handleGithubWebhook({ headers, rawBody, sock }) {
     if (rememberDelivery(delivery)) return { code: 200, body: { ok: true, duplicate: true } };
 
     if (event === "ping") return { code: 200, body: { ok: true, pong: true } };
-    if (event === "marketplace_purchase") {
-        console.log("[githubNotify] marketplace_purchase:", String(payload.action || ""), (payload.marketplace_purchase && payload.marketplace_purchase.plan && payload.marketplace_purchase.plan.name) || "");
-        return { code: 200, body: { ok: true, logged: true } };
-    }
     if (!isEnabled()) return { code: 200, body: { ok: true, skipped: "disabled" } };
 
     const text = formatEvent(event, payload);
