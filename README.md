@@ -4,12 +4,12 @@
 
 # Hope Bot
 
-**WhatsApp bot — 243 commands, one session, live in minutes.**
+**WhatsApp bot — 244 commands, one session, live in minutes.**
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Version](https://img.shields.io/badge/Version-1.3.2-25d366?style=for-the-badge)](#commands)
-[![Commands](https://img.shields.io/badge/Commands-243-f0b429?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.3.3-25d366?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-244-f0b429?style=for-the-badge)](#commands)
 [![License: MIT](https://img.shields.io/badge/License-MIT-25d366?style=for-the-badge)](LICENSE)
 
 ### Get your session first
@@ -66,7 +66,7 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
 ## Features
 
-- **243 commands** in this repo — AI chat, media downloaders, group admin,
+- **244 commands** in this repo — AI chat, media downloaders, group admin,
   fun and games, tools, economy and levels, converters, owner tools.
   Send `.help` for the full grouped list and `.menu` for the animated menu
   (the menu style and video change every time you open it).
@@ -116,6 +116,24 @@ converted to animated WebP stickers on WhatsApp.
 
 Bridge credentials are set by environment variable name only — see the
 table below. Never commit a token, session string or ID to the repo.
+
+## GitHub notifications
+
+Get GitHub activity in your WhatsApp main group. Install the GitHub App
+on your repositories (read-only: Metadata, Issues, Pull requests), point
+its webhook at your deployment, and set the same secret in both places:
+
+- Webhook URL: `https://<your-deployment>/github-webhook`
+- Webhook secret: set `GITHUB_WEBHOOK_SECRET` on your deployment and use
+  the same value in the GitHub App. Without it the endpoint stays
+  disabled — it is never an open relay. Every delivery is verified with
+  GitHub's `X-Hub-Signature-256` HMAC.
+- Subscribe to: Issues, Pull requests, Releases, Pushes, Discussions.
+
+New/closed/reopened issues and pull requests (including merges),
+published releases, pushes and new discussions land in the main group
+(set with `.setmain`) as short English messages with a link. Owner
+controls: `.githubnotify on | off | status | test`.
 
 ## API keys: auto-sync and auto fallback (owner only)
 
@@ -186,6 +204,7 @@ Set these on your deployment. Names only — never commit real values.
 | `DISCORD_CHANNEL_ID` | Optional | Discord channel the bridge reads and posts to. |
 | `PS_BRIDGE_URL` + `BRIDGE_SECRET` | Optional | First PlayStation bridge endpoint and shared secret. |
 | `PS2_BRIDGE_URL` + `PS2_BRIDGE_SECRET` | Optional | Second PlayStation bridge endpoint and secret. |
+| `GITHUB_WEBHOOK_SECRET` | Optional | Secret for the `/github-webhook` endpoint (GitHub notifications). Same value in the GitHub App. |
 | `UPDATE_NOTIFY` | Optional | `on` re-enables automatic update notifications (default off). |
 | `TIMEZONE` | Optional | IANA timezone for reminders and dates (default `UTC`). |
 | `WEATHER_PLACE` | Optional | Default city for weather replies (default `London`). |
@@ -193,7 +212,7 @@ Set these on your deployment. Names only — never commit real values.
 
 ## Commands
 
-243 commands in this repo. Send `.help` in WhatsApp for the full list,
+244 commands in this repo. Send `.help` in WhatsApp for the full list,
 `.menu` for the animated menu, `.help <name>` for one command.
 
 | Category | Examples |
@@ -227,7 +246,7 @@ Set these on your deployment. Names only — never commit real values.
 ## Project layout
 
 ```text
-commands/   243 command files, one per command
+commands/   244 command files, one per command
 utils/      bridges, key sync, secret guard, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point

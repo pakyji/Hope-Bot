@@ -279,6 +279,28 @@ function startBridgeServer(sock) {
             if (req.method === "GET" && req.url === "/bridge/health") {
                 return send(200, { ok: true, bridge: "gay", configured: Boolean(process.env.BRIDGE_SECRET) });
             }
+            if (req.method === "POST" && req.url === "/github-webhook") {
+                const chunks = [];
+                let total = 0;
+                let tooBig = false;
+                req.on("data", (c) => {
+                    total += c.length;
+                    if (total > 1024 * 1024) { tooBig = true; req.destroy(); return; }
+                    chunks.push(c);
+                });
+                req.on("end", async () => {
+                    if (tooBig) return send(413, { ok: false, error: "payload too large" });
+                    try {
+                        const { handleGithubWebhook } = require("./githubNotify");
+                        const result = await handleGithubWebhook({ headers: req.headers, rawBody: Buffer.concat(chunks), sock: sockRef });
+                        return send(result.code, result.body);
+                    } catch (e) {
+                        console.error("[githubNotify] webhook failed:", e.message);
+                        return send(500, { ok: false, error: "send failed" });
+                    }
+                });
+                return;
+            }
             if (req.method === "POST" && req.url === "/bridge/wa-send") {
                 if (!secretOk(req)) return send(401, { ok: false, error: "unauthorized" });
                 const chunks = [];
