@@ -4,7 +4,7 @@ const { isOwner, psChat, professorConfigured } = require("../utils/psBridge");
 let chatOverride = null; // test hook only
 const cmd = {
     name: "pschat",
-    description: "Professor-psaccount chat toggle: .pschat on/off/status",
+    description: "PS group chat toggle: .pschat on/off/status",
     async execute(sock, msg, sender, args) {
         if (!(await isOwner(sock, msg))) return;
         const action = String((args && args[0]) || "status").toLowerCase();
@@ -12,17 +12,17 @@ const cmd = {
             return await sock.sendMessage(sender, { text: "Usage: .pschat on/off/status" }, { quoted: msg });
         }
         if (!chatOverride && !professorConfigured()) {
-            return await sock.sendMessage(sender, { text: "🎮 Professor bridge is not configured yet." }, { quoted: msg });
+            return await sock.sendMessage(sender, { text: "🎮 Second PS bridge is not configured yet." }, { quoted: msg });
         }
         try {
             const out = chatOverride ? await chatOverride(action) : await psChat(action);
             const state = out.pschat ? "ON ✅" : "OFF ❌";
             const text = action === "status"
                 ? "🎮 PS chat is " + state
-                : "🎮 PS chat turned " + state + (out.pschat ? "\nProfessor and psaccount will keep talking." : "\nBack to normal.");
+                : "🎮 PS chat turned " + state + (out.pschat ? "\nBoth PS accounts will keep talking." : "\nBack to normal.");
             await sock.sendMessage(sender, { text }, { quoted: msg });
         } catch (e) {
-            await sock.sendMessage(sender, { text: "❌ Could not reach Professor (" + e.message + "). Try again in a bit." }, { quoted: msg });
+            await sock.sendMessage(sender, { text: "❌ Could not reach the second PS bridge (" + e.message + "). Try again in a bit." }, { quoted: msg });
         }
     },
 };

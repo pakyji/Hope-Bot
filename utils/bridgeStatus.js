@@ -37,7 +37,7 @@ function psLine(ps) {
     if (!ps || !ps.configured) return "🎮 .ps PS group: idle — bridge not configured";
     if (ps.relay === true) return "🎮 .ps PS group: connected ✅ · relay ON (.psrelay off to stop)";
     if (ps.relay === false) return "🎮 .ps PS group: connected ✅ · relay OFF (.psrelay on to start)";
-    return "🎮 .ps PS group: configured · relay status unknown (psaccount did not answer)";
+    return "🎮 .ps PS group: configured · relay status unknown (first PS bridge did not answer)";
 }
 
 function buildBridgeStatus(input) {
