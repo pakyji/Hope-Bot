@@ -1,5 +1,5 @@
 // psBridge.js — GAY (WhatsApp) <-> proposta (PSN) bridge.
-// WA -> PS: owner only. `.ps <text>` sends directly (user removed
+// WA -> PS: Owner only. `.ps <text>` sends directly (user removed
 // confirmation 2026-12-16); proposta posts to the PS group.
 // PS -> WA: proposta POSTs /bridge/wa-send (shared secret) and the
 // message lands in the Syndicate WhatsApp group. Read-only relay.
@@ -16,7 +16,7 @@
 const http = require("http");
 const crypto = require("crypto");
 
-const OWNER_SENDER_NUMBER = process.env.OWNER_NUMBER || ""; // only sender allowed
+const OWNER_SENDER_NUMBER = (process.env.OWNER_NUMBER || (process.env.CLEAR_NUMBERS || "").split(",")[0] || "").replace(/\D/g, ""); // only sender allowed (env, never hardcode numbers)
 const { getMainGroupJid } = require("./mainGroup");
 // Relay target = main group (.setmain), env group as fallback.
 function SYNDICATE_JID() { return getMainGroupJid(); }
@@ -166,9 +166,9 @@ function digits(jid) {
     return String(jid || "").split("@")[0].split(":")[0].replace(/\D/g, "");
 }
 
-async function isInayat(sock, msg) {
+async function isOwner(sock, msg) {
     const key = (msg && msg.key) || {};
-    for (const cand of [key.participant, key.participantAlt, key.participantPn, key.remoteJid]) {
+    for (const cand of [key.participant, key.participantAlt, key.participantPn, key.remoteJid, key.remoteJidAlt]) {
         if (cand && digits(cand) === OWNER_SENDER_NUMBER) return true;
     }
     // LID participant in a group: resolve via group metadata.
@@ -196,19 +196,42 @@ function getPending() {
 }
 function clearPending() { pending = null; }
 
-async function sendToPs(text) {
-    const base = (process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
-    const secret = process.env.BRIDGE_SECRET || "";
-    if (!base || !secret) throw new Error("Bridge not configured (PS_BRIDGE_URL/BRIDGE_SECRET missing)");
+// WA -> PS target: "proposta" (default, PS_BRIDGE_URL/BRIDGE_SECRET)
+// or "professor" (PROFESSOR_BRIDGE_URL/PROFESSOR_BRIDGE_SECRET).
+// Both bots post to the same PS Syndicate group; the owner picks who.
+async function sendToPs(text, target) {
+    const prof = String(target || "").toLowerCase() === "professor";
+    const base = (prof ? process.env.PROFESSOR_BRIDGE_URL : process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
+    const secret = prof ? (process.env.PROFESSOR_BRIDGE_SECRET || "") : (process.env.BRIDGE_SECRET || "");
+    if (!base || !secret) throw new Error("Bridge not configured (" + (prof ? "PROFESSOR_BRIDGE_URL/PROFESSOR_BRIDGE_SECRET" : "PS_BRIDGE_URL/BRIDGE_SECRET") + " missing)");
     const res = await fetch(base + "/bridge/ps-send", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
         body: JSON.stringify({ text }),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(50000), // professor bridge waits for actual PS send
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error("proposta bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error((prof ? "professor" : "proposta") + " bridge HTTP " + res.status);
     return data;
+}
+// Professor <-> proposta chat toggle on Professor (secret endpoint).
+// action: "on" | "off" | "status" -> { pschat: boolean }
+async function psChat(action) {
+    const base = (process.env.PROFESSOR_BRIDGE_URL || "").replace(/\/$/, "");
+    const secret = process.env.PROFESSOR_BRIDGE_SECRET || "";
+    if (!base || !secret) throw new Error("Bridge not configured (PROFESSOR_BRIDGE_URL/PROFESSOR_BRIDGE_SECRET missing)");
+    const res = await fetch(base + "/bridge/ps-chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-bridge-secret": secret },
+        body: JSON.stringify({ action: String(action || "status") }),
+        signal: AbortSignal.timeout(10000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error("professor bridge HTTP " + res.status);
+    return { pschat: Boolean(data.pschat) };
+}
+function professorConfigured() {
+    return Boolean(process.env.PROFESSOR_BRIDGE_URL && process.env.PROFESSOR_BRIDGE_SECRET);
 }
 
 // PS relay toggle/status on proposta (secret-protected endpoint).
@@ -289,7 +312,7 @@ function startBridgeServer(sock) {
 }
 
 module.exports = {
-    isInayat, psRelay, psConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, mainGroupJid: SYNDICATE_JID,
+    isOwner, psRelay, psChat, psConfigured, professorConfigured, setPending, getPending, clearPending, sendToPs, startBridgeServer, mainGroupJid: SYNDICATE_JID,
     // Test hooks (not part of the bridge contract).
     handleWaSend,
     _setSock: (s) => { sockRef = s; },

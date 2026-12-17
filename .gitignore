@@ -6,7 +6,11 @@ cookies/
 .env.*
 !.env.example
 settings.json
+data/
 utils/bigState.json
+utils/mainGroup.json
+utils/keyGroup.json
+utils/installedPlugins.json
 ffmpeg
 yt-dlp
 qjs

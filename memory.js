@@ -125,4 +125,23 @@ async function findFact(key, groupJid) {
     ) || null;
 }
 
-module.exports = { loadStore, saveStore, addFact, listFacts, findFact };
+// Save one chat turn to Neon hope_conversation (members, baatein,
+// plans — full history survives restarts). Fire-and-forget.
+async function logConversation(sender, direction, text, groupJid) {
+    if (!db.isConfigured()) return;
+    const t = String(text || "").replace(/[\r\n]+/g, " ").slice(0, 1000).trim();
+    if (!t) return;
+    try {
+        await db.query(
+            "INSERT INTO hope_conversation (group_jid, sender, direction, text) VALUES ($1, $2, $3, $4)",
+            [groupJid || "", String(sender || "").slice(0, 80), direction, t]
+        );
+        await db.query(
+            "DELETE FROM hope_conversation WHERE id NOT IN (SELECT id FROM hope_conversation ORDER BY created_at DESC LIMIT 5000)"
+        );
+    } catch (e) {
+        console.error("[memory] Postgres logConversation failed:", e.message);
+    }
+}
+
+module.exports = { loadStore, saveStore, addFact, listFacts, findFact, logConversation };

@@ -12,7 +12,7 @@
 
 const { chat } = require("./aiCombo");
 const { TOOLS, runTool } = require("./tools");
-const { listFacts, addFact } = require("./memory");
+const { listFacts, addFact, logConversation } = require("./memory");
 
 const HISTORY_TURNS = 10;
 const MAX_TOOL_CALLS = 3; // agent loop (user 2026-12-07): up to 3 tool steps per turn so multi-step tasks finish; plain chat still costs 1 call
@@ -76,6 +76,9 @@ async function learnFromMessage(messageText, pushName, groupJid) {
 // the exchange (preferences, opinions, plans, relationships, habits,
 // jokes, anything personal) and stores them in Neon Postgres.
 async function learnEverything(userText, botReply, pushName, groupJid) {
+    // Neon conversation history: every exchange saved, never blocks.
+    logConversation(pushName, "in", userText, groupJid).catch(() => {});
+    logConversation("Hope Bot", "out", botReply, groupJid).catch(() => {});
     try {
         const name = (pushName || "Someone").trim().split(" ")[0];
         const prompt = `From this WhatsApp chat exchange, extract every fact worth remembering about ${name}. Include preferences, likes/dislikes, opinions, plans, relationships, habits, personal details, jokes they made, and anything that would help reply to them personally later. Reply with ONLY a JSON array, no other text. Each item: {"key": "short_label", "text": "one sentence fact in English"}. Write every fact in English only, even if the chat was in Urdu or Hindi. If nothing is worth remembering, reply with [].\n\n${name}: ${String(userText || "").slice(0, 500)}\nGAY: ${String(botReply || "").slice(0, 500)}`;

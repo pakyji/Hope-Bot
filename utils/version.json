@@ -1,9 +1,11 @@
 {
-  "version": "1.2.2",
+  "version": "1.3.0",
   "features": [
-    ".ping now shows HOPE BOT (was GAY BOT)",
-    ".song main group prompt: 1 all bridges, 2 WhatsApp only, 3 Telegram only, 4 Discord only, 5 PS only; other groups song only",
-    "Short .setmain and .join replies",
-    ".setmain fix: '. setmain' with space works, owner check + logging"
+    "Complete project sync: 244 commands in repo (238 live + 6 convert commands)",
+    "API key sync: .addkey/.keys/.removekey/.setkeygroup with auto-sync and auto fallback rotation",
+    "secretGuard + secretDelete: key messages are never anti-delete reposted and are deleted after add",
+    "Bridges: Telegram .t/.t2/.t3, Discord .d, PS .ps/.professor/.pschat, .all/.bridge/.psrelay/.autotranslate/.bschedule/.pin/.tstickers",
+    "Main group .setmain/.join and .song bridge options 1-5",
+    ".ping shows HOPE BOT"
   ]
 }

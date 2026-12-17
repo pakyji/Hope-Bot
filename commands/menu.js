@@ -74,7 +74,7 @@ ${H("Fun & Games")}
 ${H("Tools & Info")}
 .weather  .search  .calc  .ping  .qr
 .remind  .screenshot  .currency
-.t  .t2  .t3  .d  .ps  .bridge
+.t  .t2  .t3  .d  .ps  .professor  .bridge
 .bschedule  .autotranslate  .psrelay  .tstickers
 .song  .pin  .all
 

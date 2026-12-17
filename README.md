@@ -4,11 +4,12 @@
 
 # Hope Bot
 
-**The Syndicate WhatsApp bot — 234 commands, one session, live in minutes.**
+**The Syndicate WhatsApp bot — 244 commands, one session, live in minutes.**
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
-[![Version](https://img.shields.io/badge/Version-1.1.3-25d366?style=for-the-badge)](#commands) [![Commands](https://img.shields.io/badge/Commands-234-f0b429?style=for-the-badge)](#commands)
+[![Version](https://img.shields.io/badge/Version-1.3.0-25d366?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-244-f0b429?style=for-the-badge)](#commands)
 
 ### Get your session first
 
@@ -24,17 +25,20 @@ appears on the site and is also sent to your own WhatsApp chat.
 
 ## Deploy
 
-> **Recommended:** Bot-Hosting runs Hope Bot 24/7 with no PC needed.
+> **Recommended: deploy on Bot-Hosting — get 30% off your first payment
+> with this link.** It runs Hope Bot 24/7 with no PC needed.
+> (Referral link: you get 30% off your first payment, and the referrer
+> earns 30% of payments for 90 days. Signup alone pays nothing.)
 
 <div align="center">
 
-<a href="https://bot-hosting.net/?aff=professor"><img src="https://img.shields.io/badge/%F0%9F%9A%80%20Deploy%20on%20Bot--Hosting-Recommended-f0b429?style=for-the-badge" alt="Deploy on Bot-Hosting" height="42"></a>
+<a href="https://bot-hosting.net/?aff=professor"><img src="https://img.shields.io/badge/%F0%9F%9A%80%20Deploy%20on%20Bot--Hosting-30%25%20off%20your%20first%20payment-f0b429?style=for-the-badge" alt="Deploy on Bot-Hosting — 30% off your first payment (referral link)" height="52"></a>
 
 <br><br>
 
-<a href="https://heroku.com/deploy?template=https://github.com/pakyji/Hope-Bot"><img src="https://www.herokucdn.com/deploy/button.svg" alt="Deploy to Heroku" height="34"></a>
+<a href="https://me.solare.cc/r/8cdyt8b8"><img src="https://img.shields.io/badge/Deploy%20on%20VPS-Referral%20link-2563eb?style=for-the-badge" alt="Deploy on VPS (referral link)" height="34"></a>
 &nbsp;
-<a href="https://getbotsession.vercel.app/vps.html"><img src="https://img.shields.io/badge/Deploy%20on%20VPS-Guide-2563eb?style=for-the-badge" alt="Deploy on VPS" height="34"></a>
+<a href="https://heroku.com/deploy?template=https://github.com/pakyji/Hope-Bot"><img src="https://www.herokucdn.com/deploy/button.svg" alt="Deploy to Heroku" height="34"></a>
 &nbsp;
 <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/pakyji/Hope-Bot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" height="34"></a>
 
@@ -42,26 +46,9 @@ appears on the site and is also sent to your own WhatsApp chat.
 
 | Platform | How |
 | --- | --- |
-| **Bot-Hosting** | Open the button above, create a Node.js deployment, upload this repo, set `SESSION_ID`, start. |
-| `TELEGRAM_BOT_TOKEN` | Optional | Telegram badge bot token from @BotFather for `.t`. Add the bot to a Telegram group and disable privacy mode in BotFather (/setprivacy -> Disable), or group messages will not relay |
-| `TELEGRAM_BOT_TOKEN_2` | Optional | Second Telegram badge bot token from @BotFather for `.t2` (same privacy-mode note) |
-| `TELEGRAM_API_ID` + `TELEGRAM_API_HASH` | Optional | Own-account userbot fallback (from my.t.org), used only when no bot token is set; log in with `.t login +<number>` in private chat |
-| `TELEGRAM_API_ID_2` + `TELEGRAM_API_HASH_2` | Optional own API app credentials for the second Telegram account (`.t2` userbot). Set both or neither: when neither is set, account 2 falls back to `TELEGRAM_API_ID` + `TELEGRAM_API_HASH`. |
-| `TELEGRAM_BOT_TOKEN_3` / `TELEGRAM_API_ID_3` + `TELEGRAM_API_HASH_3` | Optional | Third Telegram account for `.t3` (badge bot token, or own-account userbot credentials). |
-| Telegram relay | Optional | Chosen-chat messages relay to WhatsApp with a sender label: text, links (including hidden links), stickers, photos, video, voice and documents up to 16 MB. |
-| Bridge status | Optional | `.bridge` shows the real status of every bridge (Telegram `.t`/`.t2`, Discord `.d`, PS `.ps`) in one message. |
-| PS relay | Optional | `.psrelay on/off/status` controls the PS group to WhatsApp auto-relay. |
-| Sticker packs | Optional | `.tstickers <t.me/addstickers/<pack>>` downloads a Telegram sticker pack and sends every sticker one by one as a WhatsApp sticker (oversize stickers are compressed to fit, no ZIP). |
-| All bridges | Optional | `.all <text>` sends one owner message to every connected bridge (Telegram, Discord and PS) at once. |
-| Song on bridges | Optional | `.song <name>` sends the song audio to WhatsApp and every connected bridge (Telegram, Discord and PS). |
-| Pin on bridges | Optional | `.pin` pins the quoted message on WhatsApp and every connected bridge that supports pinning. |
-| TGS stickers | Optional | Telegram TGS (Lottie) stickers are converted to animated WebP stickers on WhatsApp. |
-| Bridge schedules | Optional | `.bschedule` schedules bridge messages for later (owner only). |
-| Auto-translate | Optional | `.autotranslate on/off` auto-translates relayed bridge messages into English. |
-| Third Telegram | Optional | `.t3` connects a third Telegram account (own session and chosen chat, same login flow as `.t`). |
-| Discord / PS media relay | Optional | Discord and PS group media (photos, video, voice, stickers and documents) relay to WhatsApp with a sender label, up to 16 MB. |
+| **Bot-Hosting** (recommended) | Open the big button above — [bot-hosting.net/?aff=professor](https://bot-hosting.net/?aff=professor) (referral link, 30% off your first payment) — create a Node.js deployment, upload this repo, set `SESSION_ID`, start. |
+| **VPS** | Get a VPS with the [VPS referral link](https://me.solare.cc/r/8cdyt8b8), then Node.js 20+ and PM2 keep the bot online. |
 | **Heroku** | Use the Heroku button, fill `SESSION_ID` when asked, then turn on the `worker` dyno. |
-| **VPS** | Follow the [VPS guide](https://getbotsession.vercel.app/vps.html) — Node.js 20+, PM2 keeps it online. |
 | **Cloudflare** | Button included for completeness. Note: Workers cannot hold a long-lived WhatsApp websocket, so run the bot itself on Bot-Hosting, Heroku or a VPS. |
 
 ## Quick start
@@ -76,75 +63,160 @@ npm start
 
 No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
+## Features
+
+- **244 commands** in this repo — AI chat, media downloaders, group admin,
+  fun and games, tools, economy and levels, converters, owner tools.
+  Send `.help` for the full grouped list and `.menu` for the animated menu
+  (the menu style and video change every time you open it).
+- **Natural chat** — call it **hope** in the group and it answers in English,
+  whatever language the message was written in.
+- **Anti-delete** — a deleted message is reposted immediately in the same
+  chat, quoted, with the deleter mentioned. **Anti-view-once** reveals
+  view-once media automatically.
+- **Auto features** — auto-sticker, voice-note transcription, document
+  summary, auto-reel download, welcome/goodbye, greetings, anti-link /
+  anti-spam / anti-flood / anti-badword protection.
+- **Main group** — owner-only `.join <invite link>` and `.setmain` mark one
+  group as the main group: bridge relay messages, bot logs and notifications
+  go there, and `.song` there asks where to send the song
+  (1 = all bridges, 2 = WhatsApp only, 3 = Telegram only, 4 = Discord only,
+  5 = PS only). In every other group `.song` sends only the song.
+- **Channel posting** — `.channel <text>` posts to your WhatsApp channel.
+- **Reminders, screenshots, currency** — `.reminder`, `.screenshot <link>`
+  and `.currency` with live exchange rates.
+- **Gist plugins** — owner-only `.install <gist link>`, `.plugins`,
+  `.remove <name>` with a safety scan; built-in commands cannot be
+  overwritten. Automatic update notifications are off by default
+  (`.forceupdate` announces manually, `UPDATE_NOTIFY=on` re-enables).
+
+## Bridges (Telegram / Discord / PlayStation)
+
+Only the owner can send through the bridges. Relayed messages keep their
+media: text, links (including hidden links), stickers, photos, video,
+voice and documents up to 16 MB. Telegram TGS (Lottie) stickers are
+converted to animated WebP stickers on WhatsApp.
+
+| Command | What it does |
+| --- | --- |
+| `.t` / `.t2` / `.t3` | Send to your chosen Telegram chat (three own-account userbots supported) |
+| `.tstickers <pack link>` | Send a whole Telegram sticker pack, one sticker at a time (no ZIP) |
+| `.d` | Send to your Discord channel |
+| `.ps <text>` | Send to the PS group — reply `1` for Proposta or `2` for Professor |
+| `.ps proposta <text>` / `.ps professor <text>` / `.professor <text>` | Shortcuts for the PS sender choice |
+| `.pschat on/off/status` | Turn the PS group chat relay on or off |
+| `.psrelay on/off/status` | PS group to WhatsApp auto-relay control |
+| `.all <text>` | Send one owner message to every connected bridge at once |
+| `.bridge` | Real status of every bridge in one message |
+| `.autotranslate on/off` | Auto-translate relayed bridge messages into English (default off) |
+| `.bschedule` | Schedule bridge messages for later (owner only) |
+| `.pin` | Pin the quoted message on WhatsApp and every bridge that supports pinning |
+| `.song <name>` | Song audio to WhatsApp and the bridges you choose (see Main group) |
+
+Bridge credentials are set by environment variable name only — see the
+table below. Never commit a token, session string or ID to the repo.
+
+## API keys: auto-sync and auto fallback (owner only)
+
+Add AI provider keys from WhatsApp itself — no panel edits, no restarts:
+
+```text
+.addkey gemini <key>
+.keys
+.removekey gemini 1
+.setkeygroup
+```
+
+- `.addkey <provider> <key>` stores the key encrypted (AES-256-GCM) in your
+  Neon database (`DATABASE_URL` + `KEY_SYNC_SECRET`). Linked bots pick it up
+  within 5 minutes and add it to their rotation automatically.
+- Providers: `nvidia`, `gemini`, `groq`, `openrouter`, `openai`,
+  `nararouter`, `bazaarlink`, `experiential`, `cheaperinference`,
+  `deepseek`, `meta`.
+- **Auto fallback:** if a key fails or hits its limit, the bot tries the
+  next key, then the next provider, in this order:
+  NVIDIA → Gemini → Groq → OpenRouter → OpenAI → NaraRouter → Meta.
+- `.keys` shows counts only, never key values. `.removekey` removes a key
+  from every linked bot.
+- **Secret protection:** key messages are never stored or reposted by
+  anti-delete (secretGuard), and the bot deletes the key message after
+  adding (secretDelete). In a private chat WhatsApp only lets the sender
+  delete-for-everyone, so use a **key group**: create a group with only you
+  and the bot, make the bot admin, send `.setkeygroup` there, then
+  `.addkey` in that group — the bot deletes the key message for everyone.
+  Groups with more than 2 members are refused for safety.
+
 ## Environment
+
+Set these on your deployment. Names only — never commit real values.
 
 | Variable | Required | What it does |
 | --- | --- | --- |
 | `SESSION_ID` | Yes | Your WhatsApp session from the session site. Treat it like a password. |
-| `OWNER_NUMBER` | Recommended | Your number with country code, no `+`. Used for the contact card and owner checks. |
+| `OWNER_NUMBER` | Recommended | Your number with country code, no `+`. Owner checks and contact card. |
 | `CLEAR_NUMBERS` | Optional | Numbers allowed to use owner-only commands, comma-separated. |
-| `NVIDIA_API_KEY` / `GEMINI_API_KEY` | Optional | AI replies, image and voice features. |
-| `GROQ_API_KEY` | Optional | Voice-note transcription. |
+| `BLOCKED_NUMBERS` | Optional | Numbers the bot never replies to, comma-separated. |
+| `SYNDICATE_GROUP_JID` / `WA_SYNDICATE_JID` | Optional | Main group JID fallback when `.setmain` is not set. |
+| `CHANNEL_INVITE` | Optional | WhatsApp channel invite code for `.channel`. |
+| `GROUP_INVITE_CODE` | Optional | Group invite code used by auto-rejoin. |
+| `DATABASE_URL` | Optional | Neon/Postgres URL for memory and encrypted key sync. |
+| `KEY_SYNC_SECRET` | Optional | Secret used to encrypt synced API keys. Keep it private. |
+| `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `NARAROUTER_API_KEY`, `BAZAARLINK_API_KEY`, `EXPERIENTIAL_API_KEY`, `CHEAPERINFERENCE_API_KEY`, `DEEPSEEK_API_KEY` | Optional | AI provider keys (comma-separated for several keys each). Or add them later with `.addkey`. |
+| `AI_API_KEY` / `AI_API_BASE_URL` / `AI_MODEL` | Optional | Meta AI route key, base URL and model. |
+| `ELEVENLABS_API_KEY` | Optional | Voice features. |
+| `TELEGRAM_API_ID` + `TELEGRAM_API_HASH` (+ `_2`, `_3`) | Optional | Own-account Telegram userbots for `.t` / `.t2` / `.t3`. |
+| `TELEGRAM_SESSION` (+ `_2`, `_3`) | Optional | Telegram userbot session strings. Treat like passwords. |
+| `TELEGRAM_BOT_TOKEN` (+ `_2`, `_3`) | Optional | Telegram badge-bot tokens from @BotFather (alternative to userbot). |
+| `TELEGRAM_CHAT_ID` (+ `_2`, `_3`) | Optional | Chosen Telegram chat for each account. |
+| `DISCORD_TOKEN` | Optional | Discord bot token for the `.d` bridge. |
+| `DISCORD_CHANNEL_ID` | Optional | Discord channel the bridge reads and posts to. |
+| `PS_BRIDGE_URL` + `BRIDGE_SECRET` | Optional | PlayStation bridge endpoint and shared secret (Proposta). |
+| `PROFESSOR_BRIDGE_URL` + `PROFESSOR_BRIDGE_SECRET` | Optional | Second PlayStation bridge endpoint and secret (Professor). |
+| `UPDATE_NOTIFY` | Optional | `on` re-enables automatic update notifications (default off). |
+| `PORT` | Optional | HTTP port for the session/bridge server. |
 
 ## Commands
 
-234 commands. Send `.help` in WhatsApp for the full list, `.menu` for the
-animated menu, `.help <name>` for one command.
+244 commands in this repo. Send `.help` in WhatsApp for the full list,
+`.menu` for the animated menu, `.help <name>` for one command.
 
 | Category | Examples |
 | --- | --- |
-| AI & Chat | `.ai` `.ask` `.image` `.translate` `.translatevoice to Urdu <text>` `.vision` |
-| Media & Download | `.reel` `.song` `.sticker` `.gifmaker` `.voice` |
-| Group & Admin | `.tagall` `.kick` `.welcome` `.antilink` `.antidelete` |
+| AI & Chat | `.ai` `.ask` `.image` `.translate` `.vision` `.debug` |
+| Media & Download | `.reel` `.song` `.sticker` `.gifmaker` `.voice` `.ytmp3` |
+| Group & Admin | `.tagall` `.kick` `.welcome` `.antilink` `.antidelete` `.setmain` |
+| Bridges (owner) | `.t` `.t2` `.t3` `.d` `.ps` `.professor` `.all` `.bridge` |
+| API keys (owner) | `.addkey` `.keys` `.removekey` `.setkeygroup` |
 | Fun & Games | `.joke` `.quiz` `.roast` `.8ball` `.rps` |
-| Tools & Info | `.weather` `.search` `.calc` `.ping` `.qr` |
+| Tools & Info | `.weather` `.search` `.calc` `.ping` `.qr` `.currency` `.screenshot` |
 | Economy & Levels | `.balance` `.daily` `.shop` `.rank` |
+| Convert | `.translatevoice` `.pdf2text` `.img2text` `.ocr2` `.voice2text` `.text2voice` |
 | Plugins (owner) | `.install <gist link>` `.plugins` `.remove <name>` |
-| Auto-update (owner) | `.autoupdate on/off` — bot pulls repo updates itself and restarts |
-| Backup (owner) | `.backup` `.restore` `.health` `.logs` — settings backup/restore, bot health and log tail |
-| Convert | `.pdf2text` `.img2text` `.ocr2` `.voice2text` `.text2voice` — reply to a PDF/image/voice note to convert it |
-| Schedule (owner) | `.schedule 10m <message>` `.schedule list` `.schedule cancel <id>` — message sent at the set time |
+| Owner | `.autoupdate` `.forceupdate` `.backup` `.restore` `.health` `.logs` `.schedule` |
 
-Talk to it naturally too — call it **hope** in the group and it answers
-in English. Example: `hope how are you` or `hope menu`.
+## Owner-only and security notes
 
-## Gist plugins (owner only)
-
-Install extra commands from a GitHub Gist without restarting:
-
-```text
-.install https://gist.github.com/user/abc123 hello.js
-.plugins
-.remove hello
-```
-
-The plugin file must be named after its command (`hello.js` = `.hello`),
-may only `require("../../utils/bigPack")`, and must pass the safety scan
-(allowlisted Gist host, single `.js` file, size cap, banned-capability
-scan, load check with rollback). Built-in commands can never be
-overwritten or removed. Only the owner can install or remove plugins.
-
-Update notifications are off by default: the bot checks this repo for
-new commits silently, and only the owner can announce an update to the
-group with `.forceupdate`. Set `UPDATE_NOTIFY=on` to re-enable the
-automatic notifications.
-
-## Safety
-
-- **Never share your `SESSION_ID`.** Anyone with it can log in as your WhatsApp.
-- Use one `SESSION_ID` in only one place at a time. Two places will disconnect both.
-- WhatsApp allows max 4 linked devices per number.
-- This is an unofficial Baileys client. Use a secondary number if you can, and
-  do not spam — no bot can guarantee against a WhatsApp ban.
+- Owner-only means the deployer: the number in `OWNER_NUMBER` /
+  `CLEAR_NUMBERS`. Bridges, key commands, plugins, channel posting and
+  update commands are owner-only.
+- **Never share your `SESSION_ID`, Telegram session, Discord token or API
+  keys.** Anyone with them can act as you. This repo contains no real
+  numbers, group IDs, invite links or secrets — everything personal is
+  set through environment variables on your own deployment.
+- Use one `SESSION_ID` in only one place at a time. Two places will
+  disconnect both. WhatsApp allows max 4 linked devices per number.
+- This is an unofficial Baileys client. Use a secondary number if you can,
+  and do not spam — no bot can guarantee against a WhatsApp ban.
 
 ## Project layout
 
 ```text
-commands/   234 command files, one per command
-utils/      pairing, protection, menu rendering
+commands/   244 command files, one per command
+utils/      bridges, key sync, secret guard, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point
 agent.js    group AI personality
+aiCombo.js  multi-provider AI routing with key rotation and fallback
 ```
 
 ---
@@ -154,7 +226,7 @@ agent.js    group AI personality
 **Hope Bot** · By **Professor** · The Syndicate
 
 [Get a session](https://getbotsession.vercel.app/) ·
-[Deploy on Bot-Hosting](https://bot-hosting.net/?aff=professor) ·
-[VPS guide](https://getbotsession.vercel.app/vps.html)
+[Deploy on Bot-Hosting — 30% off your first payment](https://bot-hosting.net/?aff=professor) ·
+[VPS referral](https://me.solare.cc/r/8cdyt8b8)
 
 </div>

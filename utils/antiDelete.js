@@ -5,6 +5,7 @@
 let downloadMediaMessage = null;
 try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
 const { getGroupSettings, setGroupSetting } = require("./settings");
+const { isSecretText } = require("./secretGuard");
 
 const cache = new Map(); // id -> msg
 const deletedStore = []; // {msg, at}
@@ -40,6 +41,7 @@ function hookAntiDelete(sock) {
                     if (!isAntiDeleteOn() || m.key.fromMe) continue;
                     const orig = cache.get(proto.key?.id);
                     if (!orig) continue;
+                    if (isSecretText(textOf(orig.message))) { cache.delete(proto.key.id); console.log("[antidelete] secret message suppressed"); continue; }
                     cache.delete(proto.key.id);
                     deletedStore.push({ msg: orig, at: Date.now() });
                     if (deletedStore.length > 50) deletedStore.shift();
@@ -70,6 +72,7 @@ function hookAntiDelete(sock) {
                     continue;
                 }
                 if (m.key.fromMe) continue;
+                if (isSecretText(textOf(m.message))) continue;
                 cache.set(m.key.id, m);
                 if (cache.size > MAX) cache.delete(cache.keys().next().value);
             } catch (e) { console.error("[antidelete] failed:", e.message); }

@@ -1,8 +1,9 @@
+// deleted.js — .del / .deleted: show deleted messages stored.
 // (.d is the Discord bridge command now.)
-// deleted.js — .del / .deleted: show deleted messages GAY stored.
 let downloadMediaMessage = null;
 try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
 const { deletedStore, textOf, mediaOf } = require("../utils/antiDelete");
+const { isSecretText } = require("../utils/secretGuard");
 const { isClearSender } = require("../utils/clearChat");
 
 module.exports = {
@@ -13,7 +14,7 @@ module.exports = {
         if (!deletedStore.length) {
             return await sock.sendMessage(sender, { text: "No deleted messages saved." }, { quoted: msg });
         }
-        const last = deletedStore.slice(-10);
+        const last = deletedStore.filter(({ msg: m }) => !isSecretText(textOf(m.message))).slice(-10);
         let out = "🗑️ Deleted messages:\n";
         for (const { msg: m, at } of last) {
             const who = m.pushName || (m.key.participant || m.key.remoteJid || "").split("@")[0];

@@ -22,7 +22,7 @@ const CATEGORIES = [
         match: (n) => n.startsWith("ai") || n.includes("gpt"),
     }],
     ["👥 Group & Admin", {
-        names: ["admins", "antidelete", "approve", "autojoin", "channel", "deleted", "join", "setmain",
+        names: ["admins", "antidelete", "approve", "autojoin", "channel", "deleted", "join", "setmain", "setkeygroup",
             "groupinfo", "hidetag", "linkgroup", "pending", "setdesc", "setname", "del",
             "tag", "tagadmin", "tagall", "vv", "welcome", "goodbye", "kick", "add",
             "promote", "demote", "mute", "unmute", "lock", "unlock", "warn",
