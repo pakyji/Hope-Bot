@@ -1,8 +1,8 @@
 {
-  "version": "1.3.2",
+  "version": "1.3.3",
   "features": [
-    "MIT License added for the code; Hope Bot name, logo and banner artwork reserved",
+    "GitHub notifications: signed /github-webhook sends issue, pull request, release, push and discussion alerts to the main group (.githubnotify on/off/status/test)",
     "API key health, auto test on .addkey, and dead synced key auto-remove",
-    "Complete project: 243 commands in repo, bridges, key sync, secretGuard"
+    "Complete project: 244 commands in repo, bridges, key sync, secretGuard"
   ]
 }
