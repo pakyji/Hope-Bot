@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a problem with a command or feature
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please search existing issues first to avoid duplicates.
+        Never post API keys, session IDs, phone numbers or other personal information in an issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+      placeholder: "Example: .ping does not reply in a group."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact command and where you used it (private chat or group).
+      placeholder: |
+        1. Send .ping in a group
+        2. Wait for a reply
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste the relevant bot log lines. Remove any keys, session IDs and phone numbers first.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version shown by .health or in package.json.
+      placeholder: "1.3.2"
