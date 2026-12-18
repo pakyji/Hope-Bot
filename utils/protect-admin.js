@@ -32,7 +32,7 @@ function isGroupJid(jid) { return String(jid || "").endsWith("@g.us"); }
 function isLidJid(jid) { return String(jid || "").endsWith("@lid"); }
 
 // Mask a JID/number for logs: keep country-ish prefix + last 2, hide middle.
-// "<number>@s.whatsapp.net" -> "155***34"
+// "<number>@s.whatsapp.net" -> "123***90"
 function maskJid(jid) {
     const d = digitsOf(jid);
     if (!d) return "?";
