@@ -82,7 +82,7 @@ const DEFAULTS = Object.freeze({
 // ------------------------------------------------------------- helpers ----
 function normalizeUserId(userId) {
   if (userId == null) return "";
-  // "92311...:4@s.whatsapp.net" (device JID) -> "92311...@s.whatsapp.net"
+  // "<number>:4@s.whatsapp.net" (device JID) -> "<number>@s.whatsapp.net"
   return String(userId).trim().toLowerCase().replace(/:\d+(?=@)/, "");
 }
 function normalizeCommand(command) {
