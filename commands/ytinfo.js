@@ -25,7 +25,7 @@ function fmtDate(d) {
 
 function ytDlpInfo(url) {
     return new Promise((resolve, reject) => {
-        execFile(YTDLP, ["--dump-single-json", "--no-playlist", "--no-warnings", url],
+        execFile(YTDLP, ["--dump-single-json", "--no-playlist", "--no-warnings", "--", url],
             { timeout: 60000, maxBuffer: 8 * 1024 * 1024 },
             (err, stdout) => {
                 if (err && !stdout) return reject(err);

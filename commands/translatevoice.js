@@ -5,7 +5,7 @@
 // Usage: .translatevoice to Urdu hello friend
 //        .translatevoice hello friend to Urdu
 //        .translatevoice ur hello friend
-//        reply to a message with .translatevoice to Francen
+//        reply to a message with .translatevoice to Italian
 // Without a language it translates to English and speaks English.
 const B = require("../utils/bigPack");
 const { translate } = require("../tools");
@@ -13,11 +13,11 @@ const { chunkText } = require("./tts");
 
 const LANGS = {
     english: "en", en: "en", urdu: "ur", ur: "ur", hindi: "hi", hi: "hi",
-    arabic: "ar", ar: "ar", francen: "it", it: "it", spanish: "es", es: "es",
+    arabic: "ar", ar: "ar", italian: "it", it: "it", spanish: "es", es: "es",
     french: "fr", fr: "fr", german: "de", de: "de", dutch: "nl", nl: "nl",
     turkish: "tr", tr: "tr", portuguese: "pt", pt: "pt", russian: "ru", ru: "ru",
     persian: "fa", fa: "fa", farsi: "fa", chinese: "zh", zh: "zh",
-    japanese: "ja", ja: "ja", korean: "ko", ko: "ko", londonnian: "ro", ro: "ro",
+    japanese: "ja", ja: "ja", korean: "ko", ko: "ko", romanian: "ro", ro: "ro",
     polish: "pl", pl: "pl", indonesian: "id", id: "id", punjabi: "pa", pa: "pa",
     bengali: "bn", bn: "bn", pashto: "ps", ps: "ps",
 };
@@ -64,7 +64,7 @@ async function fetchAudio(text, lang) {
     const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob" +
         "&tl=" + encodeURIComponent(lang) + "&q=" + encodeURIComponent(text);
     const res = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chlondon/120 Mobile Safari/537.36" },
+        headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" },
         signal: AbortSignal.timeout(20000),
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
@@ -83,7 +83,7 @@ module.exports = B.safe("translatevoice",
             return B.send(sock, msg, sender,
                 "Usage: .translatevoice to <language> <text>\n" +
                 "Example: .translatevoice to Urdu hello friend\n" +
-                "Or reply to a message with .translatevoice to Francen\n" +
+                "Or reply to a message with .translatevoice to Italian\n" +
                 "(Without a language it translates to English.)");
         }
 

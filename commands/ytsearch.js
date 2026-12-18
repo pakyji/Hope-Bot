@@ -18,7 +18,7 @@ function fmtDuration(sec) {
 
 function ytDlpSearch(query) {
     return new Promise((resolve, reject) => {
-        execFile(YTDLP, ["--flat-playlist", "--dump-json", "--no-warnings", "ytsearch5:" + query],
+        execFile(YTDLP, ["--flat-playlist", "--dump-json", "--no-warnings", "--", "ytsearch5:" + query],
             { timeout: 60000, maxBuffer: 4 * 1024 * 1024 },
             (err, stdout) => {
                 if (err && !stdout) return reject(err);

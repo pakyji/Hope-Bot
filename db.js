@@ -18,7 +18,7 @@ function getPool() {
         if (!process.env.DATABASE_URL) return null;
         pool = new Pool({
             connectionString: process.env.DATABASE_URL,
-            ssl: { rejectUnauthorized: false },
+            ssl: { rejectUnauthorized: true },
             max: 5,
         });
         pool.on("error", (err) => console.error("[db] Pool error:", err.message));
