@@ -252,7 +252,7 @@ function getContextInfo(msg) {
 }
 
 // Normalize a JID for comparison: lowercase, strip any device suffix
-// (":12" in "261...:12@s.whatsapp.net"), keep only the user-part.
+// (":12" in "<number>:12@s.whatsapp.net"), keep only the user-part.
 // Mentions can arrive as a LID, a phone JID, or a device JID, so comparing
 // normalized user-parts is what makes a ping match.
 function normalizeJidForCompare(jid) {
