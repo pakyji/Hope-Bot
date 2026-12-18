@@ -21,8 +21,8 @@ function botParticipant(meta, sock) {
     for (const id of ids) { const p = findParticipant(meta, id); if (p) return p; }
     return null;
 }
-// Parse numbers: ".add +1 555 010 1234" (fragments of one number) and
-// ".add 15550101234 15550101234" (several full numbers) both work.
+// Parse numbers: ".add +1 555 010 2030" (fragments of one number) and
+// ".add 15550102030 15550102031" (several full numbers) both work.
 function parseNumbers(args) {
     const out = [], invalid = [];
     for (const chunk of (args || []).join(" ").split(/[,;]+/)) {
