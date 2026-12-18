@@ -4,12 +4,12 @@
 
 # Hope Bot
 
-**WhatsApp bot — 244 commands, one session, live in minutes.**
+**WhatsApp bot — 242 commands, one session, live in minutes.**
 
 [![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-7.2.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
 [![Version](https://img.shields.io/badge/Version-1.3.3-25d366?style=for-the-badge)](#commands)
-[![Commands](https://img.shields.io/badge/Commands-244-f0b429?style=for-the-badge)](#commands)
+[![Commands](https://img.shields.io/badge/Commands-242-f0b429?style=for-the-badge)](#commands)
 [![License: MIT](https://img.shields.io/badge/License-MIT-25d366?style=for-the-badge)](LICENSE)
 
 ### Get your session first
@@ -67,7 +67,7 @@ No `SESSION_ID` yet? Get one here: **https://getbotsession.vercel.app/**
 
 ## Features
 
-- **244 commands** in this repo — AI chat, media downloaders, group admin,
+- **242 commands** in this repo — AI chat, media downloaders, group admin,
   fun and games, tools, economy and levels, converters, owner tools.
   Send `.help` for the full grouped list and `.menu` for the animated menu
   (the menu style and video change every time you open it).
@@ -234,7 +234,7 @@ Set these on your deployment. Names only — never commit real values.
 
 ## Commands
 
-244 commands in this repo. Send `.help` in WhatsApp for the full list,
+242 commands in this repo. Send `.help` in WhatsApp for the full list,
 `.menu` for the animated menu, `.help <name>` for one command.
 
 | Category | Examples |
@@ -268,7 +268,7 @@ Set these on your deployment. Names only — never commit real values.
 ## Project layout
 
 ```text
-commands/   244 command files, one per command
+commands/   242 command files, one per command
 utils/      bridges, key sync, secret guard, protection, menu rendering
 assets/     menu videos, GIF pool, fonts
 index.js    entry point
