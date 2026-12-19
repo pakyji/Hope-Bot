@@ -38,7 +38,7 @@ module.exports = {
             }
             const prompt = args.join(" ").slice(0, 200);
             await sock.sendPresenceUpdate("composing", sender).catch(() => {});
-            const img = await generateImageBuffer(prompt + ", sticker style, bold outline, plain background");
+            const img = await generateImageBuffer(`${prompt}, sticker style, bold outline, plain background`);
             const sticker = await imageToSticker(img);
             if (!sticker) throw new Error("sticker convert failed");
             await sock.sendMessage(sender, { sticker }, { quoted: msg });

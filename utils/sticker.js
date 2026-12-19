@@ -35,7 +35,7 @@ function getSharp() {
 let downloadMediaMessage = null;
 try {
     ({ downloadMediaMessage } = require("@whiskeysockets/baileys"));
-} catch (e) {
+} catch (_e) {
     downloadMediaMessage = null;
 }
 
@@ -120,7 +120,7 @@ const STICKER_PACK_ID = "hope-bot-stickers";
 const STICKER_PACK_NAME = "⚔️ 𝕿𝖍𝖊 𝕾𝖞𝖓𝖉𝖎𝖈𝖆𝖙𝖊 ⚔️";
 const STICKER_PACK_PUBLISHER = "꧁༺ 𝓟𝓻𝓸𝓯𝓮𝓼𝓼𝓸𝓻 ༻꧂";
 
-function addStickerPackMetadata(webp) {
+function _addStickerPackMetadata(webp) {
     try {
         if (!Buffer.isBuffer(webp) || webp.toString("ascii", 0, 4) !== "RIFF" ||
             webp.toString("ascii", 8, 12) !== "WEBP") return webp;
@@ -149,7 +149,7 @@ function addStickerPackMetadata(webp) {
         if (out.toString("ascii", 12, 16) === "VP8X") out[20] |= 0x08;
         out.writeUInt32LE(out.length - 8, 4); // RIFF size
         return out;
-    } catch (e) {
+    } catch (_e) {
         return webp; // metadata must never break the sticker itself
     }
 }

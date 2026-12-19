@@ -35,7 +35,7 @@ async function fetchAudio(text, lang) {
         headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" },
         signal: AbortSignal.timeout(20000),
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     const type = res.headers.get("content-type") || "";
     if (!buf.length || /text\/html/.test(type)) throw new Error("no audio returned");

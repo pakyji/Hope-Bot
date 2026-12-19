@@ -30,19 +30,19 @@ module.exports = B.safe("wikipedia", "Wikipedia summary. Usage: .wikipedia <topi
     await sock.sendPresenceUpdate("composing", sender).catch(() => {});
 
     let page = null;
-    try { page = await summary(lang, query); } catch (e) { page = null; }
+    try { page = await summary(lang, query); } catch (_e) { page = null; }
     if (!page || !page.extract) {
         try {
             const found = await searchTitle(lang, query);
             if (found) page = await summary(lang, found);
-        } catch (e) { page = null; }
+        } catch (_e) { page = null; }
     }
     if (!page || !page.extract) {
         return B.send(sock, msg, sender, `❌ Nothing found on Wikipedia for "${query}".`);
     }
     const url = page.content_urls && page.content_urls.desktop && page.content_urls.desktop.page;
     let extract = page.extract.trim();
-    if (extract.length > 1500) extract = extract.slice(0, 1500).trim() + "…";
+    if (extract.length > 1500) extract = `${extract.slice(0, 1500).trim()}…`;
     let text = `📚 *${page.title}*\n\n${extract}`;
     if (page.type === "disambiguation") text += "\n\n(This name refers to several things — be more specific to get the right page.)";
     if (url) text += `\n\n🔗 ${url}`;

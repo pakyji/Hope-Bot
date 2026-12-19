@@ -7,10 +7,10 @@
 // NOTE: the safai rota was REMOVED (2026-11-11) — there is intentionally
 // no rota tool here. Do not re-add rota facts or a get_rota tool.
 
-const fs = require("fs");
-const path = require("path");
-const os = require("os");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { execFile } = require("node:child_process");
 const { addFact, listFacts, findFact } = require("./memory");
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
@@ -32,7 +32,7 @@ function parseISODate(s) {
     return Date.UTC(y, m - 1, d);
 }
 
-function formatDay(ms) {
+function _formatDay(ms) {
     const d = new Date(ms);
     return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}`;
 }
@@ -191,15 +191,15 @@ async function set_reminder(args, ctx) {
     return `Reminder set: "${text}" at ${formatReminderWhen(when)} (UTC). I will send it to the group then. Reminders only fire while the bot is running.`;
 }
 
-async function list_reminders(args, ctx) {
+async function list_reminders(_args, ctx) {
     const groupJid = ctx && ctx.groupJid;
     const list = (await loadReminders()).filter(
         (r) => !r.sent && (!groupJid || r.groupJid === groupJid)
     );
     if (!list.length) return "There are no pending reminders.";
-    return "Pending reminders:\n" + list
+    return `Pending reminders:\n${list
         .map((r, i) => `${i + 1}. "${r.text}" — ${formatReminderWhen(new Date(r.when))} (UTC)`)
-        .join("\n");
+        .join("\n")}`;
 }
 
 // Send due reminders to the group. Only fires for allow-listed groups.
@@ -255,13 +255,13 @@ async function recall(args, ctx) {
     }
     const facts = await listFacts(ctx && ctx.groupJid);
     if (!facts.length) return "I have nothing saved yet. Ask me to remember something and I will keep it.";
-    return "What I remember:\n" + facts.map((f) => `• ${f.key}: ${f.text}`).join("\n");
+    return `What I remember:\n${facts.map((f) => `• ${f.key}: ${f.text}`).join("\n")}`;
 }
 
 // ---------------------------------------------------------------------------
 // Group tools (need the WhatsApp socket)
 // ---------------------------------------------------------------------------
-async function get_group_info(args, ctx) {
+async function get_group_info(_args, ctx) {
     const sock = ctx && ctx.sock;
     const groupJid = ctx && ctx.groupJid;
     if (!sock || !groupJid) return "Group info is not available right now.";
@@ -274,7 +274,7 @@ async function get_group_info(args, ctx) {
             `Description: ${meta.desc || "No description"}`,
             `Members: ${participants.length}, Admins: ${admins.length}`,
         ].join("\n");
-    } catch (e) {
+    } catch (_e) {
         return "Could not read the group info right now.";
     }
 }
@@ -289,11 +289,11 @@ async function tag_all(args, ctx) {
         if (!participants.length) return "No members found to tag.";
         const note = args && args.message ? String(args.message).trim() : "";
         const text = note
-            ? `📣 ${note}\n\n${participants.map((jid) => "@" + jid.split("@")[0]).join(" ")}`
-            : `📣 Tagging everyone:\n\n${participants.map((jid) => "@" + jid.split("@")[0]).join(" ")}`;
+            ? `📣 ${note}\n\n${participants.map((jid) => `@${jid.split("@")[0]}`).join(" ")}`
+            : `📣 Tagging everyone:\n\n${participants.map((jid) => `@${jid.split("@")[0]}`).join(" ")}`;
         await sock.sendMessage(groupJid, { text, mentions: participants });
         return `Tagged all ${participants.length} members.`;
-    } catch (e) {
+    } catch (_e) {
         return "Could not tag members right now.";
     }
 }
@@ -315,8 +315,8 @@ function decodeEntities(s) {
         .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
         .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&#x27;/g, "'")
         .replace(/&#x2F;/g, "/").replace(/&nbsp;/g, " ")
-        .replace(/&#(\d+);/g, (_, n) => { try { return String.fromCharCode(+n); } catch (e) { return ""; } })
-        .replace(/&#x([0-9a-fA-F]+);/g, (_, n) => { try { return String.fromCharCode(parseInt(n, 16)); } catch (e) { return ""; } });
+        .replace(/&#(\d+);/g, (_, n) => { try { return String.fromCharCode(+n); } catch (_e) { return ""; } })
+        .replace(/&#x([0-9a-fA-F]+);/g, (_, n) => { try { return String.fromCharCode(parseInt(n, 16)); } catch (_e) { return ""; } });
 }
 
 function stripTags(s) {
@@ -330,7 +330,7 @@ async function fetchText(url, timeoutMs) {
         headers: { "User-Agent": WEB_UA },
         signal: AbortSignal.timeout(timeoutMs || 10000),
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.text();
 }
 
@@ -339,7 +339,7 @@ async function fetchJson(url, timeoutMs, headers) {
         headers: Object.assign({ "User-Agent": WEB_UA }, headers || {}),
         signal: AbortSignal.timeout(timeoutMs || 10000),
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
 }
 
@@ -355,7 +355,7 @@ function parseRssItems(xml, limit) {
         const title = stripTags(t[1]);
         const d = item[1].match(/<description>(.*?)<\/description>/s);
         const desc = d ? stripTags(d[1]).slice(0, 220) : "";
-        if (title) out.push(title + (desc ? ": " + desc : ""));
+        if (title) out.push(title + (desc ? `: ${desc}` : ""));
     }
     return out;
 }
@@ -366,14 +366,14 @@ async function web_search(args) {
     // 1) Bing RSS — general web results.
     try {
         const rss = await fetchText(
-            "https://www.bing.com/search?q=" + encodeURIComponent(query) + "&format=rss", 10000);
+            `https://www.bing.com/search?q=${encodeURIComponent(query)}&format=rss`, 10000);
         const out = parseRssItems(rss, 3);
         if (out.length) return out.map((r, i) => `${i + 1}. ${r}`).join("\n");
-    } catch (e) { /* fall through */ }
+    } catch (_e) { /* fall through */ }
     // 2) DuckDuckGo lite.
     try {
         const page = await fetchText(
-            "https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(query), 8000);
+            `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`, 8000);
         const titles = [...page.matchAll(/class=["']result-link["'][^>]*>(.*?)<\/a>/gs)]
             .map((m) => stripTags(m[1]));
         const snippets = [...page.matchAll(/class=["']result-snippet["'][^>]*>(.*?)<\/td>/gs)]
@@ -383,7 +383,7 @@ async function web_search(args) {
             if (titles[i] && snippets[i]) out.push(`${titles[i]}: ${snippets[i].slice(0, 220)}`);
         }
         if (out.length) return out.map((r, i) => `${i + 1}. ${r}`).join("\n");
-    } catch (e) { /* fall through to RSS */ }
+    } catch (_e) { /* fall through to RSS */ }
     // 3) Google News RSS fallback.
     try {
         const rss = await fetchText(
@@ -391,7 +391,7 @@ async function web_search(args) {
             "&hl=en-US&gl=US&ceid=US:en", 10000);
         const out = parseRssItems(rss, 3);
         if (out.length) return out.map((r, i) => `${i + 1}. ${r}`).join("\n");
-    } catch (e) { /* fall through */ }
+    } catch (_e) { /* fall through */ }
     return "I couldn't search the web right now — try again in a bit.";
 }
 
@@ -414,8 +414,8 @@ async function fetchPollinationImage(prompt, timeoutMs) {
         });
         if (!res.ok) {
             let body = "";
-            try { body = await res.text(); } catch (e) { /* ignore */ }
-            throw new Error("HTTP " + res.status + ": " + body.slice(0, 200));
+            try { body = await res.text(); } catch (_e) { /* ignore */ }
+            throw new Error(`HTTP ${res.status}: ${body.slice(0, 200)}`);
         }
         const buf = Buffer.from(await res.arrayBuffer());
         if (!isImageBytes(buf)) throw new Error("not an image");
@@ -447,7 +447,7 @@ async function fetchGeminiImage(prompt) {
     if (!key) throw new Error("no GEMINI_API_KEY");
     const model = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
     const res = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -457,7 +457,7 @@ async function fetchGeminiImage(prompt) {
             }),
             signal: AbortSignal.timeout(90000),
         });
-    if (!res.ok) throw new Error("gemini image HTTP " + res.status);
+    if (!res.ok) throw new Error(`gemini image HTTP ${res.status}`);
     const data = await res.json();
     const parts = data?.candidates?.[0]?.content?.parts || [];
     for (const part of parts) {
@@ -504,14 +504,14 @@ async function generate_image(args, ctx) {
 // needed on the host). Public videos download without any login; private
 // videos or login-gated links fail plainly. Videos are capped at 16 MB —
 // the WhatsApp video limit. Temp files are the caller's job to delete.
-const REEL_URL_RE = /(https?:\/\/(?:(?:www\.|m\.)?(?:instagram\.com\/(?:reel|p|share\/reel)\/[A-Za-z0-9_\-]+|instagram\.com\/stories\/[A-Za-z0-9_.]+\/\d+|facebook\.com\/(?:reel\/[A-Za-z0-9_\-]+|share\/[rvp]\/[A-Za-z0-9_\-]+|watch\/?\?[^\s]*|[^\/\s]+\/(?:videos\/\d+|posts\/[A-Za-z0-9]+)|photo\/?\?[^\s]*|story\.php\?[^\s]*)|youtube\.com\/(?:watch\?[^\s]*?v=[A-Za-z0-9_-]{11}|shorts\/[A-Za-z0-9_-]{11})|tiktok\.com\/@[A-Za-z0-9_.\-]+\/video\/\d+)|youtu\.be\/[A-Za-z0-9_-]{11}|(?:vm|vt)\.tiktok\.com\/[A-Za-z0-9]+|fb\.watch\/[A-Za-z0-9_\-]+|(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/\d+|open\.spotify\.com\/(?:track|episode)\/[A-Za-z0-9]+|(?:www\.)?(?:xhamster\.com|xnxx\.com|pornhub\.com|xvideos\.com|redtube\.com|youporn\.com|spankbang\.com)\/[^\s]+)[^\s]*)/i;
+const REEL_URL_RE = /(https?:\/\/(?:(?:www\.|m\.)?(?:instagram\.com\/(?:reel|p|share\/reel)\/[A-Za-z0-9_-]+|instagram\.com\/stories\/[A-Za-z0-9_.]+\/\d+|facebook\.com\/(?:reel\/[A-Za-z0-9_-]+|share\/[rvp]\/[A-Za-z0-9_-]+|watch\/?\?[^\s]*|[^/\s]+\/(?:videos\/\d+|posts\/[A-Za-z0-9]+)|photo\/?\?[^\s]*|story\.php\?[^\s]*)|youtube\.com\/(?:watch\?[^\s]*?v=[A-Za-z0-9_-]{11}|shorts\/[A-Za-z0-9_-]{11})|tiktok\.com\/@[A-Za-z0-9_.-]+\/video\/\d+)|youtu\.be\/[A-Za-z0-9_-]{11}|(?:vm|vt)\.tiktok\.com\/[A-Za-z0-9]+|fb\.watch\/[A-Za-z0-9_-]+|(?:x|twitter)\.com\/[A-Za-z0-9_]+\/status\/\d+|open\.spotify\.com\/(?:track|episode)\/[A-Za-z0-9]+|(?:www\.)?(?:xhamster\.com|xnxx\.com|pornhub\.com|xvideos\.com|redtube\.com|youporn\.com|spankbang\.com)\/[^\s]+)[^\s]*)/i;
 const YTDLP_BIN = path.join(__dirname, "yt-dlp");
 
 // QuickJS: a tiny (~3 MB) JS engine bundled for yt-dlp's YouTube
 // n-challenge solver. Node as the solver gets SIGKILLed (-9) on the
 // 256 MB container (OOM) — qjs uses ~3 MB and fits easily.
 const QJS_BIN = path.join(__dirname, "qjs");
-const JS_RUNTIMES = ["--no-js-runtimes", "--js-runtimes", "quickjs:" + QJS_BIN];
+const JS_RUNTIMES = ["--no-js-runtimes", "--js-runtimes", `quickjs:${QJS_BIN}`];
 // Bundled static ffmpeg (2026-12-07, owner account has 15 GB
 // storage): enables HD merge, MP3 extraction, animated stickers.
 const FFMPEG_BIN = path.join(__dirname, "ffmpeg");
@@ -540,16 +540,16 @@ const YT_COOKIES_FILE = path.join(__dirname, "cookies", "youtube.txt");
 // there, and they work fine). The user's YouTube cookies (same file
 // yt-dlp used) are passed as the session cookie.
 let YtdlCore = null;
-try { ({ Ytdl: YtdlCore } = require("@distube/ytdl-core")); } catch (e) { YtdlCore = null; }
+try { ({ Ytdl: YtdlCore } = require("@distube/ytdl-core")); } catch (_e) { YtdlCore = null; }
 
 function ytdlCookieText() {
-    try { return fs.readFileSync(YT_COOKIES_FILE, "utf8"); } catch (e) { return undefined; }
+    try { return fs.readFileSync(YT_COOKIES_FILE, "utf8"); } catch (_e) { return undefined; }
 }
 function withTimeout(promise, ms, label) {
     let timer;
     return Promise.race([
         promise,
-        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + " timed out")), ms); }),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms); }),
     ]).finally(() => clearTimeout(timer));
 }
 function streamToFile(stream, file) {
@@ -565,7 +565,7 @@ function checkYtdlFile(file, ext) {
     if (!fs.existsSync(file)) throw new Error("reel download failed");
     const size = fs.statSync(file).size;
     if (size > REEL_MAX_BYTES || size < 1000) {
-        try { fs.unlinkSync(file); } catch (e) { /* ignore */ }
+        try { fs.unlinkSync(file); } catch (_e) { /* ignore */ }
         throw new Error(size > REEL_MAX_BYTES ? "reel too big (over 16MB)" : "reel download failed");
     }
     return ext ? { path: file, size, ext } : { path: file, size };
@@ -583,7 +583,7 @@ function checkYtdlFile(file, ext) {
 // downloads can be throttled (n parameter unsolved). Throws on any
 // failure so the caller can fall back to yt-dlp.
 async function downloadYouTubeViaApi(url) {
-    const api = "https://download-youtube-video.drummerduck.com/api/extract?url=" + encodeURIComponent(url);
+    const api = `https://download-youtube-video.drummerduck.com/api/extract?url=${encodeURIComponent(url)}`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 45000);
     let data;
@@ -592,7 +592,7 @@ async function downloadYouTubeViaApi(url) {
         data = await res.json().catch(() => null);
     } finally { clearTimeout(timer); }
     if (!data || !data.ok) {
-        throw new Error("yt api failed: " + ((data && data.error && data.error.code) || "no response"));
+        throw new Error(`yt api failed: ${(data && data.error && data.error.code) || "no response"}`);
     }
     const variants = ((data.data.media || [])[0] || {}).variants || [];
     const mp4 = variants.filter((v) => v.container === "mp4" && v.url && (!v.size || v.size < REEL_MAX_BYTES));
@@ -627,7 +627,7 @@ async function downloadYouTubeViaApi(url) {
                                 signal: ctrl2.signal, redirect: "follow",
                                 headers: { "user-agent": "Mozilla/5.0", Range: `bytes=${start}-${end}` },
                             });
-                            if (res.status !== 206) throw new Error("range HTTP " + res.status);
+                            if (res.status !== 206) throw new Error(`range HTTP ${res.status}`);
                             const buf = Buffer.from(await res.arrayBuffer());
                             fs.writeSync(fd, buf, 0, buf.length, start);
                         }
@@ -641,15 +641,15 @@ async function downloadYouTubeViaApi(url) {
         }
         if (!done) {
             const res = await fetch(fmt.url, { signal: ctrl2.signal, headers: { "user-agent": "Mozilla/5.0" }, redirect: "follow" });
-            if (!res.ok || !res.body) throw new Error("yt api download HTTP " + res.status);
-            const { Readable } = require("stream");
+            if (!res.ok || !res.body) throw new Error(`yt api download HTTP ${res.status}`);
+            const { Readable } = require("node:stream");
             await streamToFile(Readable.fromWeb(res.body), file);
         }
     } finally { clearTimeout(timer2); }
     return checkYtdlFile(file);
 }
 
-async function downloadYouTubeViaYtdl(url, wantAudio) {
+async function _downloadYouTubeViaYtdl(url, wantAudio) {
     if (!YtdlCore) throw new Error("youtube downloader unavailable");
     const clean = extractReelUrl(url);
     if (!clean) throw new Error("not a video link");
@@ -671,7 +671,7 @@ async function downloadYouTubeViaYtdl(url, wantAudio) {
         if (!cands.length) throw new Error("audio download failed: no audio format found");
         const fmt = cands[0];
         const ext = fmt.container || "m4a";
-        const file = path.join(os.tmpdir(), `gay-audio-${stamp}.${ext}`);
+        const file = path.join(os.tmpdir(), `gay-audio-${stamp}.${ext}`); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
         await withTimeout(streamToFile(yt.download(info, { format: fmt }), file), 300000, "audio download");
         return checkYtdlFile(file, ext);
     }
@@ -698,12 +698,12 @@ async function downloadYouTubeViaYtdl(url, wantAudio) {
 // rejects with an Error carrying the same text as .output.
 function execYtDlp(opts, url, { isYouTube = false, timeout = 90000 } = {}) {
     const args = [...opts];
-    try { fs.chmodSync(FFMPEG_BIN, 0o755); } catch (e) {}
+    try { fs.chmodSync(FFMPEG_BIN, 0o755); } catch (_e) {}
     if (fs.existsSync(FFMPEG_BIN)) args.push("--ffmpeg-location", FFMPEG_BIN);
     if (isYouTube && fs.existsSync(YT_COOKIES_FILE)) args.push("--cookies", YT_COOKIES_FILE);
     const runOnce = (extra) => new Promise((resolve, reject) => {
         execFile(YTDLP_BIN, [...args, ...extra, url], { timeout }, (err, stdout, stderr) => {
-            const out = String(stdout || "") + "\n" + String(stderr || "");
+            const out = `${String(stdout || "")}\n${String(stderr || "")}`;
             if (err) {
                 // Log the diagnostic lines (challenge / JS runtime) in
                 // full — the callers only keep the last 2 lines, which
@@ -724,7 +724,7 @@ function execYtDlp(opts, url, { isYouTube = false, timeout = 90000 } = {}) {
             const noCookies = args.filter((a, i) => a !== "--cookies" && args[i - 1] !== "--cookies");
             return new Promise((resolve, reject) => {
                 execFile(YTDLP_BIN, [...noCookies, url], { timeout }, (err, stdout, stderr) => {
-                    const out = String(stdout || "") + "\n" + String(stderr || "");
+                    const out = `${String(stdout || "")}\n${String(stderr || "")}`;
                     if (err) { const e2 = new Error(out); e2.output = out; return reject(e2); }
                     resolve(out);
                 });
@@ -756,8 +756,8 @@ async function downloadReel(url) {
     // catch below. On the old 256 MB container the order was reversed.
     // The zip/unzip deploy round-trip can drop the +x bit — make sure
     // the binary is executable before every run.
-    try { fs.chmodSync(YTDLP_BIN, 0o755); } catch (e) { /* already executable */ }
-    try { fs.chmodSync(QJS_BIN, 0o755); } catch (e) { /* already executable */ }
+    try { fs.chmodSync(YTDLP_BIN, 0o755); } catch (_e) { /* already executable */ }
+    try { fs.chmodSync(QJS_BIN, 0o755); } catch (_e) { /* already executable */ }
     const stamp = Date.now();
     const outTpl = path.join(os.tmpdir(), `gay-reel-${stamp}.%(ext)s`);
     // Format selection is per platform — one selector cannot cover all
@@ -856,7 +856,7 @@ async function downloadReel(url) {
             console.log("[yt-dlp] YouTube failed, trying extract API fallback:", lines.join(" | "));
             return await downloadYouTubeViaApi(clean);
         }
-        throw new Error("reel download failed" + (lines.length ? ": " + lines.join(" | ") : ""));
+        throw new Error(`reel download failed${lines.length ? `: ${lines.join(" | ")}` : ""}`);
     }
     // Prefer the merged .mp4 — intermediate format files like
     // ".f140-19.m4a" also match the stamp and picking one sent a
@@ -870,24 +870,24 @@ async function downloadReel(url) {
     if (!file || !fs.existsSync(file) || !/\.(mp4|mov|webm|mkv)$/i.test(file)) {
         throw new Error("reel download failed: no video file produced");
     }
-    let size = fs.statSync(file).size;
+    const size = fs.statSync(file).size;
     if (size > REEL_MAX_BYTES && fs.existsSync(FFMPEG_BIN)) {
         // Too big for WhatsApp (live bug 2026-12-07: 19MB FB reel
         // rejected as "private"). Compress to fit instead of failing.
-        const shrunk = file.replace(/\.[^.]+$/, "") + "-small.mp4";
+        const shrunk = `${file.replace(/\.[^.]+$/, "")}-small.mp4`;
         try {
-            try { fs.chmodSync(FFMPEG_BIN, 0o755); } catch (e) {}
+            try { fs.chmodSync(FFMPEG_BIN, 0o755); } catch (_e) {}
             // Target ~14MB total whatever the length: bitrate from
             // duration (long FB videos stayed >16MB at fixed CRF).
             let dur = 0;
             try {
                 const probe = await new Promise((resolve) => {
                     execFile(FFMPEG_BIN, ["-i", file], { timeout: 30000 },
-                        (err, stdout, stderr) => resolve(String(stderr || "")));
+                        (_err, _stdout, stderr) => resolve(String(stderr || "")));
                 });
                 const m = probe.match(/Duration: (\d+):(\d+):(\d+)/);
                 if (m) dur = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
-            } catch (e) {}
+            } catch (_e) {}
             const totalKbps = dur > 0 ? Math.floor((14 * 8192) / dur) : 800;
             const audioKbps = totalKbps > 300 ? 96 : 48;
             const videoKbps = Math.max(80, totalKbps - audioKbps);
@@ -895,39 +895,39 @@ async function downloadReel(url) {
             await new Promise((resolve, reject) => {
                 execFile(FFMPEG_BIN, ["-y", "-i", file,
                     "-vf", `scale='min(${scaleW},iw)':-2`,
-                    "-c:v", "libx264", "-b:v", videoKbps + "k",
-                    "-maxrate", videoKbps + "k", "-bufsize", (videoKbps * 2) + "k",
+                    "-c:v", "libx264", "-b:v", `${videoKbps}k`,
+                    "-maxrate", `${videoKbps}k`, "-bufsize", `${videoKbps * 2}k`,
                     "-preset", "ultrafast",
-                    "-c:a", "aac", "-b:a", audioKbps + "k", "-ar", "44100",
+                    "-c:a", "aac", "-b:a", `${audioKbps}k`, "-ar", "44100",
                     "-movflags", "+faststart", shrunk],
                     { timeout: 600000 }, (err) => err ? reject(err) : resolve());
             });
             const shrunkSize = fs.statSync(shrunk).size;
             if (shrunkSize > 1000 && shrunkSize <= REEL_MAX_BYTES) {
-                try { fs.unlinkSync(file); } catch (e) {}
+                try { fs.unlinkSync(file); } catch (_e) {}
                 return { path: shrunk, size: shrunkSize };
             }
-            try { fs.unlinkSync(shrunk); } catch (e) {}
+            try { fs.unlinkSync(shrunk); } catch (_e) {}
         } catch (e) {
             console.log("[reel] compress failed:", e.message);
-            try { fs.unlinkSync(shrunk); } catch (e2) {}
+            try { fs.unlinkSync(shrunk); } catch (_e2) {}
         }
     }
     if (size > REEL_MAX_BYTES) {
-        try { fs.unlinkSync(file); } catch (e) { /* ignore */ }
+        try { fs.unlinkSync(file); } catch (_e) { /* ignore */ }
         throw new Error("reel too big (over 16MB)");
     }
     if (size < 1000) {
-        try { fs.unlinkSync(file); } catch (e) { /* ignore */ }
+        try { fs.unlinkSync(file); } catch (_e) { /* ignore */ }
         throw new Error("reel download failed");
     }
     // Facebook/Instagram audio is often HE-AAC, which WhatsApp plays
     // silent on many phones (user report 2026-12-07). Re-encode audio
     // to plain AAC-LC with bundled ffmpeg, video copied untouched.
     if (!isYouTube && fs.existsSync(FFMPEG_BIN)) {
-        const fixed = file.replace(/\.[^.]+$/, "") + "-fixed.mp4";
+        const fixed = `${file.replace(/\.[^.]+$/, "")}-fixed.mp4`;
         try {
-            try { fs.chmodSync(FFMPEG_BIN, 0o755); } catch (e) {}
+            try { fs.chmodSync(FFMPEG_BIN, 0o755); } catch (_e) {}
             await new Promise((resolve, reject) => {
                 execFile(FFMPEG_BIN, ["-y", "-i", file, "-c:v", "copy",
                     "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
@@ -936,13 +936,13 @@ async function downloadReel(url) {
             });
             const fixedSize = fs.statSync(fixed).size;
             if (fixedSize > 1000 && fixedSize <= REEL_MAX_BYTES) {
-                try { fs.unlinkSync(file); } catch (e) {}
+                try { fs.unlinkSync(file); } catch (_e) {}
                 return { path: fixed, size: fixedSize };
             }
-            try { fs.unlinkSync(fixed); } catch (e) {}
+            try { fs.unlinkSync(fixed); } catch (_e) {}
         } catch (e) {
             console.log("[reel] audio fix failed, sending original:", e.message);
-            try { fs.unlinkSync(fixed); } catch (e2) {}
+            try { fs.unlinkSync(fixed); } catch (_e2) {}
         }
     }
     return { path: file, size };
@@ -959,25 +959,25 @@ function downloadAudio(url) {
     // YouTube audio also goes through yt-dlp + QuickJS — same memory
     // reason as the video path above (ytdl-core's solver kills the
     // 256 MB container).
-    try { fs.chmodSync(YTDLP_BIN, 0o755); } catch (e) { /* already executable */ }
-    try { fs.chmodSync(QJS_BIN, 0o755); } catch (e) { /* already executable */ }
+    try { fs.chmodSync(YTDLP_BIN, 0o755); } catch (_e) { /* already executable */ }
+    try { fs.chmodSync(QJS_BIN, 0o755); } catch (_e) { /* already executable */ }
     // Find a finished audio file for this stamp; ignore ".part" files
     // (an interrupted download leaves those behind).
     const findAudioFile = (stamp) => {
         const hit = fs.readdirSync(os.tmpdir())
             .filter((f) => f.startsWith(`gay-audio-${stamp}.`) && !f.endsWith(".part"))
-            .map((f) => path.join(os.tmpdir(), f))[0];
+            .map((f) => path.join(os.tmpdir(), f))[0]; // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
         return hit && fs.existsSync(hit) ? hit : null;
     };
     const checkFile = (file) => {
         if (!file) throw new Error("audio download failed");
         const size = fs.statSync(file).size;
         if (size > REEL_MAX_BYTES) {
-            try { fs.unlinkSync(file); } catch (e) { /* ignore */ }
+            try { fs.unlinkSync(file); } catch (_e) { /* ignore */ }
             throw new Error("audio too big (over 16MB)");
         }
         if (size < 1000) {
-            try { fs.unlinkSync(file); } catch (e) { /* ignore */ }
+            try { fs.unlinkSync(file); } catch (_e) { /* ignore */ }
             throw new Error("audio download failed");
         }
         return { path: file, size, ext: path.extname(file).slice(1).toLowerCase() || "m4a" };
@@ -987,7 +987,7 @@ function downloadAudio(url) {
         (e) => {
             const out = e.output || e.message || "";
             const lines = out.split("\n").map((l) => l.trim()).filter(Boolean).slice(-2);
-            throw new Error("audio download failed" + (lines.length ? ": " + lines.join(" | ") : ""));
+            throw new Error(`audio download failed${lines.length ? `: ${lines.join(" | ")}` : ""}`);
         },
     );
     const stamp = Date.now();
@@ -1006,7 +1006,7 @@ function downloadAudio(url) {
     ], stamp).catch(() => {
         const leftover = findAudioFile(stamp);
         if (leftover) {
-            try { return checkFile(leftover); } catch (e) { /* fall through to a fresh download */ }
+            try { return checkFile(leftover); } catch (_e) { /* fall through to a fresh download */ }
         }
         const stamp2 = Date.now();
         return run([
@@ -1024,14 +1024,14 @@ async function wikipedia(args) {
     const query = String((args && (args.query || args.title || args.q)) || "").trim();
     if (!query) return "What should I look up on Wikipedia?";
     const summaryUrl = (title) =>
-        "https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title);
+        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
     try {
-        let title = query.replace(/\s+/g, "_");
+        const title = query.replace(/\s+/g, "_");
         let data;
         try {
             data = await fetchJson(summaryUrl(title), 10000, { "User-Agent": WIKI_UA, "Accept": "application/json" });
             if (data.type === "disambiguation" || !data.extract) throw new Error("no extract");
-        } catch (e) {
+        } catch (_e) {
             // Fall back to search API to find the right page title.
             const sr = await fetchJson(
                 "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" +
@@ -1042,7 +1042,7 @@ async function wikipedia(args) {
         }
         if (!data || !data.extract) return `I couldn't find a Wikipedia article for "${query}".`;
         return `${data.title}: ${String(data.extract).replace(/\s+/g, " ").trim().slice(0, 600)}`;
-    } catch (e) {
+    } catch (_e) {
         return "I couldn't reach Wikipedia right now — try again in a bit.";
     }
 }
@@ -1066,7 +1066,7 @@ async function _geocode(place) {
         for (const loc of results) {
             if (loc.timezone && loc.latitude != null && loc.longitude != null) return loc;
         }
-    } catch (e) { /* fall through */ }
+    } catch (_e) { /* fall through */ }
     return null;
 }
 
@@ -1083,7 +1083,7 @@ async function _tempOpenMeteo(lat, lon) {
 
 async function _tempMetNo(lat, lon) {
     const d = await fetchJson(
-        "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + lat + "&lon=" + lon,
+        `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`,
         10000, { "User-Agent": "HopeBot/1.0" });
     const series = (d && d.properties && d.properties.timeseries) || [];
     if (!series.length) return null;
@@ -1093,7 +1093,7 @@ async function _tempMetNo(lat, lon) {
 }
 
 async function _tempWttr(lat, lon) {
-    const d = await fetchJson("https://wttr.in/" + lat + "," + lon + "?format=j1", 10000, { "User-Agent": "curl/8.0" });
+    const d = await fetchJson(`https://wttr.in/${lat},${lon}?format=j1`, 10000, { "User-Agent": "curl/8.0" });
     const cond = (d && d.current_condition && d.current_condition[0]) || null;
     if (!cond || cond.temp_C == null) return null;
     return { temp: parseFloat(cond.temp_C), humidity: cond.humidity, code: null, wind: cond.windspeedKmph };
@@ -1105,16 +1105,16 @@ async function weather(args) {
     const loc = await _geocode(place);
     if (!loc) return `I couldn't find a place called "${place}".`;
     let w = null;
-    try { w = await _tempOpenMeteo(loc.latitude, loc.longitude); } catch (e) { /* fallback */ }
-    if (!w) { try { w = await _tempMetNo(loc.latitude, loc.longitude); } catch (e) { /* fallback */ } }
-    if (!w) { try { w = await _tempWttr(loc.latitude, loc.longitude); } catch (e) { /* give up */ } }
+    try { w = await _tempOpenMeteo(loc.latitude, loc.longitude); } catch (_e) { /* fallback */ }
+    if (!w) { try { w = await _tempMetNo(loc.latitude, loc.longitude); } catch (_e) { /* fallback */ } }
+    if (!w) { try { w = await _tempWttr(loc.latitude, loc.longitude); } catch (_e) { /* give up */ } }
     if (!w) return `I couldn't get the weather for ${loc.name} right now.`;
     const name = [loc.name, loc.admin1, loc.country].filter(Boolean).join(", ");
     const cond = w.code != null ? (WMO[w.code] || "—") : "—";
     const parts = [`${name}: ${w.temp}°C, ${cond}`];
     if (w.humidity != null) parts.push(`humidity ${w.humidity}%`);
     if (w.wind != null) parts.push(`wind ${w.wind} km/h`);
-    return parts.join(", ") + ".";
+    return `${parts.join(", ")}.`;
 }
 
 // --- News headlines (Google News RSS, with a general web-search fallback:
@@ -1124,7 +1124,7 @@ async function weather(args) {
 async function news(args) {
     const query = String((args && (args.query || args.topic || args.q)) || "").trim();
     const url = query
-        ? "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=en-US&gl=US&ceid=US:en"
+        ? `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`
         : "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en";
     try {
         const rss = await fetchText(url, 10000);
@@ -1138,8 +1138,8 @@ async function news(args) {
             const src = s ? stripTags(s[1]) : "";
             if (title) out.push(title + (src ? ` (${src})` : ""));
         }
-        if (out.length) return "Top headlines:\n" + out.map((h, i) => `${i + 1}. ${h}`).join("\n");
-    } catch (e) { /* fall through to web fallback */ }
+        if (out.length) return `Top headlines:\n${out.map((h, i) => `${i + 1}. ${h}`).join("\n")}`;
+    } catch (_e) { /* fall through to web fallback */ }
     if (query) {
         const web = await web_search({ query });
         if (!/^I couldn't/i.test(String(web || ""))) {
@@ -1149,7 +1149,7 @@ async function news(args) {
             const lines = String(web).split("\n").filter((line) =>
                 words.some((w) => line.toLowerCase().includes(w)));
             if (lines.length) {
-                return "Top results for '" + query + "':\n" + lines.join("\n");
+                return `Top results for '${query}':\n${lines.join("\n")}`;
             }
         }
     }
@@ -1184,7 +1184,7 @@ async function translate(args) {
         const out = await translateFree(text, target, src);
         if (!out) return "I couldn't translate that right now.";
         return out;
-    } catch (e) {
+    } catch (_e) {
         return "I couldn't translate that right now.";
     }
 }
@@ -1204,27 +1204,27 @@ async function download_song(args, ctx) {
     const stamp = Date.now();
     const outTpl = path.join(os.tmpdir(), `gay-song-${stamp}.%(ext)s`);
     try {
-        try { fs.chmodSync(YTDLP_BIN, 0o755); } catch (e) {}
-        try { fs.chmodSync(QJS_BIN, 0o755); } catch (e) {}
+        try { fs.chmodSync(YTDLP_BIN, 0o755); } catch (_e) {}
+        try { fs.chmodSync(QJS_BIN, 0o755); } catch (_e) {}
         await execYtDlp([
             "--no-playlist", ...JS_RUNTIMES,
             "-x", "--audio-format", "mp3", "--audio-quality", "128K",
             "--max-filesize", "16M",
             "-o", outTpl,
-        ], "ytsearch1:" + query, { isYouTube: true, timeout: 300000 });
+        ], `ytsearch1:${query}`, { isYouTube: true, timeout: 300000 });
         const file = fs.readdirSync(os.tmpdir())
             .filter((f) => f.startsWith(`gay-song-${stamp}.`) && !f.endsWith(".part"))
-            .map((f) => path.join(os.tmpdir(), f))[0];
+            .map((f) => path.join(os.tmpdir(), f))[0]; // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
         if (!file || !fs.existsSync(file)) return "Song not found, try another name.";
         const size = fs.statSync(file).size;
         if (size > REEL_MAX_BYTES || size < 1000) {
-            try { fs.unlinkSync(file); } catch (e) {}
+            try { fs.unlinkSync(file); } catch (_e) {}
             return size > REEL_MAX_BYTES ? "The song is too big (over 16MB)." : "The song did not download.";
         }
         const buf = fs.readFileSync(file);
-        try { fs.unlinkSync(file); } catch (e) {}
+        try { fs.unlinkSync(file); } catch (_e) {}
         await sock.sendMessage(groupJid, {
-            audio: buf, mimetype: "audio/mpeg", fileName: query + ".mp3",
+            audio: buf, mimetype: "audio/mpeg", fileName: `${query}.mp3`,
         });
         console.log(`[song] sent "${query}" (${size} bytes)`);
         return "🎵 Song sent!";
@@ -1265,23 +1265,23 @@ const TOOLS = {
     },
     web_search: {
         description: "Search the live web. Args: {query}. Use when someone asks about current events, facts, scores, or anything you don't know. Returns the top 3 results with titles and snippets.",
-        run: (args, ctx) => web_search(args),
+        run: (args, _ctx) => web_search(args),
     },
     wikipedia: {
         description: "Look up a topic on Wikipedia. Args: {query}. Use when someone asks what something is, who someone is, or for background on a topic. Returns a short summary.",
-        run: (args, ctx) => wikipedia(args),
+        run: (args, _ctx) => wikipedia(args),
     },
     weather: {
         description: "Get the current weather for a place. Args: {place}. Use when someone asks about the weather, temperature, or conditions in a city. Returns temperature, conditions, humidity and wind.",
-        run: (args, ctx) => weather(args),
+        run: (args, _ctx) => weather(args),
     },
     news: {
         description: "Get the top news headlines. Args: {query} optional — a topic to search news for; without it, returns the top general headlines. Use when someone asks what's in the news.",
-        run: (args, ctx) => news(args),
+        run: (args, _ctx) => news(args),
     },
     translate: {
         description: "Translate text to another language. Args: {text, target} — target is a language name like English, Urdu, Francen, Russian. Use when someone asks to translate something. If no target is given, translates to English.",
-        run: (args, ctx) => translate(args),
+        run: (args, _ctx) => translate(args),
     },
     download_song: {
         description: "Download a song as MP3 and send it to the chat. Args: {query} song name. Use when someone asks for a song, gaana, or music download.",

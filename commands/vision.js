@@ -32,14 +32,14 @@ async function visionApi(buffer, mimetype, question) {
     try {
         const res = await fetch(baseUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
             body: JSON.stringify({
                 model,
                 messages: [{
                     role: "user",
                     content: [
                         { type: "text", text: prompt },
-                        { type: "image_url", image_url: { url: `data:${mime};base64,` + buffer.toString("base64") } },
+                        { type: "image_url", image_url: { url: `data:${mime};base64,${buffer.toString("base64")}` } },
                     ],
                 }],
                 temperature: 0.3, max_tokens: 1024,
@@ -65,10 +65,10 @@ module.exports = B.safe("vision", "Describe a quoted image. Usage: reply to imag
     const node = found.node || {};
     const caption = String(node.caption || "").trim();
     let buffer = null;
-    try { buffer = await B.downloadQuoted(sock, msg); } catch (e) { buffer = null; }
+    try { buffer = await B.downloadQuoted(sock, msg); } catch (_e) { buffer = null; }
 
     const seen = buffer ? await visionApi(buffer, node.mimetype, question) : null;
-    if (seen) return B.send(sock, msg, sender, "🖼️ Vision:\n" + seen);
+    if (seen) return B.send(sock, msg, sender, `🖼️ Vision:\n${seen}`);
 
     // No working vision API — be honest, use only real metadata/caption.
     const meta = [

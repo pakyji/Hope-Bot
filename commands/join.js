@@ -10,7 +10,7 @@ module.exports = B.safe("join", "Join a WhatsApp group from an invite link (owne
         return B.send(sock, msg, sender, "Usage: .join <invite link>");
     }
     try {
-        const jid = await sock.groupAcceptInvite(m[1]);
+        const _jid = await sock.groupAcceptInvite(m[1]);
         await B.send(sock, msg, sender, "✅ Joined.");
     } catch (e) {
         const why = String((e && e.message) || e || "");

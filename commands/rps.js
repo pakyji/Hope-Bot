@@ -41,7 +41,7 @@ module.exports = B.safe("rps", "Rock Paper Scissors vs bot. Usage: .rps rock|pap
     const mine = ALIASES[a0];
     if (!mine) {
         return B.send(sock, msg, sender,
-            "✊✋✌️ *Rock Paper Scissors*\nPlay: *.rps rock* • *.rps paper* • *.rps scissors*\n\n" + scoreText(st));
+            `✊✋✌️ *Rock Paper Scissors*\nPlay: *.rps rock* • *.rps paper* • *.rps scissors*\n\n${scoreText(st)}`);
     }
     const bot = B.pick(Object.keys(MOVES));
     let verdict;

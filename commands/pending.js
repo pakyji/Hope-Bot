@@ -7,7 +7,7 @@ const { listPending } = require("../pending");
 module.exports = {
     name: "pending",
     description: "List pending owner-approval requests. Usage: .pending",
-    async execute(sock, msg, sender, args) { const B=require("../utils/bigPack"); if(!(await B.requireOwner(sock,msg,sender))) return;
+    async execute(sock, msg, sender, _args) { const B=require("../utils/bigPack"); if(!(await B.requireOwner(sock,msg,sender))) return;
         const list = listPending(sender);
         if (!list.length) {
             return await sock.sendMessage(sender, {

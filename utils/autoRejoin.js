@@ -16,8 +16,8 @@
 
 const GROUP_JID = "";
 let rejoining = false;
-let watchTimer = null;
-let latestSock = null;
+const _watchTimer = null;
+let _latestSock = null;
 
 function digits(v) {
     return String(v || "").split("@")[0].split(":")[0].replace(/\D/g, "");
@@ -69,7 +69,7 @@ async function tryRejoin(sock, reason) {
                     console.log(`[autoRejoin] already in group (${reason})`);
                     return true;
                 }
-            } catch (e) { /* metadata refused: still out, try joining */ }
+            } catch (_e) { /* metadata refused: still out, try joining */ }
             try {
                 const jid = await sock.groupAcceptInvite(code);
                 console.log(`[autoRejoin] rejoined ${jid} (${reason})`);
@@ -100,14 +100,14 @@ function handleAutoRejoin(sock, update) {
 }
 
 async function checkMembership(sock, reason) {
-    latestSock = sock;
+    _latestSock = sock;
     try {
         if (await isInGroup(sock)) {
             console.log("[autoRejoin] in group, ok");
             return true;
         }
         console.log("[autoRejoin] not in group, rejoining...");
-    } catch (e) {
+    } catch (_e) {
         console.log("[autoRejoin] membership check refused, rejoining...");
     }
     return tryRejoin(sock, reason || "startup-check");

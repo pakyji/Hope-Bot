@@ -14,9 +14,9 @@
 // owner-set saved choice (utils/discordChannel.json, survives restart)
 // > DISCORD_CHANNEL_ID env > auto-discover community/general.
 // Never log the token.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { getMainGroupJid } = require("./mainGroup");
 // Relay target = main group (.setmain), env group as fallback.
 function MAIN_GROUP_JID() { return getMainGroupJid(); }
@@ -38,19 +38,19 @@ let autoTranslateLoader = null; // test hook; null = dynamic require
 function authHeader() {
     const t = String(process.env.DISCORD_TOKEN || "").trim();
     if (!t) return "";
-    return /^Bot\s+/i.test(t) ? t : "Bot " + t;
+    return /^Bot\s+/i.test(t) ? t : `Bot ${t}`;
 }
 function configured() { return Boolean(authHeader()); }
 
 async function api(method, path, body) {
-    const res = await fetch("https://discord.com/api/v10" + path, {
+    const res = await fetch(`https://discord.com/api/v10${path}`, {
         method,
         headers: { Authorization: authHeader(), "content-type": "application/json", "User-Agent": "DiscordBot (gay-bridge, 1.0)" },
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(15000),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error("Discord HTTP " + res.status + (data.message ? ": " + data.message : ""));
+    if (!res.ok) throw new Error(`Discord HTTP ${res.status}${data.message ? `: ${data.message}` : ""}`);
     return data;
 }
 
@@ -58,13 +58,13 @@ function loadSavedChannel() {
     try {
         const s = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
         if (s && s.id && s.name) return { id: String(s.id), name: String(s.name), guild: String(s.guild || "") };
-    } catch (e) {}
+    } catch (_e) {}
     return null;
 }
 function saveChannel(ch) {
     try {
-        fs.writeFileSync(STATE_PATH + ".tmp", JSON.stringify(ch));
-        fs.renameSync(STATE_PATH + ".tmp", STATE_PATH);
+        fs.writeFileSync(`${STATE_PATH}.tmp`, JSON.stringify(ch));
+        fs.renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
     } catch (e) { console.error("[discordBridge] save channel failed:", e.message); }
 }
 
@@ -73,7 +73,7 @@ async function listChannels() {
     const guilds = await api("GET", "/users/@me/guilds");
     const out = [];
     for (const g of guilds || []) {
-        const chans = await api("GET", "/guilds/" + g.id + "/channels").catch(() => []);
+        const chans = await api("GET", `/guilds/${g.id}/channels`).catch(() => []);
         for (const c of chans || []) {
             if (c.type === 0) out.push({ id: String(c.id), name: c.name, guild: g.name, position: c.position || 0 });
         }
@@ -95,10 +95,10 @@ async function setChannel(selector) {
         pick = chans.find((c) => c.name.toLowerCase() === low)
             || chans.find((c) => c.name.toLowerCase().includes(low));
     }
-    if (!pick) throw new Error("Channel not found: " + sel + ". Use .d channels to see the list.");
+    if (!pick) throw new Error(`Channel not found: ${sel}. Use .d channels to see the list.`);
     channelCache = { id: pick.id, name: pick.name, guild: pick.guild };
     saveChannel(channelCache);
-    console.log("[discordBridge] channel set to #" + pick.name + " (" + pick.guild + ")");
+    console.log(`[discordBridge] channel set to #${pick.name} (${pick.guild})`);
     return channelCache;
 }
 
@@ -106,16 +106,16 @@ async function discoverChannel() {
     if (channelCache) return channelCache;
     const saved = loadSavedChannel();
     if (saved) {
-        const ch = await api("GET", "/channels/" + saved.id).catch(() => null);
+        const ch = await api("GET", `/channels/${saved.id}`).catch(() => null);
         if (ch && ch.id) { channelCache = { id: saved.id, name: ch.name || saved.name, guild: saved.guild }; return channelCache; }
         // saved channel gone — fall through to env/auto discovery
     }
     const envId = String(process.env.DISCORD_CHANNEL_ID || "").trim();
     if (envId) {
-        const ch = await api("GET", "/channels/" + envId).catch(() => null);
+        const ch = await api("GET", `/channels/${envId}`).catch(() => null);
         let guildName = "";
         if (ch && ch.guild_id) {
-            const g = await api("GET", "/guilds/" + ch.guild_id).catch(() => null);
+            const g = await api("GET", `/guilds/${ch.guild_id}`).catch(() => null);
             guildName = (g && g.name) || "";
         }
         channelCache = { id: envId, name: (ch && ch.name) || "channel", guild: guildName };
@@ -124,7 +124,7 @@ async function discoverChannel() {
     const guilds = await api("GET", "/users/@me/guilds");
     let fallback = null;
     for (const g of guilds || []) {
-        const chans = await api("GET", "/guilds/" + g.id + "/channels").catch(() => []);
+        const chans = await api("GET", `/guilds/${g.id}/channels`).catch(() => []);
         const text = (chans || []).filter((c) => c.type === 0);
         const pick = text.find((c) => /community/i.test(c.name)) || text.find((c) => /general/i.test(c.name));
         if (pick) { channelCache = { id: pick.id, name: pick.name, guild: g.name }; return channelCache; }
@@ -140,7 +140,7 @@ async function sendToDiscord(text) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     const ch = await discoverChannel();
     lastSendAt = Date.now();
-    const out = await api("POST", "/channels/" + ch.id + "/messages", { content: String(text).slice(0, 1900) });
+    const out = await api("POST", `/channels/${ch.id}/messages`, { content: String(text).slice(0, 1900) });
     return { channel: ch, messageId: out.id };
 }
 
@@ -161,7 +161,7 @@ async function translateForRelay(text) {
         if (!mod || typeof mod.maybeTranslate !== "function") return original;
         const out = await mod.maybeTranslate(original);
         return typeof out === "string" && out.trim() ? out : original;
-    } catch (e) {
+    } catch (_e) {
         return original;
     }
 }
@@ -174,9 +174,9 @@ function expandContent(d) {
     for (const m of (d && d.mentions) || []) {
         if (m && m.id) mentions[String(m.id)] = m.global_name || m.username || "member";
     }
-    text = text.replace(/<@!?(\d+)>/g, (all, id) => "@" + (mentions[id] || "member"));
+    text = text.replace(/<@!?(\d+)>/g, (_all, id) => `@${mentions[id] || "member"}`);
     text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-        (all, label, url) => (label.trim() === url ? url : label.trim() + " (" + url + ")"));
+        (_all, label, url) => (label.trim() === url ? url : `${label.trim()} (${url})`));
     text = text.replace(/<(https?:\/\/[^>\s]+)>/g, "$1");
     return text.trim();
 }
@@ -190,17 +190,17 @@ function embedParts(d) {
         if (!e || typeof e !== "object") continue;
         const title = String(e.title || "").trim();
         const url = String(e.url || "").trim();
-        if (title && url) lines.push("🔗 " + title + " — " + url);
-        else if (url) lines.push("🔗 " + url);
-        else if (title) lines.push("🔗 " + title);
+        if (title && url) lines.push(`🔗 ${title} — ${url}`);
+        else if (url) lines.push(`🔗 ${url}`);
+        else if (title) lines.push(`🔗 ${title}`);
         const desc = String(e.description || "").trim();
         if (desc) lines.push(desc.slice(0, 500));
         for (const f of (e.fields || []).slice(0, 5)) {
-            if (f && (f.name || f.value)) lines.push(String(f.name || "") + ": " + String(f.value || "").slice(0, 200));
+            if (f && (f.name || f.value)) lines.push(`${String(f.name || "")}: ${String(f.value || "").slice(0, 200)}`);
         }
         const img = (e.image && e.image.url) || (e.thumbnail && e.thumbnail.url) || "";
         if (img) images.push(String(img));
-        if (e.video && e.video.url && String(e.video.url) !== url) lines.push("🎬 " + String(e.video.url));
+        if (e.video && e.video.url && String(e.video.url) !== url) lines.push(`🎬 ${String(e.video.url)}`);
     }
     return { lines, images };
 }
@@ -225,9 +225,9 @@ async function downloadToBuffer(url, capBytes) {
         headers: { "User-Agent": "DiscordBot (gay-bridge, 1.0)" },
         signal: AbortSignal.timeout(60000),
     });
-    if (!res.ok) throw new Error("download HTTP " + res.status);
+    if (!res.ok) throw new Error(`download HTTP ${res.status}`);
     const declared = Number(res.headers && res.headers.get && res.headers.get("content-length")) || 0;
-    if (declared > capBytes) throw new Error("file too large (" + declared + " bytes)");
+    if (declared > capBytes) throw new Error(`file too large (${declared} bytes)`);
     const chunks = [];
     let total = 0;
     if (res.body && typeof res.body.getReader === "function") {
@@ -237,22 +237,22 @@ async function downloadToBuffer(url, capBytes) {
             if (done) break;
             total += value.length;
             if (total > capBytes) {
-                try { await reader.cancel(); } catch (e) {}
-                throw new Error("file too large (over " + capBytes + " bytes)");
+                try { await reader.cancel(); } catch (_e) {}
+                throw new Error(`file too large (over ${capBytes} bytes)`);
             }
             chunks.push(Buffer.from(value));
         }
     } else {
         const buf = Buffer.from(await res.arrayBuffer());
-        if (buf.length > capBytes) throw new Error("file too large (" + buf.length + " bytes)");
+        if (buf.length > capBytes) throw new Error(`file too large (${buf.length} bytes)`);
         chunks.push(buf);
     }
-    const tmp = path.join(os.tmpdir(), "dc-relay-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+    const tmp = path.join(os.tmpdir(), `dc-relay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     try {
         fs.writeFileSync(tmp, Buffer.concat(chunks));
         return fs.readFileSync(tmp);
     } finally {
-        try { fs.unlinkSync(tmp); } catch (e) {}
+        try { fs.unlinkSync(tmp); } catch (_e) {}
     }
 }
 
@@ -268,7 +268,7 @@ async function sendRelay(payload) {
     const now = Date.now();
     relayTimes = relayTimes.filter((t) => now - t < 3600000);
     if (relayTimes.length >= RELAY_CAP_PER_HOUR) {
-        console.log("[discordBridge] relay cap reached (" + RELAY_CAP_PER_HOUR + "/hour), dropped one");
+        console.log(`[discordBridge] relay cap reached (${RELAY_CAP_PER_HOUR}/hour), dropped one`);
         return false;
     }
     const wait = Math.max(0, relayGapMs() - (now - lastRelayAt));
@@ -280,7 +280,7 @@ async function sendRelay(payload) {
 }
 
 async function sendMediaRelay(head, caption, kind, buffer, att) {
-    const cap = caption ? head + ": " + caption.slice(0, 900) : head;
+    const cap = caption ? `${head}: ${caption.slice(0, 900)}` : head;
     const mime = String((att && att.content_type) || "");
     const fileName = String((att && att.filename) || "file");
     try {
@@ -302,10 +302,10 @@ async function sendMediaRelay(head, caption, kind, buffer, att) {
             mimetype: mime || "application/octet-stream", caption: cap,
         });
     } catch (e) {
-        console.error("[discordBridge] media relay send failed (" + kind + "):", e.message);
+        console.error("[discordBridge] media relay send failed (%s):", kind, e.message);
         try {
-            await sendRelay({ text: head + ": sent a " + kind + " that could not be relayed to WhatsApp." });
-        } catch (e2) {}
+            await sendRelay({ text: `${head}: sent a ${kind} that could not be relayed to WhatsApp.` });
+        } catch (_e2) {}
         return false;
     }
 }
@@ -314,21 +314,21 @@ async function relaySticker(head, caption, sticker) {
     // format_type: 1 PNG, 2 APNG, 3 Lottie, 4 GIF.
     const fmt = Number(sticker && sticker.format_type) || 1;
     const name = String((sticker && sticker.name) || "sticker");
-    const cap = caption ? head + ": " + caption.slice(0, 900) : head;
+    const cap = caption ? `${head}: ${caption.slice(0, 900)}` : head;
     if (fmt === 3) {
-        return sendRelay({ text: head + ": sent a sticker (" + name + ") that cannot be shown on WhatsApp (Discord lottie sticker)." + (caption ? " — " + caption.slice(0, 900) : "") });
+        return sendRelay({ text: `${head}: sent a sticker (${name}) that cannot be shown on WhatsApp (Discord lottie sticker).${caption ? ` — ${caption.slice(0, 900)}` : ""}` });
     }
     const ext = fmt === 4 ? "gif" : "png";
-    const url = "https://media.discordapp.net/stickers/" + String(sticker.id) + "." + ext;
+    const url = `https://media.discordapp.net/stickers/${String(sticker.id)}.${ext}`;
     let buffer;
     try {
         buffer = await downloadToBuffer(url, MEDIA_CAP_BYTES);
     } catch (e) {
         console.error("[discordBridge] sticker download failed:", e.message);
-        return sendRelay({ text: head + ": sent a sticker (" + name + ") that could not be downloaded from Discord." });
+        return sendRelay({ text: `${head}: sent a sticker (${name}) that could not be downloaded from Discord.` });
     }
     if (fmt === 4) {
-        return sendMediaRelay(head, caption, "gif", buffer, { filename: name + ".gif", content_type: "image/gif" });
+        return sendMediaRelay(head, caption, "gif", buffer, { filename: `${name}.gif`, content_type: "image/gif" });
     }
     // PNG/APNG -> WhatsApp WebP sticker via the existing converter;
     // any failure falls back to sending it as a photo.
@@ -336,7 +336,7 @@ async function relaySticker(head, caption, sticker) {
     try {
         const { imageToSticker } = require("./sticker");
         webp = await imageToSticker(buffer);
-    } catch (e) { webp = null; }
+    } catch (_e) { webp = null; }
     try {
         if (webp) {
             if (!(await sendRelay({ text: cap }))) return false;
@@ -345,7 +345,7 @@ async function relaySticker(head, caption, sticker) {
         return await sendRelay({ image: buffer, caption: cap });
     } catch (e) {
         console.error("[discordBridge] sticker relay send failed:", e.message);
-        try { await sendRelay({ text: head + ": sent a sticker that could not be relayed to WhatsApp." }); } catch (e2) {}
+        try { await sendRelay({ text: `${head}: sent a sticker that could not be relayed to WhatsApp.` }); } catch (_e2) {}
         return false;
     }
 }
@@ -353,7 +353,7 @@ async function relaySticker(head, caption, sticker) {
 async function relayToWhatsAppInner(d) {
     const ch = channelCache;
     const name = (d.member && d.member.nick) || (d.author && (d.author.global_name || d.author.username)) || "Discord";
-    const head = "🎮 Discord [" + ((ch && ch.name) || "channel") + "] " + name;
+    const head = `🎮 Discord [${(ch && ch.name) || "channel"}] ${name}`;
     const content = expandContent(d);
     const embeds = embedParts(d);
     const attachments = Array.isArray(d.attachments) ? d.attachments : [];
@@ -379,7 +379,7 @@ async function relayToWhatsAppInner(d) {
             const cap = nextCaption();
             await sendRelay({
                 text: head + ": sent a " + kind + " (" + fileName + ", " + mb + " MB) that is too large to relay to WhatsApp (16 MB limit)." +
-                    (att.url ? "\n" + String(att.url) : "") + (cap ? "\n" + cap : ""),
+                    (att.url ? `\n${String(att.url)}` : "") + (cap ? `\n${cap}` : ""),
             });
             continue;
         }
@@ -387,16 +387,16 @@ async function relayToWhatsAppInner(d) {
         try {
             buffer = await downloadToBuffer(String(att.url), MEDIA_CAP_BYTES);
         } catch (e) {
-            console.error("[discordBridge] attachment download failed (" + kind + "):", e.message);
+            console.error("[discordBridge] attachment download failed (%s):", kind, e.message);
             const cap = nextCaption();
             await sendRelay({
                 text: head + ": sent a " + kind + " (" + fileName + ") that could not be downloaded from Discord." +
-                    (att.url ? "\n" + String(att.url) : "") + (cap ? "\n" + cap : ""),
+                    (att.url ? `\n${String(att.url)}` : "") + (cap ? `\n${cap}` : ""),
             });
             continue;
         }
         await sendMediaRelay(head, nextCaption(), kind, buffer, att);
-        console.log("[discordBridge] Discord -> WA relayed " + kind + " (" + buffer.length + " bytes)");
+        console.log(`[discordBridge] Discord -> WA relayed ${kind} (${buffer.length} bytes)`);
     }
 
     for (const sticker of stickers.slice(0, 5)) {
@@ -410,8 +410,8 @@ async function relayToWhatsAppInner(d) {
         let buffer;
         try {
             buffer = await downloadToBuffer(imgUrl, MEDIA_CAP_BYTES);
-        } catch (e) {
-            await sendRelay({ text: head + ": shared an image that could not be downloaded from Discord.\n" + imgUrl });
+        } catch (_e) {
+            await sendRelay({ text: `${head}: shared an image that could not be downloaded from Discord.\n${imgUrl}` });
             captionUsed = true;
             continue;
         }
@@ -419,8 +419,8 @@ async function relayToWhatsAppInner(d) {
     }
 
     if (!captionUsed && textBody) {
-        const sentOk = await sendRelay({ text: head + ": " + textBody.slice(0, 1500) });
-        if (sentOk) console.log("[discordBridge] Discord -> WA relayed (" + textBody.length + " chars)");
+        const sentOk = await sendRelay({ text: `${head}: ${textBody.slice(0, 1500)}` });
+        if (sentOk) console.log(`[discordBridge] Discord -> WA relayed (${textBody.length} chars)`);
     }
 }
 
@@ -441,7 +441,7 @@ function relayToWhatsApp(d) {
     if (mid) {
         if (seenMessageIds.has(mid)) return Promise.resolve(false);
         seenMessageIds.add(mid);
-        if (seenMessageIds.size > 500) seenMessageIds.clear(), seenMessageIds.add(mid);
+        if (seenMessageIds.size > 500) { seenMessageIds.clear(); seenMessageIds.add(mid); }
     }
     // Serialize relays so pacing/cap accounting stays exact.
     relayChain = relayChain.then(() => relayToWhatsAppInner(d)).catch((e) => {
@@ -455,29 +455,29 @@ function connectGateway() {
     try { ws = new WebSocket("wss://gateway.d.gg/?v=10&encoding=json"); }
     catch (e) { console.error("[discordBridge] gateway failed:", e.message); return; }
     ws.onmessage = (ev) => {
-        let p; try { p = JSON.parse(ev.data); } catch (e) { return; }
+        let p; try { p = JSON.parse(ev.data); } catch (_e) { return; }
         if (p.s) seq = p.s;
         if (p.op === 10) { // Hello
             const interval = p.d.heartbeat_interval;
             clearInterval(heartbeat);
-            heartbeat = setInterval(() => { try { ws.send(JSON.stringify({ op: 1, d: seq })); } catch (e) {} }, interval);
+            heartbeat = setInterval(() => { try { ws.send(JSON.stringify({ op: 1, d: seq })); } catch (_e) {} }, interval);
             ws.send(JSON.stringify({ op: 2, d: { token: authHeader().replace(/^Bot\s+/i, ""), intents: 33280, properties: { os: "linux", browser: "gay", device: "gay" } } }));
         } else if (p.op === 0 && p.t === "READY") {
             reconnects = 0; gatewayReady = true; botUsername = (p.d.user && p.d.user.username) || "";
             botUserId = (p.d.user && p.d.user.id) ? String(p.d.user.id) : "";
-            console.log("[discordBridge] gateway ready as " + ((p.d.user && p.d.user.username) || "bot"));
-            discoverChannel().then((ch) => console.log("[discordBridge] channel #" + ch.name + " (" + ch.guild + ")")).catch((e) => console.error("[discordBridge] channel:", e.message));
+            console.log(`[discordBridge] gateway ready as ${(p.d.user && p.d.user.username) || "bot"}`);
+            discoverChannel().then((ch) => console.log(`[discordBridge] channel #${ch.name} (${ch.guild})`)).catch((e) => console.error("[discordBridge] channel:", e.message));
         } else if (p.op === 0 && p.t === "MESSAGE_CREATE") {
             relayToWhatsApp(p.d).catch((e) => console.error("[discordBridge] relay failed:", e.message));
         } else if (p.op === 7 || p.op === 9) {
-            try { ws.close(); } catch (e) {}
+            try { ws.close(); } catch (_e) {}
         }
     };
     ws.onclose = (ev) => {
         gatewayReady = false;
         clearInterval(heartbeat);
         if (ev && (ev.code === 4004 || ev.code === 4013 || ev.code === 4014)) {
-            console.error("[discordBridge] gateway closed code " + ev.code + " (auth/intents) — not retrying. Enable Message Content intent in Discord developer portal.");
+            console.error(`[discordBridge] gateway closed code ${ev.code} (auth/intents) — not retrying. Enable Message Content intent in Discord developer portal.`);
             return;
         }
         reconnects++;

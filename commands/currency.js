@@ -39,6 +39,7 @@ function parseArgs(args) {
 }
 
 async function fetchXeRate(from, to) {
+    if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) throw new Error("bad currency code");
     const url = `https://www.xe.com/currencyconverter/convert/?Amount=1&From=${from}&To=${to}`;
     const res = await fetch(url, {
         redirect: "follow",
@@ -48,9 +49,9 @@ async function fetchXeRate(from, to) {
             "Accept-Language": "en-US",
         },
     });
-    if (!res.ok) throw new Error("xe HTTP " + res.status);
+    if (!res.ok) throw new Error(`xe HTTP ${res.status}`);
     const html = await res.text();
-    const m = html.match(new RegExp(`1 ${from} = ([0-9][0-9,]*\\.[0-9]+) ${to}`));
+    const m = html.match(new RegExp(`1 ${from} = ([0-9][0-9,]*\\.[0-9]+) ${to}`)); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- input is escaped or validated to ^[A-Z]{3}$ before use
     if (!m) throw new Error("xe rate not found");
     const rate = parseFloat(m[1].replace(/,/g, ""));
     if (!(rate > 0)) throw new Error("xe bad rate");
@@ -60,18 +61,18 @@ async function fetchXeRate(from, to) {
 }
 
 async function fetchRate(from, to) {
-    const key = from + "/" + to;
+    const key = `${from}/${to}`;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return hit;
     let out = null, unsupported = false;
-    try { out = await fetchXeRate(from, to); } catch (e) { /* fall through */ }
+    try { out = await fetchXeRate(from, to); } catch (_e) { /* fall through */ }
     if (!out) {
         try {
             const d = await B.fetchJson(`https://open.er-api.com/v6/latest/${from}`);
             if (d && d.result === "success" && d.rates && d.rates[to]) {
                 out = { rate: d.rates[to], date: String(d.time_last_update_utc || "").slice(0, 16), source: "open.er-api.com" };
             } else if (d && d.result === "error") unsupported = true;
-        } catch (e) { /* fall through */ }
+        } catch (_e) { /* fall through */ }
     }
     if (!out && !unsupported) {
         try {
@@ -79,7 +80,7 @@ async function fetchRate(from, to) {
             const d = await B.fetchJson(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${lower}.json`);
             const r = d && d[lower] && d[lower][to.toLowerCase()];
             if (r) out = { rate: r, date: d.date || "", source: "currency-api (jsDelivr)" };
-        } catch (e) { /* honest error below */ }
+        } catch (_e) { /* honest error below */ }
     }
     if (!out) return unsupported ? { unsupported: true } : null;
     out.at = Date.now();

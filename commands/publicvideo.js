@@ -44,7 +44,7 @@ async function fetchDirectVideo(url) {
             current = new URL(res.headers.get("location"), current).toString();
             continue;
         }
-        if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         const len = Number(res.headers.get("content-length") || 0);
         if (len > MAX_BYTES) throw new Error("too big");
         const chunks = [];
@@ -69,7 +69,7 @@ module.exports = B.safe("publicvideo", "Download any public video link. Usage: .
             "YouTube/Instagram/Facebook/TikTok/X or a direct .mp4 link — public videos only, friend; private ones will not work.");
     }
     let u;
-    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (e) {
+    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (_e) {
         return B.send(sock, msg, sender, "❌ That link does not look right, friend. Send the full public video link.");
     }
     const host = u.hostname.toLowerCase().replace(/^www\./, "");

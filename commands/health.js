@@ -1,15 +1,15 @@
 // .health — owner only: bot status, version, uptime, memory. No secrets, no paths.
-const os = require("os");
+const os = require("node:os");
 const B = require("../utils/bigPack");
 let VERSION = "?";
-try { VERSION = require("../utils/version.json").version || "?"; } catch (e) {}
+try { VERSION = require("../utils/version.json").version || "?"; } catch (_e) {}
 
-function mb(bytes) { return (bytes / 1024 / 1024).toFixed(1) + " MB"; }
+function mb(bytes) { return `${(bytes / 1024 / 1024).toFixed(1)} MB`; }
 function fmtUptime(sec) {
     sec = Math.floor(sec);
     const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600);
     const m = Math.floor((sec % 3600) / 60), s = sec % 60;
-    return (d ? d + "d " : "") + h + "h " + m + "m " + s + "s";
+    return `${(d ? `${d}d ` : "") + h}h ${m}m ${s}s`;
 }
 
 module.exports = B.safe("health", "Owner only: bot health, version, uptime, memory. Usage: .health", async (sock, msg, sender) => {

@@ -9,7 +9,7 @@
 let downloadMediaMessage = null;
 try {
     ({ downloadMediaMessage } = require("@whiskeysockets/baileys"));
-} catch (e) { downloadMediaMessage = null; }
+} catch (_e) { downloadMediaMessage = null; }
 const { chat } = require("../aiCombo");
 const { getGroupSettings } = require("./settings");
 
@@ -48,13 +48,13 @@ async function transcribeNvidia(buffer) {
         [{ type: "text", text: TRANSCRIBE_PROMPT },
          { type: "input_audio", input_audio: { data: b64, format: "ogg" } }],
         [{ type: "text", text: TRANSCRIBE_PROMPT },
-         { type: "audio_url", audio_url: { url: "data:audio/ogg;base64," + b64 } }],
+         { type: "audio_url", audio_url: { url: `data:audio/ogg;base64,${b64}` } }],
     ];
     for (const content of attempts) {
         try {
             const res = await fetch(baseUrl, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+                headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
                 body: JSON.stringify({
                     model,
                     messages: [{ role: "user", content }],
@@ -86,7 +86,7 @@ async function transcribeWhisperApi(buffer, url, key, model) {
         form.append("prompt", "This voice note may be in Urdu, Londonn Urdu, Hindi or English. Transcribe the exact words.");
         const res = await fetch(url, {
             method: "POST",
-            headers: { "Authorization": "Bearer " + key },
+            headers: { "Authorization": `Bearer ${key}` },
             body: form,
             signal: AbortSignal.timeout(90000),
         });
@@ -115,7 +115,7 @@ async function toLondonnUrdu(text) {
             { role: "user", content: text },
         ]);
         return (out && String(out).trim()) || text;
-    } catch (e) { return text; }
+    } catch (_e) { return text; }
 }
 
 async function tryVoiceText(sock, msg, sender, isGroup, isAllowedGroup, loadAutoReplyConfig) {
@@ -150,7 +150,7 @@ async function tryVoiceText(sock, msg, sender, isGroup, isAllowedGroup, loadAuto
         }
         text = await toLondonnUrdu(text); // always: fixes spellings too
         if (getGroupSettings(sender).voiceText !== false) {
-            await sock.sendMessage(sender, { text: "🎙️ Voice note:\n" + text }, { quoted: msg });
+            await sock.sendMessage(sender, { text: `🎙️ Voice note:\n${text}` }, { quoted: msg });
         } else {
             console.log("[voice-text] text off by toggle, transcript not sent");
         }

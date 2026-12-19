@@ -11,7 +11,7 @@ function normalize(jid) {
 async function sendMentions(sock, msg, sender, text, mentions) {
     try {
         return await sock.sendMessage(sender, { text, mentions }, { quoted: msg });
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, text);
     }
 }

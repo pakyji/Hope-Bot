@@ -11,7 +11,7 @@ const { addRequest, isOwner, ownerJid } = require("../pending");
 let downloadMediaMessage = null;
 try {
     ({ downloadMediaMessage } = require("@whiskeysockets/baileys"));
-} catch (e) {
+} catch (_e) {
     // Baileys not resolvable (e.g. local check without node_modules).
     // URL mode still works; image-download mode will say so.
     downloadMediaMessage = null;
@@ -57,8 +57,8 @@ module.exports = {
 
         // Non-owner: ask the owner, store the request, do not execute.
         if (!isOwner(msg, sender)) {
-            const fs = require("fs");
-            const path = require("path");
+            const fs = require("node:fs");
+            const path = require("node:path");
             let value = null;
             if (url) {
                 value = url;
@@ -79,7 +79,7 @@ module.exports = {
                 fs.mkdirSync(dir, { recursive: true });
                 const filePath = path.join(dir, `pending-dp-${Date.now().toString(36)}.bin`);
                 fs.writeFileSync(filePath, buffer);
-                value = "file:" + filePath;
+                value = `file:${filePath}`;
             }
             const req = addRequest("setdp", value, sender, msg.pushName || "", msg.key?.participant || "");
             const oj = ownerJid();

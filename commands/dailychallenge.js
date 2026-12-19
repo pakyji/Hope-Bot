@@ -39,7 +39,7 @@ function hashSeed(str) {
 }
 function mulberry32(seed) {
     let a = seed;
-    return function () {
+    return () => {
         a |= 0; a = (a + 0x6D2B79F5) | 0;
         let t = Math.imul(a ^ (a >>> 15), 1 | a);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -48,7 +48,7 @@ function mulberry32(seed) {
 }
 // Deterministic for the date: every user, every chat, same challenge.
 function challengeFor(dateStr) {
-    const rnd = mulberry32(hashSeed("dailychallenge:" + dateStr));
+    const rnd = mulberry32(hashSeed(`dailychallenge:${dateStr}`));
     const type = Math.floor(rnd() * 3); // 0 riddle, 1 math, 2 scramble
     if (type === 1) {
         const a = 12 + Math.floor(rnd() * 88);          // 12–99
@@ -85,7 +85,7 @@ function challengeFor(dateStr) {
 }
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 function prevDay(dateStr) {
-    const d = new Date(dateStr + "T12:00:00Z");
+    const d = new Date(`${dateStr}T12:00:00Z`);
     d.setUTCDate(d.getUTCDate() - 1);
     return d.toISOString().slice(0, 10);
 }
@@ -107,19 +107,19 @@ module.exports = B.safe("dailychallenge", "Daily challenge (new every day). Usag
 
     if (low === "score" || low === "stats") {
         return B.send(sock, msg, sender, `📅 *Daily Challenge score*\n✅ Completed: ${d.totalDone} days\n🔥 Streak: ${d.streak} days (best ${d.best})` +
-            (d.done ? "\nToday\'s challenge is done ✅" : "\nToday\'s challenge is still pending — *.dailychallenge*"));
+            (d.done ? "\nToday's challenge is done ✅" : "\nToday's challenge is still pending — *.dailychallenge*"));
     }
     if (low === "hint") {
-        if (d.done) return B.send(sock, msg, sender, "Today\'s challenge is already complete ✅ A new one will come tomorrow.");
+        if (d.done) return B.send(sock, msg, sender, "Today's challenge is already complete ✅ A new one will come tomorrow.");
         return B.send(sock, msg, sender, `${header}\n\n${ch.q}\n\n💡 Hint: ${ch.hint}\nAnswer: *.dailychallenge <answer>*`);
     }
     if (!arg) {
-        if (d.done) return B.send(sock, msg, sender, `${header}\n\n✅ You have already completed today\'s challenge!\n🔥 Streak: ${d.streak} days\nA new challenge will come tomorrow, friend.`);
-        if (d.attempts >= 3) return B.send(sock, msg, sender, `${header}\n\n${ch.q}\n\n💀 Today\'s 3 attempts are used up. The correct answer was: *${ch.reveal}*\nTry again tomorrow, friend.`);
+        if (d.done) return B.send(sock, msg, sender, `${header}\n\n✅ You have already completed today's challenge!\n🔥 Streak: ${d.streak} days\nA new challenge will come tomorrow, friend.`);
+        if (d.attempts >= 3) return B.send(sock, msg, sender, `${header}\n\n${ch.q}\n\n💀 Today's 3 attempts are used up. The correct answer was: *${ch.reveal}*\nTry again tomorrow, friend.`);
         return B.send(sock, msg, sender, `${header}\n\n${ch.q}\n\nAttempts left: *${3 - d.attempts}/3*\nAnswer with: *.dailychallenge <answer>*\nNeed a hint: *.dailychallenge hint*`);
     }
-    if (d.done) return B.send(sock, msg, sender, "✅ Today\'s challenge is already complete. A new one will come tomorrow, friend.");
-    if (d.attempts >= 3) return B.send(sock, msg, sender, `💀 Today\'s attempts are used up. The correct answer was: *${ch.reveal}*\nTry again tomorrow.`);
+    if (d.done) return B.send(sock, msg, sender, "✅ Today's challenge is already complete. A new one will come tomorrow, friend.");
+    if (d.attempts >= 3) return B.send(sock, msg, sender, `💀 Today's attempts are used up. The correct answer was: *${ch.reveal}*\nTry again tomorrow.`);
 
     d.attempts++;
     const right = ch.answers.some((a) => norm(a) === norm(arg));

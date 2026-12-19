@@ -31,10 +31,10 @@ function parseDuration(arg) {
     return ms;
 }
 function humanMs(ms) {
-    if (ms < 60000) return Math.round(ms / 1000) + " seconds";
-    if (ms < 3600000) return Math.round(ms / 60000) + " minutes";
-    if (ms < 86400000) return Math.round(ms / 3600000) + " hours";
-    return Math.round(ms / 86400000) + " days";
+    if (ms < 60000) return `${Math.round(ms / 1000)} seconds`;
+    if (ms < 3600000) return `${Math.round(ms / 60000)} minutes`;
+    if (ms < 86400000) return `${Math.round(ms / 3600000)} hours`;
+    return `${Math.round(ms / 86400000)} days`;
 }
 
 module.exports = B.safe("mute", "Only admins can message (admin). Usage: .mute [30m|2h]", async (sock, msg, sender, args) => {
@@ -66,7 +66,7 @@ module.exports = B.safe("mute", "Only admins can message (admin). Usage: .mute [
             try {
                 await sock.groupSettingUpdate(sender, "not_announcement");
                 await sock.sendMessage(sender, { text: "🔊 Auto-unmuted — everyone can send messages now." });
-            } catch (e) { /* group/bot state changed meanwhile; stay silent */ }
+            } catch (_e) { /* group/bot state changed meanwhile; stay silent */ }
         }, durationMs);
         if (t.unref) t.unref();
         map.set(sender, t);

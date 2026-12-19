@@ -22,7 +22,7 @@ module.exports = B.safe("ytmp4", "Download a YouTube video as MP4. Usage: .ytmp4
             "🎬 Usage: .ytmp4 <youtube link>\nExample: .ytmp4 https://www.youtube.com/watch?v=XXXX\nA Shorts link works too.");
     }
     let u;
-    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (e) {
+    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (_e) {
         return B.send(sock, msg, sender, "❌ That link does not look right. Send the full YouTube video link.");
     }
     const host = u.hostname.toLowerCase().replace(/^www\./, "");

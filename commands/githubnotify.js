@@ -20,9 +20,9 @@ module.exports = B.safe("githubnotify", "GitHub notifications to the main group 
         return;
     }
     const lines = [
-        "🐙 GitHub notifications: " + (gh.isEnabled() ? "on" : "off"),
-        "Webhook secret: " + (gh.isConfigured() ? "set" : "not set (endpoint disabled)"),
-        "Main group: " + (getMainGroupJid() ? "set" : "not set"),
+        `🐙 GitHub notifications: ${gh.isEnabled() ? "on" : "off"}`,
+        `Webhook secret: ${gh.isConfigured() ? "set" : "not set (endpoint disabled)"}`,
+        `Main group: ${getMainGroupJid() ? "set" : "not set"}`,
         "Usage: .githubnotify on | off | test",
     ];
     return B.send(sock, msg, sender, lines.join("\n"));

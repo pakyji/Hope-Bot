@@ -53,7 +53,7 @@ module.exports = B.safe("setkeyword", "Save keyword auto-reply. Usage: .setkeywo
     if (word.length > MAX_WORD) return B.send(sock, msg, sender, `❌ Keyword is too long (max ${MAX_WORD} characters).`);
     if (reply.length > MAX_REPLY) return B.send(sock, msg, sender, `❌ Reply is too long (max ${MAX_REPLY} characters).`);
 
-    const existed = Object.prototype.hasOwnProperty.call(map, word);
+    const existed = Object.hasOwn(map, word);
     if (!existed && Object.keys(map).length >= MAX_KEYWORDS) {
         return B.send(sock, msg, sender, `❌ Limit reached (${MAX_KEYWORDS} keywords). Delete one first: .delkeyword <word>`);
     }

@@ -41,7 +41,7 @@ function unwrap(message) {
 function withTimeout(promise, ms, label) {
     return Promise.race([
         promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out")), ms)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out`)), ms)),
     ]);
 }
 
@@ -78,7 +78,7 @@ module.exports = B.safe("stickerinfo",
         const sentTs = toNum(st.stickerSentTs);
         if (sentTs) {
             const d = new Date(sentTs > 1e12 ? sentTs : sentTs * 1000);
-            if (!isNaN(d)) lines.push(`• Sticker sent: ${d.toISOString().replace("T", " ").slice(0, 19)} UTC`);
+            if (!Number.isNaN(d.getTime())) lines.push(`• Sticker sent: ${d.toISOString().replace("T", " ").slice(0, 19)} UTC`);
         }
         if (quoted.key && quoted.key.participant) {
             lines.push(`• Sender: ${String(quoted.key.participant).split("@")[0].split(":")[0]}`);

@@ -1,10 +1,10 @@
 // tovideo.js — .tovideo: reply to a GIF / animated sticker / video to get
 // an MP4 video, converted with the bundled ../ffmpeg binary.
 // Static stickers become a 3-second still video. Max 30s, max ~1024px.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const B = require("../utils/bigPack");
 
 const MAX_INPUT = 32 * 1024 * 1024;
@@ -28,7 +28,7 @@ function quotedContent(msg) {
 function run(bin, args) {
     return new Promise((resolve, reject) => {
         execFile(bin, args, { timeout: 90000, maxBuffer: 4 * 1024 * 1024 },
-            (e, stdout, stderr) => e ? reject(new Error(String(stderr || e.message).slice(-400))) : resolve());
+            (e, _stdout, stderr) => e ? reject(new Error(String(stderr || e.message).slice(-400))) : resolve());
     });
 }
 
@@ -58,7 +58,7 @@ module.exports = B.safe("tovideo",
 
         const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gay-tovideo-"));
         try {
-            const inPath = path.join(tmp, "in." + ext);
+            const inPath = path.join(tmp, `in.${ext}`);
             const outPath = path.join(tmp, "out.mp4");
             fs.writeFileSync(inPath, buf);
             const bundled = path.join(__dirname, "..", "ffmpeg");
@@ -86,7 +86,7 @@ module.exports = B.safe("tovideo",
                     for (let i = 0; i < pages; i++) {
                         const frame = await sharp(buf, { page: i }).png().toBuffer();
                         fs.writeFileSync(path.join(tmp,
-                            "f" + String(i).padStart(3, "0") + ".png"), frame);
+                            `f${String(i).padStart(3, "0")}.png`), frame);
                     }
                     const delays = (meta.delay || []).filter(d => d > 0);
                     const avgMs = delays.length
@@ -110,6 +110,6 @@ module.exports = B.safe("tovideo",
             await B.send(sock, msg, sender,
                 "❌ That media couldn't be converted to video, friend. Try another GIF/sticker.");
         } finally {
-            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_e) {}
         }
     });

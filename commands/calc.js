@@ -34,7 +34,7 @@ function tokenize(src) {
         }
         if (c === "*" && src[i + 1] === "*") { tokens.push({ type: "op", value: "^" }); i += 2; continue; }
         if ("+-*/%^!(),".includes(c)) { tokens.push({ type: "op", value: c }); i++; continue; }
-        throw new Error("unexpected character: " + c);
+        throw new Error(`unexpected character: ${c}`);
     }
     return tokens;
 }
@@ -77,7 +77,7 @@ function evaluate(input) {
     }
     function parsePower() {
         const base = parsePostfix();
-        if (isOp("^")) { next(); return Math.pow(base, parseUnary()); } // right-assoc, allows 2^-3
+        if (isOp("^")) { next(); return base ** parseUnary(); } // right-assoc, allows 2^-3
         return base;
     }
     function parsePostfix() {
@@ -102,14 +102,14 @@ function evaluate(input) {
         if (t.type === "ident") {
             if (t.value in CONSTANTS) return CONSTANTS[t.value];
             if (t.value in FUNCTIONS) {
-                if (!isOp("(")) throw new Error(t.value + " needs ( )");
+                if (!isOp("(")) throw new Error(`${t.value} needs ( )`);
                 next();
                 const arg = parseExpr();
                 if (!isOp(")")) throw new Error("missing )");
                 next();
                 return FUNCTIONS[t.value](arg);
             }
-            throw new Error("unknown name: " + t.value);
+            throw new Error(`unknown name: ${t.value}`);
         }
         throw new Error("unexpected token");
     }

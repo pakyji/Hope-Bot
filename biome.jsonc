@@ -1,0 +1,25 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "files": { "includes": ["**", "!node_modules", "!auth_info", "!cookies"] },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        // The codebase deliberately uses `a && a.b` guards for WhatsApp
+        // message objects. Converting 550 sites to `a?.b` changes the
+        // falsy return value (false/0/"" becomes undefined), so this stays
+        // a suggestion (info), not a warning to mass-apply.
+        "useOptionalChain": "info"
+      },
+      "suspicious": {
+        "noAssignInExpressions": "off",
+        "useIterableCallbackReturn": "off",
+        "noControlCharactersInRegex": "off",
+        // These are CommonJS files; "use strict" is not redundant there
+        // and removing it would change semantics.
+        "noRedundantUseStrict": "off"
+      }
+    }
+  }
+}

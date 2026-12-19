@@ -5,7 +5,7 @@
 module.exports = {
     name: "groupinfo",
     description: "Show group description, members and admins. Usage: .groupinfo",
-    async execute(sock, msg, sender, args) {
+    async execute(sock, msg, sender, _args) {
         if (!sender.endsWith("@g.us")) {
             return await sock.sendMessage(sender, {
                 text: "This command only works in a group."
@@ -16,7 +16,7 @@ module.exports = {
             const metadata = await sock.groupMetadata(sender);
             const participants = metadata.participants || [];
             const admins = participants.filter(p => p.admin === "admin" || p.admin === "superadmin");
-            const adminList = admins.map(a => "• @" + a.id.split("@")[0]).join("\n") || "No admins found";
+            const adminList = admins.map(a => `• @${a.id.split("@")[0]}`).join("\n") || "No admins found";
             const created = metadata.creation ? new Date(metadata.creation * 1000).toLocaleDateString("en-GB") : "Unknown";
 
             const text =

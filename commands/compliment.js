@@ -4,7 +4,7 @@
 const B = require("../utils/bigPack");
 
 const LINES = [
-    "your smile fixes the whole group\'s mood 😊",
+    "your smile fixes the whole group's mood 😊",
     "whatever you take on, your heartfelt hard work shows in it 💪",
     "listening to you makes me think: this is what a friend should be 🤝",
     "you have a calmness that brings peace to every gathering 🌙",
@@ -18,7 +18,7 @@ const LINES = [
     "your hard work will surely pay off one day, God willing 🌟",
     "you are the light that keeps this group chat alive 💡",
     "your style is simple, but its impact runs deep 😎",
-    "you are happy in other people\'s happiness — you have a truly big heart 💖",
+    "you are happy in other people's happiness — you have a truly big heart 💖",
     "only the lucky ones get a friend like you 🍀",
 ];
 
@@ -28,7 +28,7 @@ function targetOf(msg, args) {
     if (mentions.length) {
         const jid = String(mentions[0]);
         const rest = raw.replace(/@\d+/g, "").trim();
-        return { label: "@" + jid.split("@")[0].split(":")[0], mentions: [jid], topic: rest };
+        return { label: `@${jid.split("@")[0].split(":")[0]}`, mentions: [jid], topic: rest };
     }
     return { label: raw.slice(0, 60) || "friend", mentions: [], topic: raw };
 }

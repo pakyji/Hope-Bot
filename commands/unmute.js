@@ -16,7 +16,7 @@ function botParticipant(meta, sock) {
     return null;
 }
 
-module.exports = B.safe("unmute", "Everyone can message again (admin). Usage: .unmute", async (sock, msg, sender, args) => {
+module.exports = B.safe("unmute", "Everyone can message again (admin). Usage: .unmute", async (sock, msg, sender, _args) => {
     if (!(await B.requireAdmin(sock, msg, sender))) return;
     const meta = await B.groupMeta(sock, sender);
     const bp = botParticipant(meta, sock);

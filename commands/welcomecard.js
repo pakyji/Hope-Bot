@@ -7,7 +7,7 @@ const tools = require("../tools");
 module.exports = B.safe("welcomecard", "Welcome card image. Usage: .welcomecard [name]", async (sock, msg, sender, args) => {
     const mentioned = B.mentionsOf(msg);
     let name = (args || []).join(" ").replace(/@\d+/g, "").trim();
-    if (!name && mentioned.length) name = "@" + B.digits(mentioned[0]);
+    if (!name && mentioned.length) name = `@${B.digits(mentioned[0])}`;
     if (!name) name = (msg.pushName || "Friend").trim();
     name = name.slice(0, 40) || "Friend";
 
@@ -33,7 +33,7 @@ module.exports = B.safe("welcomecard", "Welcome card image. Usage: .welcomecard 
                 text: caption,
                 mentions: mentioned.length ? mentioned : undefined,
             }, { quoted: msg });
-        } catch (e2) {
+        } catch (_e2) {
             return B.send(sock, msg, sender, caption);
         }
     }

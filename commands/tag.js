@@ -24,7 +24,7 @@ module.exports = B.safe(
         for (const token of args || []) {
             if (/^@\d+$/.test(token)) continue; // already in mentionedJid
             if (/^\+?\d{7,15}$/.test(token)) {
-                numberTargets.push(token.replace(/\D/g, "") + "@s.whatsapp.net");
+                numberTargets.push(`${token.replace(/\D/g, "")}@s.whatsapp.net`);
                 continue;
             }
             words.push(token);
@@ -70,7 +70,7 @@ module.exports = B.safe(
         }
         const capped = targets.slice(0, MAX_TARGETS);
         const message = words.join(" ").trim() || "📣 Attention, friend!";
-        const tags = capped.map((t) => "@" + t.display).join(" ");
+        const tags = capped.map((t) => `@${t.display}`).join(" ");
         let text = `🏷️ ${message}\n\n${tags}`;
         if (targets.length > capped.length) {
             text += `\n\n(${targets.length - capped.length} more — only ${MAX_TARGETS} can be tagged at a time, use .tagall for everyone)`;

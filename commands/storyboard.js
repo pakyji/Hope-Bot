@@ -9,7 +9,7 @@ module.exports = B.safe("storyboard", "Storyboard for a video idea. Usage: .stor
             "🎬 *Storyboard*\nUsage: .storyboard <video or film idea>\nExample: .storyboard a boy searches for his friend at an old train station at night, 1-minute short film");
     }
     return B.aiReply(sock, msg, sender,
-        "Create a storyboard for this video/film idea: " + input.slice(0, 3500),
+        `Create a storyboard for this video/film idea: ${input.slice(0, 3500)}`,
         "You are an experienced storyboard artist and film director. " +
         "For the user's idea, output: *Title* and *Logline* (one line), *Visual Style* (2-3 lines: colours, mood, camera feel), " +
         "then a numbered *Storyboard* of panels (usually 6-10; more only if the idea needs it). " +

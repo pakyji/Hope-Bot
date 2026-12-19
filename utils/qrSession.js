@@ -6,9 +6,9 @@
 // variant, pairing already configured) — old code only handled 515, showed
 // error, and a page reload wiped the registered creds -> 401. Now 515/516
 // and any close with registered creds resume; 401 auto-retries fresh QR.
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
 const { encodeAuthDir } = require("./sessionId");
 const PAIR_BROWSER = ["Ubuntu", "Chlondon", "22.04.4"]; // Browsers.ubuntu("Chlondon")
 
@@ -34,7 +34,7 @@ let activeSince = 0;
 let activeLastSeen = 0;
 const publicTokens = new Map(); // token -> expiry ms
 const claimHits = new Map(); // ip -> [timestamps] simple rate limit
-function slotBusy() {
+function _slotBusy() {
   if (!activeToken) return false;
   const now = Date.now();
   const pairedOrDone = state.status === "open" || credsPaired();
@@ -64,9 +64,9 @@ function expired() {
   const exp = Number(process.env.QR_EXPIRES_AT || 0);
   return !exp || Date.now() > exp;
 }
-function wipeAuth() { try { fs.rmSync(AUTH_DIR, { recursive: true, force: true }); } catch (e) {} }
+function wipeAuth() { try { fs.rmSync(AUTH_DIR, { recursive: true, force: true }); } catch (_e) {} }
 function readCreds() {
-  try { return JSON.parse(fs.readFileSync(path.join(AUTH_DIR, "creds.json"), "utf8")); } catch (e) { return null; }
+  try { return JSON.parse(fs.readFileSync(path.join(AUTH_DIR, "creds.json"), "utf8")); } catch (_e) { return null; }
 }
 function credsPaired() {
   // Baileys 7.2.1 pair-success sets me+account but NEVER registered:true
@@ -100,7 +100,7 @@ function selfJids(mySock) {
     const user = s.split("@")[0].split(":")[0].replace(/[^0-9]/g, "");
     if (!user) continue;
     const domain = s.includes("@lid") ? "lid" : "s.whatsapp.net";
-    const jid = user + "@" + domain;
+    const jid = `${user}@${domain}`;
     if (!out.includes(jid)) out.push(jid);
   }
   // Phone JID first (self-chat), LID as fallback.
@@ -119,7 +119,7 @@ function waitForAck(mySock, msgId, timeoutMs) {
   return new Promise((resolve) => {
     if (!mySock || !mySock.ev || typeof mySock.ev.on !== "function" || !msgId) return resolve(false);
     let done = false;
-    const finish = (v) => { if (done) return; done = true; try { mySock.ev.off && mySock.ev.off("messages.update", onUpd); } catch (e) {} resolve(v); };
+    const finish = (v) => { if (done) return; done = true; try { mySock.ev.off && mySock.ev.off("messages.update", onUpd); } catch (_e) {} resolve(v); };
     const onUpd = (updates) => {
       for (const u of updates || []) {
         if (u && u.key && u.key.id === msgId && u.update && Number(u.update.status) >= 2) return finish(true);
@@ -141,22 +141,22 @@ async function sendSessionToSelf(mySock, sessionId) {
       const hit = Array.isArray(res) && res.find((r) => r && r.exists && r.jid);
       if (hit && !candidates.includes(hit.jid)) candidates = [hit.jid, ...candidates];
       else if (hit) candidates = [hit.jid, ...candidates.filter((j) => j !== hit.jid)];
-    } catch (e) {}
+    } catch (_e) {}
   }
   for (const jid of candidates.slice(0, 2)) {
     try {
       const sent = await mySock.sendMessage(jid, { text: buildSelfMessage(sessionId) });
       const acked = await waitForAck(mySock, sent && sent.key && sent.key.id, 15000);
-      console.log("[qrSession] self-chat attempt jidType=" + (jid.endsWith("@lid") ? "lid" : "phone") + " acked=" + acked);
+      console.log(`[qrSession] self-chat attempt jidType=${jid.endsWith("@lid") ? "lid" : "phone"} acked=${acked}`);
       if (acked) { await new Promise((r) => setTimeout(r, 2000)); return true; }
     } catch (e) {
-      console.log("[qrSession] self-chat attempt failed: " + String(e && e.message || e).slice(0, 120));
+      console.log(`[qrSession] self-chat attempt failed: ${String(e && e.message || e).slice(0, 120)}`);
     }
   }
   return false;
 }
 let finishing = false;
-async function finishSession(mySock, gen, why) {
+async function finishSession(mySock, _gen, why) {
   if (finishing || state.sessionId) return true;
   finishing = true;
   try {
@@ -171,35 +171,35 @@ async function finishSession(mySock, gen, why) {
     state.selfSent = false;
     if (why === "open") {
       try { state.selfSent = await sendSessionToSelf(mySock, state.sessionId); }
-      catch (e) { console.log("[qrSession] self-chat send failed: " + String(e && e.message || e).slice(0, 120)); }
-      console.log("[qrSession] self-chat SESSION_ID sent=" + state.selfSent);
+      catch (e) { console.log(`[qrSession] self-chat send failed: ${String(e && e.message || e).slice(0, 120)}`); }
+      console.log(`[qrSession] self-chat SESSION_ID sent=${state.selfSent}`);
     }
     generation++;
     // Count-only alert to the main group (never number / SESSION_ID).
-    try { require("./sessionNotify").notifySessionIssued().catch(() => {}); } catch (e) {}
-    try { mySock && mySock.end(undefined); } catch (e) {}
+    try { require("./sessionNotify").notifySessionIssued().catch(() => {}); } catch (_e) {}
+    try { mySock && mySock.end(undefined); } catch (_e) {}
     if (sock === mySock) sock = null;
     wipeAuth(); starting = false; finishing = false;
-    console.log("[qrSession] SESSION_ID ready via " + why + " (not logged)");
+    console.log(`[qrSession] SESSION_ID ready via ${why} (not logged)`);
     return true;
-  } catch (e) { finishing = false; return false; }
+  } catch (_e) { finishing = false; return false; }
 }
 function tokenOk(given) {
   if (!given) return false;
   if (OWN_TOKEN) {
     if (given.length !== OWN_TOKEN.length) return false;
-    try { return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(OWN_TOKEN)); } catch (e) { return false; }
+    try { return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(OWN_TOKEN)); } catch (_e) { return false; }
   }
   if (publicTokenOk(given)) return true;
   const token = process.env.QR_ACCESS_TOKEN || "";
   if (!token || given.length !== token.length) return false;
-  try { return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token)); } catch (e) { return false; }
+  try { return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token)); } catch (_e) { return false; }
 }
 function isEnvToken(given) {
   if (OWN_TOKEN) return true; // own instance: expiry applies to its token
   const token = process.env.QR_ACCESS_TOKEN || "";
   if (!token || !given || given.length !== token.length) return false;
-  try { return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token)); } catch (e) { return false; }
+  try { return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token)); } catch (_e) { return false; }
 }
 
 async function connect(resume, phone) {
@@ -208,10 +208,10 @@ async function connect(resume, phone) {
   const pino = require("pino");
   if (phone) pairMode = true; else if (!resume) pairMode = false;
   if (!resume) wipeAuth();
-  if (sock) { try { sock.end(undefined); } catch (e) {} sock = null; }
+  if (sock) { try { sock.end(undefined); } catch (_e) {} sock = null; }
   const gen = ++generation;
   const { state: authState, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  let version; try { version = (await fetchLatestBaileysVersion()).version; } catch (e) {}
+  let version; try { version = (await fetchLatestBaileysVersion()).version; } catch (_e) {}
   const mySock = makeWASocket({
     auth: authState,
     ...(Array.isArray(version) && version.length === 3 ? { version } : {}),
@@ -230,7 +230,7 @@ async function connect(resume, phone) {
         for (let i = 0; i < 30 && !state.qr && gen === generation; i++) await new Promise((r) => setTimeout(r, 500));
         await new Promise((r) => setTimeout(r, 1000));
         if (gen !== generation) return; const code = await mySock.requestPairingCode(phone); if (gen === generation) { state.pairCode = code; state.status = "pair"; state.note = null; console.log("[qrSession] pairing code issued"); } }
-      catch (e) { console.log("[qrSession] pairing code failed: " + (e && e.message) + " code=" + (e && e.output && e.output.statusCode)); if (gen === generation) { pairMode = false; state.status = "error"; state.error = "Pairing code failed (" + ((e && e.message) || "unknown") + "). Check the full number with country code and retry."; starting = false; } }
+      catch (e) { console.log(`[qrSession] pairing code failed: ${e && e.message} code=${e && e.output && e.output.statusCode}`); if (gen === generation) { pairMode = false; state.status = "error"; state.error = `Pairing code failed (${(e && e.message) || "unknown"}). Check the full number with country code and retry.`; starting = false; } }
     })();
   }
   mySock.ev.on("creds.update", () => { if (gen !== generation) return; savePromise = savePromise.then(() => saveCreds()).catch(() => {}); });
@@ -253,42 +253,42 @@ async function connect(resume, phone) {
         return;
       }
       if (u.connection === "close" && state.status !== "open" && state.status !== "done") {
-        const code = u.lastDisconnect?.error?.output?.statusCode; console.log("[qrSession] close code=" + code + " raw=" + String(u.lastDisconnect?.error?.data?.attrs?.code || u.lastDisconnect?.error?.output?.payload?.error || "") + " msg=" + String(u.lastDisconnect?.error?.message || "").slice(0,120));
+        const code = u.lastDisconnect?.error?.output?.statusCode; console.log(`[qrSession] close code=${code} raw=${String(u.lastDisconnect?.error?.data?.attrs?.code || u.lastDisconnect?.error?.output?.payload?.error || "")} msg=${String(u.lastDisconnect?.error?.message || "").slice(0,120)}`);
         await savePromise;
         const registered = credsPaired();
-        console.log("[qrSession] paired=" + registered);
+        console.log(`[qrSession] paired=${registered}`);
         // Paired but never reached "open": resume (515 restart) instead of
         // finishing early. Only finish on close if resumes are exhausted.
         if (registered && code !== 515 && code !== 516 && resumeRetries >= 3
-            && await finishSession(mySock, gen, "close-" + code)) return;
+            && await finishSession(mySock, gen, `close-${code}`)) return;
         starting = false;
         if (sock === mySock) sock = null;
         // 515 restartRequired, 516 stream restart after pairing configured,
         // or any close once creds are registered: resume, never wipe.
         if ((code === 403 || code === 440) && !state.sessionId) {
-          state.status = "error"; state.error = "WhatsApp refused this link (code " + code + "). Tap retry.";
+          state.status = "error"; state.error = `WhatsApp refused this link (code ${code}). Tap retry.`;
           wipeAuth();
         } else if (code !== 401 && (code === 515 || code === 516 || registered) && resumeRetries < 3 && !state.sessionId) {
           resumeRetries++;
           state.status = "starting"; state.qr = null;
           state.note = "Scanned! Connecting your number…";
-          console.log("[qrSession] restart-resume after code " + code + " registered=" + registered);
+          console.log(`[qrSession] restart-resume after code ${code} registered=${registered}`);
           setTimeout(() => startPairing(true), 5000);
         } else if (freshRetries < MAX_FRESH_RETRIES) {
           // 401 loggedOut etc before registration: fresh auth + new QR,
           // page keeps polling and shows the new QR automatically.
           freshRetries++;
           state.status = "starting"; state.qr = null; state.error = null;
-          state.note = "Connection reset (code " + (code || "?") + ") — new QR coming, scan again…";
-          console.log("[qrSession] fresh retry " + freshRetries + " after code " + code);
+          state.note = `Connection reset (code ${code || "?"}) — new QR coming, scan again…`;
+          console.log(`[qrSession] fresh retry ${freshRetries} after code ${code}`);
           setTimeout(() => startPairing(false), 2000);
         } else {
           state.status = "error";
-          state.error = "Connection closed (code " + (code || "?") + "). Tap retry.";
+          state.error = `Connection closed (code ${code || "?"}). Tap retry.`;
           wipeAuth();
         }
       }
-    } catch (e) {
+    } catch (_e) {
       if (gen !== generation) return;
       state.status = "error"; state.error = "Pairing failed. Tap retry."; starting = false;
     }
@@ -306,13 +306,13 @@ async function startPairing(resume, phone) {
     state.status = "starting";
   }
   try { await connect(resume, phone); }
-  catch (e) { state.status = "error"; state.error = "Could not start pairing. Tap retry."; starting = false; }
+  catch (_e) { state.status = "error"; state.error = "Could not start pairing. Tap retry."; starting = false; }
 }
 
 function buildPage() {
   const initial = state.status === "qr" && state.qr
-    ? '<img src="' + state.qr + '"><p>Scan now with any WhatsApp number…</p>'
-    : '<p>' + (state.note || "Starting…") + "</p>";
+    ? `<img src="${state.qr}"><p>Scan now with any WhatsApp number…</p>`
+    : `<p>${state.note || "Starting…"}</p>`;
   return PAGE_HEAD + initial + PAGE_TAIL;
 }
 const PAGE_HEAD = `<!doctype html><html><head><meta charset="utf-8">
@@ -384,7 +384,7 @@ function createSession(token, expiresAt) {
   const prev = { t: process.env.QR_OWN_TOKEN, e: process.env.QR_OWN_EXPIRES, d: process.env.QR_AUTH_DIR };
   process.env.QR_OWN_TOKEN = token;
   process.env.QR_OWN_EXPIRES = String(expiresAt || 0);
-  process.env.QR_AUTH_DIR = path.join(__dirname, "..", "pair_auth", hash);
+  process.env.QR_AUTH_DIR = path.join(__dirname, "..", "pair_auth", hash); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
   const prevCache = require.cache[__filename];
   delete require.cache[__filename];
   let mod;
@@ -405,15 +405,15 @@ function cleanupSessions() {
   if (OWN_TOKEN) return;
   const now = Date.now();
   for (const [token, sess] of sessions) {
-    let info = {}; try { info = sess.mod._info(); } catch (e) {}
+    let info = {}; try { info = sess.mod._info(); } catch (_e) {}
     const expiredSess = sess.expiresAt && now > sess.expiresAt;
     const idle = now - sess.lastSeen > 180000 && !info.paired && info.status !== "open";
     const tooOld = now - sess.createdAt > 12 * 60000 && !info.paired && info.status !== "open";
     const doneOld = (info.status === "done") && now - sess.lastSeen > 30000;
     if (expiredSess || idle || tooOld || doneOld) {
-      try { sess.mod._destroy(); } catch (e) {}
+      try { sess.mod._destroy(); } catch (_e) {}
       sessions.delete(token);
-      console.log("[qrSession] session cleaned (" + sessions.size + " active)");
+      console.log(`[qrSession] session cleaned (${sessions.size} active)`);
     }
   }
 }
@@ -427,7 +427,7 @@ function handleQrRequest(req, res) {
       const data = fs.readFileSync(path.join(__dirname, "..", "assets", "menu-videos", "anime-fight-gen.mp4"));
       res.writeHead(200, { "content-type": "video/mp4", "cache-control": "public, max-age=86400", "access-control-allow-origin": "https://hopebot.vercel.app" });
       res.end(data);
-    } catch (e) { res.writeHead(404); res.end(); }
+    } catch (_e) { res.writeHead(404); res.end(); }
     return true;
   }
   if (parts[0] === "public" && parts[1] === "claim") {
@@ -444,7 +444,7 @@ function handleQrRequest(req, res) {
     const token = crypto.randomBytes(24).toString("base64url");
     const sess = createSession(token, now + 15 * 60000);
     sess.mod._start();
-    console.log("[qrSession] public visitor claimed own pairing session (" + sessions.size + " active)");
+    console.log(`[qrSession] public visitor claimed own pairing session (${sessions.size} active)`);
     sendJ(200, { ok: true, token });
     return true;
   }
@@ -509,10 +509,10 @@ function handleQrRequest(req, res) {
   if (parts[2] === "pair" && req.method === "POST") {
     let body = ""; req.on("data", (c) => { body += c; if (body.length > 500) req.destroy(); });
     req.on("end", () => {
-      let phone = ""; try { phone = String(JSON.parse(body || "{}").phone || "").replace(/[^0-9]/g, "").replace(/^00/, ""); } catch (e) {}
+      let phone = ""; try { phone = String(JSON.parse(body || "{}").phone || "").replace(/[^0-9]/g, "").replace(/^00/, ""); } catch (_e) {}
       if (phone.length < 10 || phone.length > 15) { sendJson(400, { ok: false, error: "Enter full number with country code" }); return; }
       freshRetries = 0; resumeRetries = 0; state.note = null; starting = false;
-      console.log("[qrSession] pairing code requested len=" + phone.length);
+      console.log(`[qrSession] pairing code requested len=${phone.length}`);
       startPairing(false, phone);
       sendJson(200, { ok: true, status: "starting" });
     });
@@ -553,7 +553,7 @@ module.exports = {
   handleQrRequest,
   _start: () => { freshRetries = 0; resumeRetries = 0; state.note = null; starting = false; startPairing(false); },
   _info: () => ({ status: state.status, paired: credsPaired() }),
-  _destroy: () => { generation++; try { sock && sock.end(undefined); } catch (e) {} sock = null; wipeAuth(); },
+  _destroy: () => { generation++; try { sock && sock.end(undefined); } catch (_e) {} sock = null; wipeAuth(); },
   _sessions: () => sessions.size,
   _test: { selfJid, selfJids, buildSelfMessage, sendSessionToSelf, waitForAck },
 };

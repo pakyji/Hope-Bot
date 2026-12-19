@@ -37,7 +37,7 @@ function hookAutoJoin(sock) {
                 } catch (e) {
                     console.error("[autojoin] join failed:", e.message);
                 }
-            } catch (e) { /* never crash handler */ }
+            } catch (_e) { /* never crash handler */ }
         }
     });
 }

@@ -43,7 +43,7 @@ module.exports = B.safe("readqr",
                     "https://api.qrserver.com/v1/read-qr-code/?fileurl=" +
                     encodeURIComponent(urlArg),
                     { signal: AbortSignal.timeout(30000), headers: { "User-Agent": "GAY-Bot/1.0" } });
-                if (!res.ok) throw new Error("HTTP " + res.status);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 json = await res.json();
             } else {
                 const content = quotedContent(msg);
@@ -58,7 +58,7 @@ module.exports = B.safe("readqr",
                     try {
                         const sharp = require("sharp");
                         buf = await sharp(buf).png().toBuffer();
-                    } catch (e) { /* try original bytes anyway */ }
+                    } catch (_e) { /* try original bytes anyway */ }
                 }
                 const form = new FormData();
                 form.append("file", new Blob([buf], { type: "image/png" }), "qr.png");
@@ -66,7 +66,7 @@ module.exports = B.safe("readqr",
                     method: "POST", body: form, signal: AbortSignal.timeout(30000),
                     headers: { "User-Agent": "GAY-Bot/1.0" },
                 });
-                if (!res.ok) throw new Error("HTTP " + res.status);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 json = await res.json();
             }
         } catch (e) {
@@ -80,5 +80,5 @@ module.exports = B.safe("readqr",
                 "❌ No QR code was found in this image, friend. Send a clear, larger image and try again.");
         }
         await B.send(sock, msg, sender,
-            "📷 Here is what is inside the QR code:\n\n" + found.join("\n\n").slice(0, 3500));
+            `📷 Here is what is inside the QR code:\n\n${found.join("\n\n").slice(0, 3500)}`);
     });

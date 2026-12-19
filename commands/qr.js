@@ -21,7 +21,7 @@ module.exports = B.safe("qr",
                 signal: AbortSignal.timeout(20000),
                 headers: { "User-Agent": "GAY-Bot/1.0" },
             });
-            if (!res.ok) throw new Error("HTTP " + res.status);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
             img = Buffer.from(await res.arrayBuffer());
             if (img.length < 500) throw new Error("QR image too small");
         } catch (e) {
@@ -31,6 +31,6 @@ module.exports = B.safe("qr",
         }
         await sock.sendMessage(sender, {
             image: img,
-            caption: "📷 Your QR code is ready:\n" + text.slice(0, 200),
+            caption: `📷 Your QR code is ready:\n${text.slice(0, 200)}`,
         }, { quoted: msg });
     });

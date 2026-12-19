@@ -1,7 +1,7 @@
 // menu.js — premium community menu. Fresh local GIF every open (unlimited,
 // no external service), rotating premium font styles, never same twice.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const menuGif = require("../utils/menuGif");
 const { countCommands } = require("../utils/commandCount");
 
@@ -31,7 +31,7 @@ function videoPool() {
     try {
         const dir = path.join(__dirname, "..", "assets", "menu-videos");
         return fs.readdirSync(dir).filter(f => f.endsWith(".mp4")).sort();
-    } catch (e) { return []; }
+    } catch (_e) { return []; }
 }
 let videoBag = [];
 function pickVideo() {
@@ -57,7 +57,7 @@ function menuText(font) {
     return `HOPE BOT
 ${H("HOPE BOT")}
 ━━━━━━━━━━━━
-${H(countCommands() + " Commands")}
+${H(`${countCommands()} Commands`)}
 
 ${H("AI & Chat")}
 .ai  .ask  .image  .translate
@@ -106,7 +106,7 @@ module.exports = {
             // video pool (shuffle rotation, never same twice in a row).
             // Local GIF render is only a fallback if the pool is empty.
             const v = pickVideo();
-            if (v) { video = v.buffer; source = "video:" + v.file; }
+            if (v) { video = v.buffer; source = `video:${v.file}`; }
             if (!video) {
                 try {
                     video = await Promise.race([

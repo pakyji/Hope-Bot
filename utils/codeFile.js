@@ -1,6 +1,6 @@
 // codeFile.js — turn code/text into a file: txt, code file, zip, pdf or png.
 // Trigger: "gay is code ko pdf bna do" (code in same message or quoted reply).
-const zlib = require("zlib");
+const zlib = require("node:zlib");
 
 const LANG_EXT = {
     javascript: "js", js: "js", node: "js", python: "py", py: "py",
@@ -25,7 +25,7 @@ function extractCode(text, msg) {
         const qb = String(qt).match(/```(\w+)?\n?([\s\S]*?)```/);
         if (qb && qb[2].trim()) return { code: qb[2].replace(/\n$/, ""), lang: (qb[1] || "").toLowerCase() };
         if (qt.trim()) return { code: qt.trim(), lang: "" };
-    } catch (e) {}
+    } catch (_e) {}
     // Inline after colon/newline
     const after = t.split(/:\s*\n|:\s+/).slice(1).join(":\n").trim();
     if (after.length > 20) return { code: after, lang: "" };
@@ -94,7 +94,7 @@ function makePdf(code) {
         add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontId} 0 R >> >> >>`);
         let stream = "BT /F1 9 Tf 36 806 Td 13 TL\n";
         pageLines.forEach((l, j) => {
-            stream += (j ? "T*\n" : "") + `(${escPdf(l)}) Tj\n`;
+            stream += `${j ? "T*\n" : ""}(${escPdf(l)}) Tj\n`;
         });
         stream += "ET";
         const comp = zlib.deflateSync(Buffer.from(stream, "latin1"));
@@ -109,7 +109,7 @@ function makePdf(code) {
     });
     const xrefPos = out.length;
     let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-    for (let i = 1; i <= objects.length; i++) xref += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    for (let i = 1; i <= objects.length; i++) xref += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
     xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
     return Buffer.concat([out, Buffer.from(xref, "latin1")]);
 }
@@ -154,7 +154,7 @@ async function sendCodeFile(sock, msg, sender, text, format, wantedName) {
     if (format === "pdf") {
         buffer = makePdf(found.code); fileName = safeName || `${base}.pdf`; mimetype = MIMES.pdf;
     } else if (format === "zip") {
-        buffer = makeZip(safeName ? safeName.replace(/\.zip$/i, "") + "." + ext : `${base}.${ext}`, found.code); fileName = safeName || `${base}.zip`; mimetype = MIMES.zip;
+        buffer = makeZip(safeName ? `${safeName.replace(/\.zip$/i, "")}.${ext}` : `${base}.${ext}`, found.code); fileName = safeName || `${base}.zip`; mimetype = MIMES.zip;
     } else if (format === "png") {
         buffer = await makePng(found.code); fileName = safeName || `${base}.png`; mimetype = MIMES.png;
     } else if (format && format !== "txt" && /^[a-z0-9]{1,10}$/.test(format)) {

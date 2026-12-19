@@ -24,7 +24,7 @@ module.exports = B.safe("ban", "Ban user from group (admin). Usage: .ban @user [
         const entries = Object.entries(list);
         if (!entries.length) return B.send(sock, msg, sender, "🚫 The ban list is empty.\nUsage: .ban @user [reason] — or reply to the user's message and type .ban.");
         const lines = entries.map(([jid, info]) =>
-            `• +${B.digits(jid)}${info && info.reason ? " — " + info.reason : ""}${info && info.at ? " (" + String(info.at).slice(0, 10) + ")" : ""}`);
+            `• +${B.digits(jid)}${info && info.reason ? ` — ${info.reason}` : ""}${info && info.at ? ` (${String(info.at).slice(0, 10)})` : ""}`);
         return B.send(sock, msg, sender, `🚫 *Ban list (${entries.length})*\n${lines.join("\n")}\n\nTo remove someone: .unban @user`);
     }
 
@@ -49,13 +49,13 @@ module.exports = B.safe("ban", "Ban user from group (admin). Usage: .ban @user [
             if (typeof sock.groupParticipantsUpdate === "function") {
                 await sock.groupParticipantsUpdate(sender, [jid], "remove");
             } else removeFailed.push(jid);
-        } catch (e) { removeFailed.push(jid); }
+        } catch (_e) { removeFailed.push(jid); }
     }
     if (done.length) B.saveState();
 
     const lines = [];
-    if (done.length) lines.push(`🚫 Banned: ${done.map(j => "+" + B.digits(j)).join(", ")}${reason ? `\nReason: ${reason}` : ""}`);
-    if (removeFailed.length) lines.push(`⚠️ Added to the ban list but could not be removed from the group (is the bot an admin?): ${removeFailed.map(j => "+" + B.digits(j)).join(", ")}`);
+    if (done.length) lines.push(`🚫 Banned: ${done.map(j => `+${B.digits(j)}`).join(", ")}${reason ? `\nReason: ${reason}` : ""}`);
+    if (removeFailed.length) lines.push(`⚠️ Added to the ban list but could not be removed from the group (is the bot an admin?): ${removeFailed.map(j => `+${B.digits(j)}`).join(", ")}`);
     if (skipped.length) lines.push(`⏭️ Skip: ${skipped.join(", ")}`);
     return B.send(sock, msg, sender, lines.join("\n") || "Nothing was banned.");
 });

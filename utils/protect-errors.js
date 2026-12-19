@@ -203,7 +203,7 @@ function backoffAdvice(errOrKind, attempt, opts) {
     const jitterRatio = Math.min(Math.max(num(o.jitterRatio) ?? DEFAULTS.jitterRatio, 0), 0.9);
     const random = typeof o.random === "function" ? o.random : Math.random;
 
-    let delay = policy.baseBackoffMs * Math.pow(2, att);
+    let delay = policy.baseBackoffMs * 2 ** att;
     delay = delay * (1 + (random() * 2 - 1) * jitterRatio);
     // A server-provided retry-after is a floor, never shortened by jitter.
     if (c.retryAfterMs) delay = Math.max(delay, c.retryAfterMs);
@@ -299,7 +299,7 @@ function sanitizeForLog(err) {
         .replace(/(token|api[-_ ]?key|password|secret|authorization|cookie)\s*[:=]\s*\S+/gi, "$1=[redacted]")
         .replace(/bearer\s+\S+/gi, "bearer [redacted]")
         .replace(/([?&](?:key|token|auth|sig|signature)=)[^&\s]+/gi, "$1[redacted]");
-    return s.length > 300 ? s.slice(0, 297) + "..." : s;
+    return s.length > 300 ? `${s.slice(0, 297)}...` : s;
 }
 
 function safeLog(logger, line) {
@@ -307,7 +307,7 @@ function safeLog(logger, line) {
         if (logger === false) return;
         if (typeof logger === "function") logger(line);
         else console.error(line);
-    } catch (e) { /* a broken logger must never break error handling */ }
+    } catch (_e) { /* a broken logger must never break error handling */ }
 }
 
 /**
@@ -351,7 +351,7 @@ async function safeExecute(fn, ctx) {
             const limiter = c.limiter || defaultErrorReplyLimiter;
             let gate;
             try { gate = limiter.tryAcquire(jid, classification.kind); }
-            catch (e) { gate = { allowed: false, reason: "limiter-error" }; }
+            catch (_e) { gate = { allowed: false, reason: "limiter-error" }; }
             if (!gate.allowed) {
                 result.replySuppressedReason = gate.reason;
                 result.replyRetryAfterMs = gate.retryAfterMs;
@@ -360,7 +360,7 @@ async function safeExecute(fn, ctx) {
                 try {
                     if (typeof c.replyText === "string" && c.replyText) text = c.replyText;
                     else if (typeof c.replyText === "function") text = String(c.replyText(classification) || text);
-                } catch (e) { /* fall back to the generic text */ }
+                } catch (_e) { /* fall back to the generic text */ }
                 try {
                     await sock.sendMessage(jid, { text }, c.msg ? { quoted: c.msg } : undefined);
                     result.replied = true;
@@ -377,7 +377,7 @@ async function safeExecute(fn, ctx) {
         }
 
         if (typeof c.onError === "function") {
-            try { await c.onError(err, result); } catch (e) { /* hook must not throw through */ }
+            try { await c.onError(err, result); } catch (_e) { /* hook must not throw through */ }
         }
         return result;
     }
@@ -396,9 +396,8 @@ function wrapCommand(command, opts) {
     const label = o.label || (isModule && command.name) || "command";
 
     async function execute(sock, msg, sender, args) {
-        const self = this;
         return safeExecute(
-            () => executeFn.call(self, sock, msg, sender, args),
+            () => executeFn.call(this, sock, msg, sender, args),
             { ...o, sock, msg, sender, label });
     }
     if (isModule) return { ...command, execute };
@@ -474,7 +473,7 @@ function installGlobalErrorGuards(opts) {
                 `[protect-errors] unhandled kind=${c.kind}` +
                 (c.statusCode ? ` status=${c.statusCode}` : "") +
                 ` action=${c.action}: ${sanitizeForLog(err)}`);
-        } catch (e) { /* guard must never throw */ }
+        } catch (_e) { /* guard must never throw */ }
     };
     target.on("unhandledRejection", handler);
     target.on("uncaughtException", handler);
@@ -484,7 +483,7 @@ function installGlobalErrorGuards(opts) {
                 target.removeListener("unhandledRejection", handler);
                 target.removeListener("uncaughtException", handler);
             }
-        } catch (e) {}
+        } catch (_e) {}
         guardedTargets.delete(target);
     };
 }

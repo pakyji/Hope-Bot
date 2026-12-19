@@ -8,9 +8,9 @@ require("dotenv").config({ path: ".env.extra" });
 // the bot (no handlers existed; Node exits on unhandled rejection).
 process.on("unhandledRejection", (e) => console.error("[unhandledRejection]", e && e.message || e));
 process.on("uncaughtException", (e) => console.error("[uncaughtException]", e && e.message || e));
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require("@whiskeysockets/baileys");
-const fs = require("fs");
-const path = require("path");
+const { default: makeWASocket, useMultiFileAuthState } = require("@whiskeysockets/baileys");
+const fs = require("node:fs");
+const path = require("node:path");
 const pino = require("pino");
 const { getGroupSettings } = require("./utils/settings");
 const { translateText } = require("./translator"); 
@@ -120,7 +120,7 @@ async function blockedSenderDigits(sock, msg, isGroup) {
     if (isGroup && key.participant) {
         try {
             const groupJid = key.remoteJid;
-            let entry = blockedLidPhoneCache.get(groupJid);
+            const entry = blockedLidPhoneCache.get(groupJid);
             let map = entry && Date.now() - entry.at < 3600000 ? entry.map : null;
             if (!map) {
                 map = new Map();
@@ -135,7 +135,7 @@ async function blockedSenderDigits(sock, msg, isGroup) {
             }
             const phone = map.get(jidDigits(key.participant));
             if (phone && blocked.some((b) => phone === b || phone.endsWith(b))) return phone;
-        } catch (e) {
+        } catch (_e) {
             // Metadata failure must never break the handler.
         }
     }
@@ -179,9 +179,9 @@ async function startBot() {
             const { restoreSessionId } = require("./utils/sessionId");
             const r = restoreSessionId(process.env.SESSION_ID, sessionFolder);
             sessionBrowser = r.browser;
-            console.log("[session] SESSION_ID " + (r.restored ? "restored (full auth state)" : "already restored, keeping evolved keys"));
+            console.log(`[session] SESSION_ID ${r.restored ? "restored (full auth state)" : "already restored, keeping evolved keys"}`);
         } else {
-            try { sessionBrowser = JSON.parse(fs.readFileSync(path.join(sessionFolder, ".session_browser.json"), "utf8")); } catch (e) {}
+            try { sessionBrowser = JSON.parse(fs.readFileSync(path.join(sessionFolder, ".session_browser.json"), "utf8")); } catch (_e) {}
         }
     } catch (e) { console.error("[session] SESSION_ID restore failed:", e.message); }
     const { state, saveCreds } = await useMultiFileAuthState(sessionFolder);
@@ -212,7 +212,7 @@ async function startBot() {
     hookAutoJoin(sock);
     hookAntiDelete(sock);
     try { hookAutoFeatures(sock); } catch (e) { console.error("[autoFeatures] hook failed:", e.message); }
-    try { hookUpdateNotify(sock); } catch (e) {}
+    try { hookUpdateNotify(sock); } catch (_e) {}
     try { startBridgeServer(sock); } catch (e) { console.error("[psBridge] hook failed:", e.message); }
     try { startDiscordBridge(sock); } catch (e) { console.error("[discordBridge] hook failed:", e.message); }
     try { startTelegramBridge(sock); } catch (e) { console.error("[telegramBridge] hook failed:", e.message); }
@@ -251,8 +251,8 @@ async function startBot() {
             clearInterval(watchdog);
             stopReminderTimer();
             console.log("⚠️ Watchdog: WhatsApp socket is dead (no messages arriving) — reconnecting...");
-            try { sock.ev.removeAllListeners(); } catch (e) {}
-            try { ws && ws.close && ws.close(); } catch (e) {}
+            try { sock.ev.removeAllListeners(); } catch (_e) {}
+            try { ws && ws.close && ws.close(); } catch (_e) {}
             const _wd = reconnectGuard.decide(null); if (_wd.allow) scheduleReconnect(_wd.delayMs);
         }
     }, 60 * 1000);
@@ -288,7 +288,7 @@ async function startBot() {
             }
             const result = await originalSendMessage(jid, content, options);
             _lastSendAt = Date.now();
-            if (result && result.key && !(content && content.delete)) { try { trackKey(result.key, result.messageTimestamp); } catch (e) {} }
+            if (result && result.key && !(content && content.delete)) { try { trackKey(result.key, result.messageTimestamp); } catch (_e) {} }
             return result;
         };
         if (_sendQueued > 60 && !_exempt) return Promise.resolve(undefined);
@@ -303,7 +303,7 @@ async function startBot() {
     }
 
     if (!state.creds.registered && !state.creds.me && TARGET_PHONE_NUMBER) {
-        console.log("\n📱 Generating Pairing Code for: " + TARGET_PHONE_NUMBER);
+        console.log(`\n📱 Generating Pairing Code for: ${TARGET_PHONE_NUMBER}`);
         setTimeout(async () => {
             try {
                 let code = await sock.requestPairingCode(TARGET_PHONE_NUMBER.trim());
@@ -330,7 +330,7 @@ async function startBot() {
             else console.error("[protect] reconnect stopped:", decision.reason, "- manual check/re-pair needed.");
         } else if (connection === "open") {
             connectionOpened = true;
-            setTimeout(() => { try { reconnectGuard.recordSuccess(); } catch(e){} }, 120000);
+            setTimeout(() => { try { reconnectGuard.recordSuccess(); } catch(_e){} }, 120000);
             console.log("🚀 Bot is online and connected successfully!");
             initVoiceCalls(sock).catch((e) => console.error("[call] init error:", e.message));
             console.log(getAutoReplyStatus());
@@ -345,10 +345,10 @@ async function startBot() {
     sock.ev.on("creds.update", saveCreds);
     sock.ev.on("group-participants.update", (update) => {
         handleParticipantsUpdate(sock, update, isAllowedGroup, loadAutoReplyConfig).catch(() => {});
-        try { const r = handleAutoRejoin(sock, update); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+        try { const r = handleAutoRejoin(sock, update); if (r && r.catch) r.catch(() => {}); } catch (_e) {}
     });
     global.__gaySock = sock;
-    setTimeout(() => { try { const r = checkMembership(sock); if (r && r.catch) r.catch(() => {}); } catch (e) {} }, 8000);
+    setTimeout(() => { try { const r = checkMembership(sock); if (r && r.catch) r.catch(() => {}); } catch (_e) {} }, 8000);
     startGreetings(() => global.__gaySock, async () => {
         const cfg = loadAutoReplyConfig();
         const jids = [];
@@ -364,7 +364,7 @@ async function startBot() {
     // remember their keys so "clear" can delete those too.
     sock.ev.on("messaging-history.set", ({ messages }) => {
         for (const m of messages || []) {
-            try { trackKey(m.key, m.messageTimestamp); } catch (e) {}
+            try { trackKey(m.key, m.messageTimestamp); } catch (_e) {}
         }
     });
 
@@ -412,7 +412,7 @@ async function startBot() {
         // Clear-chat: remember every group message key (all types,
         // media included) so the owner's "clear" can delete them all.
         if (isGroup) {
-            try { trackKey(msg.key, msg.messageTimestamp); } catch (e) {}
+            try { trackKey(msg.key, msg.messageTimestamp); } catch (_e) {}
         }
 
         const mType = Object.keys(msg.message)[0];
@@ -456,7 +456,7 @@ async function startBot() {
                                 sock.sendMessage(sender, { delete: note.key }).catch(() => {});
                             }, 8000);
                         }
-                    } catch (e) {}
+                    } catch (_e) {}
                 }
                 }).catch((e) => console.error("[clear] failed:", e.message));
                 return;
@@ -548,12 +548,12 @@ async function startBot() {
             // natural commands ("gay weather kya hai" -> ".weather London",
             // not ".weather kya hai"); other commands keep args verbatim.
             const cleanedArgs = cleanCommandArgs(cmd, gayMatch[2] || "");
-            trimmedText = "." + cmd + (cleanedArgs ? " " + cleanedArgs : "");
+            trimmedText = `.${cmd}${cleanedArgs ? ` ${cleanedArgs}` : ""}`;
             console.log(`🔁 Natural trigger: "${require("./utils/secretGuard").scrubSecrets(messageText.trim())}" -> "${require("./utils/secretGuard").scrubSecrets(trimmedText)}"`);
         }
 
         const configuredPrefix = config.bot?.prefix || ",";
-        let customPrefix = null; try { customPrefix = require("./utils/bigPack").bucket("botSettings").prefix; } catch (e) {}
+        let customPrefix = null; try { customPrefix = require("./utils/bigPack").bucket("botSettings").prefix; } catch (_e) {}
         const allowedPrefixes = [".", ",", configuredPrefix, customPrefix].filter(Boolean);
         let usedPrefix = null;
 
@@ -595,14 +595,14 @@ async function startBot() {
                 const songCmd = commands.get("song");
                 if (songCmd && typeof songCmd.handleChoiceReply === "function"
                     && await songCmd.handleChoiceReply(sock, msg, sender, trimmedText)) return;
-            } catch (e) {}
+            } catch (_e) {}
             // No command prefix: let the group auto-reply handle it (community group only).
             await maybeAutoReply(sock, msg, { sender, messageText: trimmedText, isGroup });
             return;
         }
 
         const currentMode = config.bot?.mode || "public";
-        const ownerJid = (config.bot?.ownerNumber || "") + "@s.whatsapp.net";
+        const ownerJid = `${config.bot?.ownerNumber || ""}@s.whatsapp.net`;
         const isOwner = sender === ownerJid || msg.key.fromMe;
 
         if (currentMode === "private" && !isOwner) {
@@ -621,7 +621,7 @@ async function startBot() {
                 const _owner = await isClearSender(sock, msg).catch(() => false);
                 const _v = protectCooldown.check({ userId: _uid, chatId: sender, command: commandName, text: trimmedText, isOwner: _owner });
                 if (!_v.allowed) { console.log(`[protect] cooldown drop ${commandName} ${_v.reason}`); return; }
-            } catch (e) {}
+            } catch (_e) {}
             try {
                 console.log(`⚡ Executing command: ${commandName}`);
                 
@@ -632,10 +632,10 @@ async function startBot() {
                 try { const B = require("./utils/bigPack"); const cs = B.bucket("cmdStats"); cs[commandName] = (cs[commandName] || 0) + 1; B.saveState();
                 const gs = require("./utils/settings").getGroupSettings("__global");
                 if (gs.botPaused && !["shutdown","restart","ping","menu","help"].includes(commandName)) return;
-            } catch (e) {}
+            } catch (_e) {}
             await commands.get(commandName).execute(sock, msg, sender, args);
             } catch (error) {
-                console.error(`❌ Error executing ${commandName}:`, error && error.message || error);
+                console.error("❌ Error executing %s:", commandName, error && error.message || error);
                 // Ban-protection: at most 1 error reply/chat/min, none
                 // for rate-limit/connection errors (replying worsens it).
                 try {
@@ -643,7 +643,7 @@ async function startBot() {
                     if (cls.shouldReply && protectErrors.defaultErrorReplyLimiter.tryAcquire(sender, cls.kind).allowed) {
                         await sock.sendMessage(sender, { text: "❌ An error occurred while executing this command." }, { quoted: msg }).catch(() => {});
                     }
-                } catch (e) {}
+                } catch (_e) {}
             }
         }
     };

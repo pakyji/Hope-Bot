@@ -42,10 +42,10 @@ function fmtDur(ms) {
     const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
     const m = Math.floor((s % 3600) / 60), sec = s % 60;
     const parts = [];
-    if (d) parts.push(d + "d");
-    if (h) parts.push(h + "h");
-    if (m) parts.push(m + "m");
-    if (sec && !d && !h) parts.push(sec + "s");
+    if (d) parts.push(`${d}d`);
+    if (h) parts.push(`${h}h`);
+    if (m) parts.push(`${m}m`);
+    if (sec && !d && !h) parts.push(`${sec}s`);
     return parts.join(" ") || "0s";
 }
 
@@ -55,7 +55,7 @@ function fmtWhen(at) {
             timeZone: process.env.TIMEZONE || "UTC", day: "2-digit", month: "short",
             hour: "2-digit", minute: "2-digit", hour12: false,
         });
-    } catch (e) { return new Date(at).toISOString(); }
+    } catch (_e) { return new Date(at).toISOString(); }
 }
 
 function newId(bucket) {
@@ -103,7 +103,7 @@ module.exports = B.safe("schedule", "Owner only: schedule a message. Usage: .sch
     }
 
     const parsed = parseArgs(args);
-    if (!parsed) return B.send(sock, msg, sender, "❌ I could not understand that duration. Example: .schedule 10m Hello everyone\n" + USAGE);
+    if (!parsed) return B.send(sock, msg, sender, `❌ I could not understand that duration. Example: .schedule 10m Hello everyone\n${USAGE}`);
     const text = parsed.rest.join(" ").trim();
     if (!text) return B.send(sock, msg, sender, "❌ Please include a message too. Example: .schedule 10m Start the meeting");
     if (text.length > MAX_TEXT) return B.send(sock, msg, sender, `❌ Message is too long (${text.length}/${MAX_TEXT} characters).`);

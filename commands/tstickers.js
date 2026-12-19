@@ -25,13 +25,13 @@ const command = B.safe("tstickers", "Download a Telegram sticker pack and send e
     const onPack = async ({ title, total }) => {
         announced = true;
         await B.send(sock, msg, sender,
-            "\u2708\ufe0f Sticker pack \"" + title + "\" \u2014 " + total + " stickers. Sending them one by one\u2026");
+            `\u2708\ufe0f Sticker pack "${title}" \u2014 ${total} stickers. Sending them one by one\u2026`);
     };
     const onSticker = async (sticker) => {
         try {
             await sock.sendMessage(sender, { sticker: sticker.buffer }, { quoted: msg });
             sent++;
-        } catch (e) { sendFailed++; }
+        } catch (_e) { sendFailed++; }
     };
     let pack = null, lastErr = null;
     for (const account of [telegram.account1, telegram.account2, telegram.account3]) {
@@ -47,7 +47,7 @@ const command = B.safe("tstickers", "Download a Telegram sticker pack and send e
         }
     }
     if (!pack) {
-        return B.send(sock, msg, sender, "\u274c " + (lastErr ? lastErr.message : "Sticker pack download failed."));
+        return B.send(sock, msg, sender, `\u274c ${lastErr ? lastErr.message : "Sticker pack download failed."}`);
     }
     // Fallback for a bridge build without streaming callbacks.
     if (!announced) {
@@ -57,7 +57,7 @@ const command = B.safe("tstickers", "Download a Telegram sticker pack and send e
     const failed = (pack.failed || 0) + sendFailed;
     await B.send(sock, msg, sender,
         "\u2705 Done \u2014 sent " + sent + "/" + pack.total + " stickers from \"" + pack.title + "\"." +
-        (failed ? "\n" + failed + " sticker(s) could not be converted or sent and were skipped." : ""));
+        (failed ? `\n${failed} sticker(s) could not be converted or sent and were skipped.` : ""));
 });
 
 command._parsePackName = parsePackName;

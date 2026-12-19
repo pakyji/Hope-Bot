@@ -5,17 +5,17 @@
 // Only the owner (OWNER_NUMBER / config.bot.ownerNumber) can approve.
 // The bot must be a group admin for setdp to work.
 
-const { latestPending, listPending, removeRequest, isOwner, ownerJid } = require("../pending");
+const { latestPending, listPending, removeRequest, isOwner } = require("../pending");
 
 async function runApprovedAction(sock, groupJid, req) {
     if (req.action === "setdp") {
         // value is an image URL, or "file:<path>" for a saved image.
-        const fs = require("fs");
+        const fs = require("node:fs");
         let buf;
         if (req.value.startsWith("file:")) {
             const p = req.value.slice(5);
             buf = fs.readFileSync(p);
-            try { fs.unlinkSync(p); } catch (e) {}
+            try { fs.unlinkSync(p); } catch (_e) {}
         } else {
             const res = await fetch(req.value);
             if (!res.ok) throw new Error("Image download failed");
@@ -24,7 +24,7 @@ async function runApprovedAction(sock, groupJid, req) {
         await sock.updateProfilePicture(groupJid, buf);
         return `The group DP has been changed.`;
     }
-    throw new Error("Unknown action: " + req.action);
+    throw new Error(`Unknown action: ${req.action}`);
 }
 
 module.exports = {

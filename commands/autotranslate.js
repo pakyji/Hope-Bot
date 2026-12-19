@@ -25,7 +25,7 @@ module.exports = B.safe("autotranslate", "Bridge auto-translate to English on/of
     }
     if (sub === "status" || !sub) {
         return B.send(sock, msg, sender,
-            "🌐 Auto-translate is currently " + (autoTranslate.isEnabled() ? "ON ✅" : "OFF ❌") + ".\n" + USAGE);
+            `🌐 Auto-translate is currently ${autoTranslate.isEnabled() ? "ON ✅" : "OFF ❌"}.\n${USAGE}`);
     }
     return B.send(sock, msg, sender, USAGE);
 });

@@ -1,7 +1,7 @@
 // .logs [lines] — owner-only tail of bot.log, secret-scrubbed.
 // Honest when no log file exists (e.g. hosting keeps logs in its panel).
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const B = require("../utils/bigPack");
 
 function scrub(line) {
@@ -22,7 +22,7 @@ module.exports = B.safe("logs", "Owner only: last lines of bot.log. Usage: .logs
         path.join(__dirname, "..", "logs", "bot.log"),
         path.join(process.cwd(), "bot.log"),
     ];
-    const file = candidates.find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } });
+    const file = candidates.find((p) => { try { return fs.statSync(p).isFile(); } catch (_e) { return false; } });
     if (!file) {
         return B.send(sock, msg, sender,
             "📄 bot.log file not found — no log file is being saved on this hosting, " +
@@ -40,7 +40,7 @@ module.exports = B.safe("logs", "Owner only: last lines of bot.log. Usage: .logs
     } finally { fs.closeSync(fd); }
     const lines = raw.split(/\r?\n/).filter((l) => l.trim()).slice(-n).map(scrub);
     if (!lines.length) return B.send(sock, msg, sender, "📄 bot.log is empty; no lines found.");
-    let text = "📄 *bot.log* — last " + lines.length + " lines\n\n" + lines.join("\n");
-    if (text.length > 3500) text = text.slice(0, 3500) + "\n…(truncated)";
+    let text = `📄 *bot.log* — last ${lines.length} lines\n\n${lines.join("\n")}`;
+    if (text.length > 3500) text = `${text.slice(0, 3500)}\n…(truncated)`;
     await B.send(sock, msg, sender, text);
 });

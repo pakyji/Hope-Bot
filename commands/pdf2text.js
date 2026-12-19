@@ -4,7 +4,7 @@
 const B = require("../utils/bigPack");
 const { findNode, pdfText, MAX_PDF_BYTES } = require("../utils/convertText");
 
-module.exports = B.safe("pdf2text", "PDF to text. Usage: reply to a PDF with .pdf2text", async (sock, msg, sender, args) => {
+module.exports = B.safe("pdf2text", "PDF to text. Usage: reply to a PDF with .pdf2text", async (sock, msg, sender, _args) => {
     const quoted = B.quotedMessage ? B.quotedMessage(msg) : null;
     const found = findNode(quoted && quoted.message, ["documentMessage"]) ||
                   findNode(msg.message, ["documentMessage"]);
@@ -20,7 +20,7 @@ module.exports = B.safe("pdf2text", "PDF to text. Usage: reply to a PDF with .pd
         return B.send(sock, msg, sender, "This PDF is bigger than 10MB, I cannot read it.");
     }
     let buffer = null;
-    try { buffer = await B.downloadQuoted(sock, msg); } catch (e) { buffer = null; }
+    try { buffer = await B.downloadQuoted(sock, msg); } catch (_e) { buffer = null; }
     if (!buffer || !buffer.length) {
         return B.send(sock, msg, sender, "I could not download that PDF. Send it again and reply with .pdf2text.");
     }
@@ -39,7 +39,7 @@ module.exports = B.safe("pdf2text", "PDF to text. Usage: reply to a PDF with .pd
     await sock.sendMessage(sender, {
         document: Buffer.from(out.text, "utf8"),
         mimetype: "text/plain",
-        fileName: (name.replace(/\.pdf$/i, "") || "pdf") + ".txt",
-        caption: head.trim() + " Full text is in this file.",
+        fileName: `${name.replace(/\.pdf$/i, "") || "pdf"}.txt`,
+        caption: `${head.trim()} Full text is in this file.`,
     }, { quoted: msg });
 });

@@ -28,7 +28,7 @@
  * through a cooldown escalates to a mute). Blocked attempts never extend a
  * cooldown, a duplicate window, or an active mute.
  */
-const crypto = require("crypto");
+const crypto = require("node:crypto");
 
 // ---------------------------------------------------------------- tiers ----
 // Light = default. Medium = AI / search / text-gen (API cost + reply spam).

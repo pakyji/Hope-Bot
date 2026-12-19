@@ -22,7 +22,7 @@ module.exports = B.safe("delete", "Delete the quoted message (admin) — reply w
     try {
         await sock.sendMessage(sender, { delete: key });
         return B.send(sock, msg, sender, "🗑️ Message deleted.");
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, "❌ Could not delete it, friend. In a group the bot must be an admin, and WhatsApp does not allow deleting very old messages.");
     }
 });

@@ -35,7 +35,7 @@ function verdict(p) {
     if (p >= 10) return "🥶 It's looking cold, friend.";
     return "💔 This pair will only work in dreams.";
 }
-function displayName(jid) { return "@" + String(jid).split("@")[0].split(":")[0]; }
+function displayName(jid) { return `@${String(jid).split("@")[0].split(":")[0]}`; }
 
 module.exports = B.safe("ship", "Love compatibility %. Usage: .ship <name1> + <name2> or .ship @user1 @user2", async (sock, msg, sender, args) => {
     const targets = B.targetJids(msg, []); // mentions + quoted participant (no number-parsing of names)

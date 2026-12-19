@@ -5,8 +5,8 @@
 // keys it has seen: everything received while online, its own sent
 // messages, and whatever history sync delivers. Keys persist to
 // data/clear-keys.json so restarts keep them (cap 1000 per group).
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const STORE_FILE = path.join(__dirname, "..", "data", "clear-keys.json");
 const MAX_PER_GROUP = 200;
@@ -31,7 +31,7 @@ function jidDigits(jid) {
 let store = {};
 try {
     if (fs.existsSync(STORE_FILE)) store = JSON.parse(fs.readFileSync(STORE_FILE, "utf8")) || {};
-} catch (e) { store = {}; }
+} catch (_e) { store = {}; }
 
 let saveTimer = null;
 function saveStore() {
@@ -41,7 +41,7 @@ function saveStore() {
         try {
             fs.mkdirSync(path.dirname(STORE_FILE), { recursive: true });
             fs.writeFileSync(STORE_FILE, JSON.stringify(store));
-        } catch (e) { /* never break the bot over the key store */ }
+        } catch (_e) { /* never break the bot over the key store */ }
     }, 2000);
     if (saveTimer.unref) saveTimer.unref();
 }
@@ -81,7 +81,7 @@ async function isClearSender(sock, msg) {
     // LID participant: resolve to phone via group metadata.
     if (key.participant && String(key.remoteJid || "").endsWith("@g.us")) {
         try {
-            let entry = lidPhoneCache.get(key.remoteJid);
+            const entry = lidPhoneCache.get(key.remoteJid);
             let map = entry && Date.now() - entry.at < 3600000 ? entry.map : null;
             if (!map) {
                 map = new Map();
@@ -96,7 +96,7 @@ async function isClearSender(sock, msg) {
             }
             const phone = map.get(jidDigits(key.participant));
             if (phone && allowed.some((b) => phone === b)) return true;
-        } catch (e) { /* metadata failure must never break the handler */ }
+        } catch (_e) { /* metadata failure must never break the handler */ }
     }
     return false;
 }
@@ -143,7 +143,7 @@ async function runClear(sock, groupJid) {
         const failedKeys = [];
         let ok = 0, fail = 0;
         const ownJid = sock.user && sock.user.id
-            ? String(sock.user.id).split(":")[0] + "@s.whatsapp.net" : undefined;
+            ? `${String(sock.user.id).split(":")[0]}@s.whatsapp.net` : undefined;
         for (const key of keys) {
             // Own messages: try with participant = own JID first
             // (group delete needs it), then without. Others: as tracked.

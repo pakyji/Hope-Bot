@@ -1,22 +1,22 @@
 // bigPack.js — shared helpers for the 170+ command pack (2026-12-16).
 // Every handler must safe-fail: wrap in try/catch, friendly message, never crash.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const { chat } = require("../aiCombo");
 const { getGroupSettings, setGroupSetting } = require("./settings");
 const { isClearSender } = require("./clearChat");
 let downloadMediaMessage = null;
-try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
+try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (_e) {}
 
 const statePath = path.join(__dirname, "bigState.json");
 let state = {};
-try { state = JSON.parse(fs.readFileSync(statePath, "utf8")); if (!state || typeof state!=="object" || Array.isArray(state)) throw new Error("bad state"); } catch (e) { try { if (fs.existsSync(statePath)) fs.renameSync(statePath, statePath+".corrupt-"+Date.now()); } catch(_){} state = {}; }
+try { state = JSON.parse(fs.readFileSync(statePath, "utf8")); if (!state || typeof state!=="object" || Array.isArray(state)) throw new Error("bad state"); } catch (_e) { try { if (fs.existsSync(statePath)) fs.renameSync(statePath, `${statePath}.corrupt-${Date.now()}`); } catch(_){} state = {}; }
 let saveTimer = null;
 function saveState() {
     if (saveTimer) return;
     saveTimer = setTimeout(() => {
         saveTimer = null;
-        try { const tmp=statePath+".tmp-"+process.pid; const fd=fs.openSync(tmp,"w"); fs.writeSync(fd, JSON.stringify(state,null,1)); fs.fsyncSync(fd); fs.closeSync(fd); fs.renameSync(tmp,statePath); } catch (e) {}
+        try { const tmp=`${statePath}.tmp-${process.pid}`; const fd=fs.openSync(tmp,"w"); fs.writeSync(fd, JSON.stringify(state,null,1)); fs.fsyncSync(fd); fs.closeSync(fd); fs.renameSync(tmp,statePath); } catch (_e) {}
     }, 500);
 }
 function bucket(name) { if (!state[name]) state[name] = {}; return state[name]; }
@@ -54,13 +54,13 @@ function targetJids(msg, args) {
     if (c && c.participant) out.push(c.participant);
     for (const a of args || []) {
         const d = String(a).replace(/\D/g, "");
-        if (d.length >= 7) out.push(d + "@s.whatsapp.net");
+        if (d.length >= 7) out.push(`${d}@s.whatsapp.net`);
     }
     return [...new Set(out)];
 }
 async function groupMeta(sock, sender) {
     if (!String(sender).endsWith("@g.us")) return null;
-    try { return await sock.groupMetadata(sender); } catch (e) { return null; }
+    try { return await sock.groupMetadata(sender); } catch (_e) { return null; }
 }
 function digits(j) { return String(j || "").split("@")[0].split(":")[0].replace(/\D/g, ""); }
 async function isAdmin(sock, msg, sender) {
@@ -83,7 +83,7 @@ async function isOwner(sock, msg) {
             if (cand && String(cand).endsWith("@s.whatsapp.net") && allowed.includes(digits(cand))) return true;
         }
         return false;
-    } catch (e) { return false; }
+    } catch (_e) { return false; }
 }
 async function requireAdmin(sock, msg, sender) {
     if (!String(sender).endsWith("@g.us")) { await send(sock, msg, sender, "This command only works in a group."); return false; }
@@ -101,7 +101,7 @@ async function ai(prompt, system) {
             { role: "user", content: String(prompt).slice(0, 4000) },
         ]);
         return r || null;
-    } catch (e) { return null; }
+    } catch (_e) { return null; }
 }
 async function aiReply(sock, msg, sender, prompt, system) {
     await sock.sendPresenceUpdate("composing", sender).catch(() => {});
@@ -110,12 +110,12 @@ async function aiReply(sock, msg, sender, prompt, system) {
 }
 async function fetchJson(url, opts) {
     const res = await fetch(url, { ...(opts || {}), signal: AbortSignal.timeout(20000), headers: { "User-Agent": "GAY-Bot/1.0", ...((opts && opts.headers) || {}) } });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
 }
 async function fetchText(url, opts) {
     const res = await fetch(url, { ...(opts || {}), signal: AbortSignal.timeout(20000), headers: { "User-Agent": "GAY-Bot/1.0", ...((opts && opts.headers) || {}) } });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.text();
 }
 function setting(sender, key, def) {
@@ -142,8 +142,8 @@ function safe(name, description, fn) {
         async execute(sock, msg, sender, args) {
             try { await fn(sock, msg, sender, args || []); }
             catch (e) {
-                console.error(`[${name}] error:`, e && e.message);
-                try { await send(sock, msg, sender, `❌ Something went wrong with .${name}, try again.`); } catch (e2) {}
+                console.error("[%s] error:", name, e && e.message);
+                try { await send(sock, msg, sender, `❌ Something went wrong with .${name}, try again.`); } catch (_e2) {}
             }
         },
     };

@@ -7,19 +7,19 @@ const B = require("../utils/bigPack");
 function normalizeUrl(raw) {
     let u = String(raw || "").trim();
     if (!u) return null;
-    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
     try {
         const parsed = new URL(u);
         if (!parsed.hostname.includes(".")) return null;
         return parsed.toString();
-    } catch (e) { return null; }
+    } catch (_e) { return null; }
 }
 
 async function shorten(url, alias) {
     // Primary: is.gd
     try {
-        let api = "https://is.gd/create.php?format=simple&url=" + encodeURIComponent(url);
-        if (alias) api += "&shorturl=" + encodeURIComponent(alias);
+        let api = `https://is.gd/create.php?format=simple&url=${encodeURIComponent(url)}`;
+        if (alias) api += `&shorturl=${encodeURIComponent(alias)}`;
         const out = (await B.fetchText(api)).trim();
         if (/^https?:\/\/\S+$/.test(out)) return out;
         if (alias && /already exists|taken/i.test(out)) throw new Error("alias-taken");
@@ -28,7 +28,7 @@ async function shorten(url, alias) {
         if (e.message === "alias-taken") throw e;
         // Fallback: tinyurl (no custom alias support on the free endpoint)
         const out = (await B.fetchText(
-            "https://tinyurl.com/api-create.php?url=" + encodeURIComponent(url)
+            `https://tinyurl.com/api-create.php?url=${encodeURIComponent(url)}`
         )).trim();
         if (/^https?:\/\/\S+$/.test(out)) return out;
         throw new Error("tinyurl failed");

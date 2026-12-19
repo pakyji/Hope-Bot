@@ -2,8 +2,8 @@
 // Deliberately EXCLUDES auth_info, config, cookies and any secret-like keys,
 // so the file is safe to keep/share with yourself. Restore with .restore
 // (settings only — see restore.js).
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const B = require("../utils/bigPack");
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -30,7 +30,7 @@ module.exports = B.safe(
         let settings = {};
         try {
             settings = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "settings.json"), "utf8")) || {};
-        } catch (e) { settings = {}; }
+        } catch (_e) { settings = {}; }
 
         const payload = {
             app: "Hope Bot",

@@ -1,8 +1,8 @@
 // .ytsearch — search YouTube (yt-dlp flat search, web_search fallback).
 // Usage: .ytsearch <query>
-const fs = require("fs");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const B = require("../utils/bigPack");
 const { web_search } = require("../tools");
 
@@ -18,12 +18,12 @@ function fmtDuration(sec) {
 
 function ytDlpSearch(query) {
     return new Promise((resolve, reject) => {
-        execFile(YTDLP, ["--flat-playlist", "--dump-json", "--no-warnings", "--", "ytsearch5:" + query],
+        execFile(YTDLP, ["--flat-playlist", "--dump-json", "--no-warnings", "--", `ytsearch5:${query}`],
             { timeout: 60000, maxBuffer: 4 * 1024 * 1024 },
             (err, stdout) => {
                 if (err && !stdout) return reject(err);
                 const items = String(stdout || "").split("\n").filter(Boolean).map((line) => {
-                    try { return JSON.parse(line); } catch (e) { return null; }
+                    try { return JSON.parse(line); } catch (_e) { return null; }
                 }).filter(Boolean);
                 if (!items.length) return reject(new Error("no results"));
                 resolve(items);
@@ -49,9 +49,9 @@ module.exports = B.safe("ytsearch", "Search YouTube videos. Usage: .ytsearch <qu
         }
     }
     try {
-        const out = await web_search({ query: query + " youtube" });
+        const out = await web_search({ query: `${query} youtube` });
         return B.send(sock, msg, sender, `▶️ YouTube search: *${query}*\n\n${out}`);
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, "❌ YouTube search is not working right now, try again in a little while.");
     }
 });

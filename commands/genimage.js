@@ -34,7 +34,7 @@ module.exports = {
                     text: "The image could not be generated, so here is a photo instead."
                 }, { quoted: msg });
                 await imageCommand.execute(sock, msg, sender, args);
-            } catch (e2) {
+            } catch (_e2) {
                 await sock.sendMessage(sender, { text: "❌ The image could not be created. Please try again." }, { quoted: msg });
             }
         }

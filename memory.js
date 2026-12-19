@@ -9,8 +9,8 @@
 //
 // All functions are async. Callers must await them.
 
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const db = require("./db");
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");

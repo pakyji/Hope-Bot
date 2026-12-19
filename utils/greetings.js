@@ -2,8 +2,8 @@
 // Greetings: 08:00 and 23:30 UTC to allow-listed groups,
 // rotating messages, last-sent persisted so restarts don't repeat.
 // Welcome/goodbye: group-participants.update in allow-listed groups.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const STATE_FILE = path.join(__dirname, "..", "data", "greetings.json");
 
@@ -39,7 +39,7 @@ const NIGHT = [
 
 function loadState() {
     try { return JSON.parse(fs.readFileSync(STATE_FILE, "utf8")); }
-    catch (e) { return {}; }
+    catch (_e) { return {}; }
 }
 
 function saveState(state) {
@@ -63,7 +63,7 @@ function londonNow() {
 }
 
 function dayIndex(dateStr) {
-    return Math.floor(Date.parse(dateStr + "T00:00:00Z") / 86400000);
+    return Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / 86400000);
 }
 
 let timer = null;

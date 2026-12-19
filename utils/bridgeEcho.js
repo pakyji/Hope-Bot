@@ -15,7 +15,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 let entries = []; // { key, expiresAt }
 
 function keyFor(kind, text) {
-    return String(kind || "text") + "\n" + String(text || "").trim();
+    return `${String(kind || "text")}\n${String(text || "").trim()}`;
 }
 
 function prune(now) {

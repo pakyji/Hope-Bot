@@ -17,7 +17,7 @@ module.exports = B.safe(
             return B.send(sock, msg, sender, "❌ Could not find this group's admins, friend.");
         }
         const note = args.join(" ").trim();
-        const tags = admins.map((a) => "@" + B.digits(a.phoneNumber || a.id)).join(" ");
+        const tags = admins.map((a) => `@${B.digits(a.phoneNumber || a.id)}`).join(" ");
         const text = note ? `🛡️ Admins, attention:\n${note}\n\n${tags}` : `🛡️ Tagging the admins:\n\n${tags}`;
         await sock.sendMessage(sender, { text, mentions: admins.map((a) => a.id) }, { quoted: msg });
     }

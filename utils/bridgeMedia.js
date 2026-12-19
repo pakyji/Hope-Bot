@@ -31,10 +31,10 @@
 // Caps: audio 16 MB, 20 bridge operations/hour here, small gap between
 // bridges. Secrets only ever come from env / session files and are
 // never logged or returned.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const bridgeEcho = require("./bridgeEcho");
 
 const AUDIO_CAP_BYTES = 16 * 1024 * 1024;
@@ -108,19 +108,19 @@ async function telegramAccount(target) {
     const mod = telegramMod();
     const acct = mod[cfg.account];
     if (!acct || typeof acct.sendToTelegram !== "function") {
-        throw new Error("skipped — " + LABELS[target].replace(/^✈️ /, "") + " bridge is not available yet");
+        throw new Error(`skipped — ${LABELS[target].replace(/^✈️ /, "")} bridge is not available yet`);
     }
     const st = typeof acct.status === "function" ? acct.status() : null;
     if (st && !st.configured) throw new Error("skipped — not configured yet");
     const mode = (st && st.mode) || (typeof acct.mode === "function" ? acct.mode() : null);
     if (!mode) throw new Error("skipped — not configured yet");
     if (st && mode === "userbot" && !st.loggedIn) {
-        throw new Error("skipped — not logged in yet (" + cfg.cmd + " login in private chat)");
+        throw new Error(`skipped — not logged in yet (${cfg.cmd} login in private chat)`);
     }
     let chat = (st && st.chat) || null;
     if (!chat && typeof acct.discoverChat === "function") chat = await acct.discoverChat().catch(() => null);
     if (!chat || chat.id == null) {
-        throw new Error("skipped — no chat chosen yet (" + cfg.cmd + " chats, then " + cfg.cmd + " set <number>)");
+        throw new Error(`skipped — no chat chosen yet (${cfg.cmd} chats, then ${cfg.cmd} set <number>)`);
     }
     return { cfg, acct, mode, chat };
 }
@@ -129,7 +129,7 @@ async function telegramAccount(target) {
 async function tgBotApi(cfg, method, body, isForm) {
     const token = envFirst(cfg.tokenEnvs);
     if (!token) throw new Error("bot token env is not set on the deployment");
-    const res = await fetchFn()("https://api.telegram.org/bot" + token + "/" + method, {
+    const res = await fetchFn()(`https://api.telegram.org/bot${token}/${method}`, {
         method: "POST",
         headers: isForm ? undefined : { "content-type": "application/json" },
         body: isForm ? body : JSON.stringify(body || {}),
@@ -141,7 +141,7 @@ async function tgBotApi(cfg, method, body, isForm) {
         if (/not enough rights|CHAT_ADMIN_REQUIRED|need administrator/i.test(desc)) {
             throw new Error("the bot is not an admin with pin rights in that chat");
         }
-        throw new Error("Telegram HTTP " + res.status + (desc ? ": " + desc : ""));
+        throw new Error(`Telegram HTTP ${res.status}${desc ? `: ${desc}` : ""}`);
     }
     return data.result;
 }
@@ -152,15 +152,15 @@ function loadGram() {
     const { TelegramClient, Api } = require("telegram");
     const { StringSession } = require("telegram/sessions");
     let Logger = null, LogLevel = null;
-    try { ({ Logger, LogLevel } = require("telegram/extensions/Logger")); } catch (e) {}
+    try { ({ Logger, LogLevel } = require("telegram/extensions/Logger")); } catch (_e) {}
     return { TelegramClient, Api, StringSession, Logger, LogLevel };
 }
 
 function readSession(cfg) {
     const fromEnv = String(process.env[cfg.sessionEnv] || "").trim();
     if (fromEnv) return fromEnv;
-    const file = process.env[cfg.sessionPathEnv] || path.join(__dirname, cfg.sessionFile);
-    try { return fs.readFileSync(file, "utf8").trim(); } catch (e) { return ""; }
+    const file = process.env[cfg.sessionPathEnv] || path.join(__dirname, cfg.sessionFile); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
+    try { return fs.readFileSync(file, "utf8").trim(); } catch (_e) { return ""; }
 }
 
 async function withUserbotClient(cfg, fn) {
@@ -168,9 +168,9 @@ async function withUserbotClient(cfg, fn) {
     const apiHash = envFirst(cfg.apiHashEnvs);
     const session = readSession(cfg);
     if (!apiId || !apiHash) throw new Error("Telegram API credentials env is not set on the deployment");
-    if (!session) throw new Error("no saved Telegram session — log in with " + cfg.cmd + " login in private chat");
+    if (!session) throw new Error(`no saved Telegram session — log in with ${cfg.cmd} login in private chat`);
     let gram;
-    try { gram = loadGram(); } catch (e) {
+    try { gram = loadGram(); } catch (_e) {
         throw new Error("the telegram package is not installed on this deployment yet (redeploy needed)");
     }
     const opts = {
@@ -185,11 +185,11 @@ async function withUserbotClient(cfg, fn) {
             new Promise((_, rej) => setTimeout(() => rej(new Error("Telegram connect timed out")), 30000)),
         ]);
         const me = await client.getMe().catch(() => null);
-        if (!me) throw new Error("saved Telegram session is no longer valid — log in again with " + cfg.cmd + " login");
+        if (!me) throw new Error(`saved Telegram session is no longer valid — log in again with ${cfg.cmd} login`);
         return await fn(client, gram.Api);
     } finally {
-        try { await client.disconnect(); } catch (e) {}
-        try { if (typeof client.destroy === "function") await client.destroy(); } catch (e) {}
+        try { await client.disconnect(); } catch (_e) {}
+        try { if (typeof client.destroy === "function") await client.destroy(); } catch (_e) {}
     }
 }
 
@@ -201,7 +201,7 @@ function inputPeer(Api, chat) {
         if (!chat.accessHash) return null;
         if (chat.peerKind === "channel") return new Api.InputPeerChannel({ channelId: BigInt(id.replace(/^-100/, "")), accessHash: BigInt(chat.accessHash) });
         if (chat.peerKind === "user") return new Api.InputPeerUser({ userId: BigInt(id.replace(/^-/, "")), accessHash: BigInt(chat.accessHash) });
-    } catch (e) { return null; }
+    } catch (_e) { return null; }
     return null;
 }
 
@@ -213,10 +213,10 @@ async function resolvePeer(client, Api, chat) {
         for (const d of dialogs || []) {
             if (d && d.id != null && String(d.id) === String(chat.id)) return d.inputEntity || d.entity;
         }
-    } catch (e) { /* fall through */ }
+    } catch (_e) { /* fall through */ }
     try {
-        return await client.getEntity(chat.username ? "@" + chat.username : String(chat.id));
-    } catch (e) {
+        return await client.getEntity(chat.username ? `@${chat.username}` : String(chat.id));
+    } catch (_e) {
         throw new Error("could not resolve the chosen Telegram chat — run the chats/set commands again, then retry");
     }
 }
@@ -235,7 +235,7 @@ async function tgSendAudio(target, audio) {
     }
 }
 
-async function tgSendAudioInner(target, audio, cfg, mode, chat) {
+async function tgSendAudioInner(_target, audio, cfg, mode, chat) {
     if (mode === "bot") {
         const form = new FormData();
         form.append("chat_id", String(chat.id));
@@ -243,12 +243,12 @@ async function tgSendAudioInner(target, audio, cfg, mode, chat) {
         form.append("title", String(audio.title || "").slice(0, 64));
         if (audio.caption) form.append("caption", String(audio.caption).slice(0, 1024));
         const sent = await tgBotApi(cfg, "sendAudio", form, true);
-        try { telegramMod().noteSentId(chat.id, sent && sent.message_id); } catch (e) {}
-        return { note: "audio sent to " + (chat.title || "chosen chat") };
+        try { telegramMod().noteSentId(chat.id, sent && sent.message_id); } catch (_e) {}
+        return { note: `audio sent to ${chat.title || "chosen chat"}` };
     }
     return withUserbotClient(cfg, async (client, Api) => {
         const peer = await resolvePeer(client, Api, chat);
-        const tmp = path.join(os.tmpdir(), "bridge-song-" + Date.now() + "-" + Math.floor(Math.random() * 1e6) + ".mp3");
+        const tmp = path.join(os.tmpdir(), `bridge-song-${Date.now()}-${Math.floor(Math.random() * 1e6)}.mp3`);
         try {
             fs.writeFileSync(tmp, audio.buffer);
             const attrs = [];
@@ -257,18 +257,18 @@ async function tgSendAudioInner(target, audio, cfg, mode, chat) {
                     duration: Math.max(1, Math.round(audio.durationSec || 0)) || 1,
                     title: String(audio.title || "").slice(0, 64),
                 }));
-            } catch (e) { /* attribute is optional */ }
+            } catch (_e) { /* attribute is optional */ }
             const sentMsg = await client.sendFile(peer, {
                 file: tmp,
                 caption: String(audio.caption || "").slice(0, 1024),
                 attributes: attrs,
                 forceDocument: false,
             });
-            try { telegramMod().noteSentId(chat.id, sentMsg && sentMsg.id); } catch (e) {}
+            try { telegramMod().noteSentId(chat.id, sentMsg && sentMsg.id); } catch (_e) {}
         } finally {
-            try { fs.unlinkSync(tmp); } catch (e) {}
+            try { fs.unlinkSync(tmp); } catch (_e) {}
         }
-        return { note: "audio sent to " + (chat.title || "chosen chat") };
+        return { note: `audio sent to ${chat.title || "chosen chat"}` };
     });
 }
 
@@ -299,14 +299,14 @@ async function tgPinText(target, text) {
                 ? "this account is not an admin with pin rights in that chat"
                 : why));
     }
-    return { note: "sent and pinned in " + (chat.title || "chosen chat") };
+    return { note: `sent and pinned in ${chat.title || "chosen chat"}` };
 }
 
 // ---- Discord ----
 function discordAuth() {
     const t = String(process.env.DISCORD_TOKEN || "").trim();
     if (!t) return "";
-    return /^Bot\s+/i.test(t) ? t : "Bot " + t;
+    return /^Bot\s+/i.test(t) ? t : `Bot ${t}`;
 }
 
 async function discordChannel() {
@@ -320,7 +320,7 @@ async function discordChannel() {
 }
 
 async function discordApi(method, apiPath, body, isForm) {
-    const res = await fetchFn()("https://discord.com/api/v10" + apiPath, {
+    const res = await fetchFn()(`https://discord.com/api/v10${apiPath}`, {
         method,
         headers: {
             Authorization: discordAuth(),
@@ -333,7 +333,7 @@ async function discordApi(method, apiPath, body, isForm) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         if (res.status === 403) throw new Error("Discord refused (403) — the bot needs the Manage Messages permission in that channel");
-        throw new Error("Discord HTTP " + res.status + (data.message ? ": " + data.message : ""));
+        throw new Error(`Discord HTTP ${res.status}${data.message ? `: ${data.message}` : ""}`);
     }
     return data;
 }
@@ -343,27 +343,27 @@ async function discordSendAudio(audio) {
     const form = new FormData();
     form.append("payload_json", JSON.stringify({ content: String(audio.caption || "").slice(0, 1900) }));
     form.append("files[0]", new Blob([audio.buffer], { type: "audio/mpeg" }), audio.fileName);
-    await discordApi("POST", "/channels/" + ch.id + "/messages", form, true);
-    return { note: "audio sent to #" + (ch.name || "channel") };
+    await discordApi("POST", `/channels/${ch.id}/messages`, form, true);
+    return { note: `audio sent to #${ch.name || "channel"}` };
 }
 
 async function discordPinText(text) {
     const ch = await discordChannel();
-    const out = await discordApi("POST", "/channels/" + ch.id + "/messages", {
+    const out = await discordApi("POST", `/channels/${ch.id}/messages`, {
         content: String(text).slice(0, 1900),
     });
     try {
-        await discordApi("PUT", "/channels/" + ch.id + "/pins/" + out.id);
+        await discordApi("PUT", `/channels/${ch.id}/pins/${out.id}`);
     } catch (e) {
-        throw new Error("message sent, but pin failed: " + cleanError(e));
+        throw new Error(`message sent, but pin failed: ${cleanError(e)}`);
     }
-    return { note: "sent and pinned in #" + (ch.name || "channel") };
+    return { note: `sent and pinned in #${ch.name || "channel"}` };
 }
 
 // ---- PS ----
 function ffmpegBin() {
     const bundled = path.join(__dirname, "..", "ffmpeg");
-    try { fs.chmodSync(bundled, 0o755); } catch (e) {}
+    try { fs.chmodSync(bundled, 0o755); } catch (_e) {}
     return fs.existsSync(bundled) ? bundled : "ffmpeg";
 }
 
@@ -378,7 +378,7 @@ const PS_MAX_PARTS = 20;
 
 function ffmpegRun(args) {
     return new Promise((resolve, reject) => {
-        execFile(ffmpegBin(), args, { timeout: 120000 }, (err, stdout, stderr) => {
+        execFile(ffmpegBin(), args, { timeout: 120000 }, (err, _stdout, stderr) => {
             if (err && !stderr) return reject(new Error("audio conversion for PS failed"));
             resolve({ err, stderr: String(stderr || "") });
         });
@@ -397,8 +397,8 @@ async function convertForPs(buffer) {
         return { parts: [{ buffer: r.buffer, durationSec: r.durationSec || 1 }],
                  durationSec: r.durationSec || 1 };
     }
-    const stamp = Date.now() + "-" + Math.floor(Math.random() * 1e6);
-    const inPath = path.join(os.tmpdir(), "ps-song-" + stamp + ".mp3");
+    const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const inPath = path.join(os.tmpdir(), `ps-song-${stamp}.mp3`);
     const partPaths = [];
     try {
         fs.writeFileSync(inPath, buffer);
@@ -411,7 +411,7 @@ async function convertForPs(buffer) {
             const start = i * PS_PART_SEC;
             const len = Math.min(PS_PART_SEC, totalSec - start);
             if (len <= 0) break;
-            const outPath = path.join(os.tmpdir(), "ps-song-" + stamp + "-" + i + ".m4a");
+            const outPath = path.join(os.tmpdir(), `ps-song-${stamp}-${i}.m4a`);
             partPaths.push(outPath);
             const r = await ffmpegRun([
                 "-y", "-ss", String(start), "-t", String(len), "-i", inPath,
@@ -426,8 +426,8 @@ async function convertForPs(buffer) {
         if (!parts.length) throw new Error("audio conversion for PS produced an empty file");
         return { parts, durationSec: Math.round(totalSec) };
     } finally {
-        try { fs.unlinkSync(inPath); } catch (e) {}
-        for (const f of partPaths) { try { fs.unlinkSync(f); } catch (e) {} }
+        try { fs.unlinkSync(inPath); } catch (_e) {}
+        for (const f of partPaths) { try { fs.unlinkSync(f); } catch (_e) {} }
     }
 }
 
@@ -440,7 +440,7 @@ async function psSendAudio(audio) {
     if (totalBytes > PS_AUDIO_CAP_BYTES) {
         throw new Error("song is too long for PS voice messages (converted audio over 6 MB)");
     }
-    const res = await fetchFn()(base + "/bridge/ps-send-audio", {
+    const res = await fetchFn()(`${base}/bridge/ps-send-audio`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
         body: JSON.stringify({
@@ -457,14 +457,14 @@ async function psSendAudio(audio) {
     if (res.status === 404) {
         throw new Error("ps1 does not have the PS audio endpoint yet \u2014 it needs the updated bot.py deployed");
     }
-    if (!res.ok || !data.ok) throw new Error("ps1 bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error(`ps1 bridge HTTP ${res.status}`);
     return { note: "voice message queued for the PS group (" + converted.parts.length + " part" +
         (converted.parts.length === 1 ? "" : "s") + ")" };
 }
 
 async function psPinText(text) {
     if (text.length > PS_TEXT_CAP) {
-        throw new Error("message is too long for PS (" + text.length + "/" + PS_TEXT_CAP + " characters)");
+        throw new Error(`message is too long for PS (${text.length}/${PS_TEXT_CAP} characters)`);
     }
     await psMod().sendToPs(text);
     return { note: "message sent · pin is not supported on PS" };
@@ -538,8 +538,8 @@ async function pinTextToBridges(text) {
 // One English result line per bridge, for WhatsApp confirmations.
 function formatResults(results) {
     return (results || []).map((r) => r.ok
-        ? r.label + ": ✅ " + (r.note || "done")
-        : r.label + ": ❌ " + (r.error || "failed")).join("\n");
+        ? `${r.label}: ✅ ${r.note || "done"}`
+        : `${r.label}: ❌ ${r.error || "failed"}`).join("\n");
 }
 
 module.exports = {

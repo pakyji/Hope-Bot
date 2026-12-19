@@ -122,7 +122,7 @@ function dayKey(nowMs, timeZone) {
             timeZone: timeZone || DEFAULTS.timeZone,
             year: "numeric", month: "2-digit", day: "2-digit",
         }).format(new Date(nowMs));
-    } catch (e) {
+    } catch (_e) {
         return new Date(nowMs).toISOString().slice(0, 10);
     }
 }
@@ -152,7 +152,7 @@ async function isBroadcastOwner(msg, opts) {
             if (allowed.has(digits(cand))) return true;
         }
         return false;
-    } catch (e) { return false; }
+    } catch (_e) { return false; }
 }
 
 // --- mention chunking --------------------------------------------------------

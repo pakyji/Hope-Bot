@@ -46,7 +46,7 @@ module.exports = {
         }
         try {
             await sock.sendPresenceUpdate("composing", sender).catch(() => {});
-            const img = await generateImageBuffer(prompt + ", funny meme photo");
+            const img = await generateImageBuffer(`${prompt}, funny meme photo`);
             const meme = (top || bottom) ? await addMemeText(img, top, bottom) : img;
             await sock.sendMessage(sender, {
                 image: meme, caption: `😂 ${prompt}`,

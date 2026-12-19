@@ -3,10 +3,10 @@
 //        | .demote 15550101234   (group creator cannot be demoted)
 const B = require("../utils/bigPack");
 
-function tag(j) { return "@" + String(j).split("@")[0].split(":")[0]; }
+function tag(j) { return `@${String(j).split("@")[0].split(":")[0]}`; }
 async function sendMentions(sock, msg, sender, text, mentions) {
     try { return await sock.sendMessage(sender, { text, mentions }, { quoted: msg }); }
-    catch (e) { return B.send(sock, msg, sender, text); }
+    catch (_e) { return B.send(sock, msg, sender, text); }
 }
 function findParticipant(meta, jid) {
     if (!meta) return null;
@@ -25,7 +25,7 @@ module.exports = B.safe("demote", "Remove admin rights (admin). Usage: .demote @
     if (!(await B.requireAdmin(sock, msg, sender))) return;
     const targets = B.targetJids(msg, args);
     if (!targets.length) {
-        return B.send(sock, msg, sender, "Usage: .demote @user\nOr reply to someone\'s message with .demote, or use .demote 15550101234.");
+        return B.send(sock, msg, sender, "Usage: .demote @user\nOr reply to someone's message with .demote, or use .demote 15550101234.");
     }
     const meta = await B.groupMeta(sock, sender);
     const bp = botParticipant(meta, sock);
@@ -56,12 +56,12 @@ module.exports = B.safe("demote", "Remove admin rights (admin). Usage: .demote @
         for (const jid of toDemote) {
             const r = (results || []).find((x) => x && (x.jid === jid || (B.digits(x.jid) && B.digits(x.jid) === B.digits(jid))));
             const status = r ? String(r.status || "") : undefined;
-            if (status === "200") lines.push(`✅ ${tag(jid)}\'s admin rights have been removed.`);
+            if (status === "200") lines.push(`✅ ${tag(jid)}'s admin rights have been removed.`);
             else if (status) lines.push(`❌ ${tag(jid)} was not demoted (WhatsApp status ${status}).`);
             else {
                 const p = freshMeta && findParticipant(freshMeta, jid);
-                if (p && p.admin !== "admin" && p.admin !== "superadmin") lines.push(`✅ ${tag(jid)}\'s admin rights have been removed.`);
-                else if (freshMeta) lines.push(`❌ ${tag(jid)}\'s demotion was not confirmed.`);
+                if (p && p.admin !== "admin" && p.admin !== "superadmin") lines.push(`✅ ${tag(jid)}'s admin rights have been removed.`);
+                else if (freshMeta) lines.push(`❌ ${tag(jid)}'s demotion was not confirmed.`);
                 else lines.push(`⚠️ WhatsApp did not confirm for ${tag(jid)} — please check the group info.`);
             }
         }

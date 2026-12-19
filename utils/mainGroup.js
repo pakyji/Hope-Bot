@@ -5,8 +5,8 @@
 // (MAIN_GROUP_JID / MAIN_GROUP_JID) is the fallback.
 // Normal bot behaviour (commands, replies, per-group features) is
 // NOT affected — this only picks the relay/log target.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const STATE_PATH = process.env.MAIN_GROUP_STATE_PATH || path.join(__dirname, "mainGroup.json");
 
@@ -18,7 +18,7 @@ function readState() {
     try {
         const s = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
         if (s && validGroupJid(s.jid)) return { jid: s.jid.trim(), setAt: s.setAt || null };
-    } catch (e) {}
+    } catch (_e) {}
     return null;
 }
 
@@ -42,13 +42,13 @@ function isMainGroupSet() {
 function setMainGroupJid(jid) {
     if (!validGroupJid(jid)) throw new Error("not a group JID");
     const data = { jid: jid.trim(), setAt: new Date().toISOString() };
-    fs.writeFileSync(STATE_PATH + ".tmp", JSON.stringify(data));
-    fs.renameSync(STATE_PATH + ".tmp", STATE_PATH);
+    fs.writeFileSync(`${STATE_PATH}.tmp`, JSON.stringify(data));
+    fs.renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
     return data;
 }
 
 function clearMainGroup() {
-    try { fs.unlinkSync(STATE_PATH); } catch (e) {}
+    try { fs.unlinkSync(STATE_PATH); } catch (_e) {}
 }
 
 module.exports = { getMainGroupJid, setMainGroupJid, clearMainGroup, isMainGroupSet, validGroupJid, STATE_PATH };

@@ -11,7 +11,7 @@ module.exports = B.safe(
         let code;
         try {
             code = reset ? await sock.groupRevokeInvite(sender) : await sock.groupInviteCode(sender);
-        } catch (e) {
+        } catch (_e) {
             return B.send(
                 sock, msg, sender,
                 "❌ Could not get the invite link. Check that the Hope Bot is a group admin."

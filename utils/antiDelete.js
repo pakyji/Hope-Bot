@@ -3,7 +3,7 @@
 // Caches incoming messages; on revoke, resends the original content.
 // Toggle: .antidelete on/off (global, default ON).
 let downloadMediaMessage = null;
-try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
+try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (_e) {}
 const { getGroupSettings, setGroupSetting } = require("./settings");
 const { isSecretText } = require("./secretGuard");
 
@@ -47,7 +47,7 @@ function hookAntiDelete(sock) {
                     if (deletedStore.length > 50) deletedStore.shift();
                     console.log("[antidelete] deleted, sending to owner");
                     const to = orig.key.remoteJid;
-                    const who = orig.pushName || (orig.key.participant || orig.key.remoteJid || "").split("@")[0];
+                    const _who = orig.pushName || (orig.key.participant || orig.key.remoteJid || "").split("@")[0];
                     const where = String(orig.key.remoteJid || "").endsWith("@g.us") ? "group" : "private";
                     const senderJid = orig.key.participant || orig.key.remoteJid;
                     const head = `🗑️ Deleted message (${where}) @${String(senderJid).split("@")[0]}:`;
@@ -60,15 +60,15 @@ function hookAntiDelete(sock) {
                         try {
                             const buffer = await downloadMediaMessage(orig, "buffer", {}, { reuploadRequest: sock.updateMediaMessage });
                             if (buffer?.length && buffer.length <= 16 * 1024 * 1024) {
-                                if (found.type === "imageMessage") { await sock.sendMessage(to, { image: buffer, caption: head + (txt ? " " + txt : ""), mentions }, opts); sent = true; }
-                                else if (found.type === "videoMessage") { await sock.sendMessage(to, { video: buffer, caption: head + (txt ? " " + txt : ""), mimetype: found.media.mimetype || "video/mp4", mentions }, opts); sent = true; }
+                                if (found.type === "imageMessage") { await sock.sendMessage(to, { image: buffer, caption: head + (txt ? ` ${txt}` : ""), mentions }, opts); sent = true; }
+                                else if (found.type === "videoMessage") { await sock.sendMessage(to, { video: buffer, caption: head + (txt ? ` ${txt}` : ""), mimetype: found.media.mimetype || "video/mp4", mentions }, opts); sent = true; }
                                 else if (found.type === "audioMessage") { await sock.sendMessage(to, { text: head, mentions }, opts); await sock.sendMessage(to, { audio: buffer, mimetype: found.media.mimetype || "audio/ogg; codecs=opus", ptt: !!found.media.ptt }); sent = true; }
                                 else if (found.type === "stickerMessage") { await sock.sendMessage(to, { text: head, mentions }, opts); await sock.sendMessage(to, { sticker: buffer }); sent = true; }
                                 else if (found.type === "documentMessage") { await sock.sendMessage(to, { document: buffer, fileName: found.media.fileName || "file", caption: head, mentions }, opts); sent = true; }
                             }
                         } catch (e) { console.error("[antidelete] media send failed:", e.message); }
                     }
-                    if (!sent) await sock.sendMessage(to, { text: head + " " + (txt || "[media]"), mentions }, opts);
+                    if (!sent) await sock.sendMessage(to, { text: `${head} ${txt || "[media]"}`, mentions }, opts);
                     continue;
                 }
                 if (m.key.fromMe) continue;

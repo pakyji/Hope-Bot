@@ -26,13 +26,13 @@
 // Extra commits under the same version never re-notify; a version bump
 // is required for the next notification. Only an explicit owner
 // .forceupdate bypasses the dedupe.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const B = require("./bigPack");
 const { getMainGroupJid } = require("./mainGroup");
 
 const REPO = process.env.HOPE_BOT_REPO || "pakyji/Hope-Bot";
-const REPO_URL = "https://github.com/" + REPO;
+const REPO_URL = `https://github.com/${REPO}`;
 const REPO_CHECK_MS = Math.max(5 * 60 * 1000, Number(process.env.UPDATE_REPO_CHECK_MS) || 30 * 60 * 1000);
 
 // Automatic update notifications: OFF unless explicitly enabled with
@@ -45,15 +45,15 @@ function readVersion() {
     try {
         const v = JSON.parse(fs.readFileSync(path.join(__dirname, "version.json"), "utf8"));
         return { version: String(v.version || "0"), features: Array.isArray(v.features) ? v.features : [] };
-    } catch (e) { return { version: "0", features: [] }; }
+    } catch (_e) { return { version: "0", features: [] }; }
 }
 function groupJid() {
     // Main group (.setmain) first, env group as fallback.
     return getMainGroupJid();
 }
-function commandCount() {
+function _commandCount() {
     try { return fs.readdirSync(path.join(__dirname, "..", "commands")).filter((f) => f.endsWith(".js")).length; }
-    catch (e) { return null; }
+    catch (_e) { return null; }
 }
 function cmpSemver(a, b) {
     const pa = String(a).split(".").map((n) => parseInt(n, 10) || 0);
@@ -67,7 +67,7 @@ async function fetchJson(url) {
         signal: AbortSignal.timeout(15000),
         headers: { "User-Agent": "Hope-Bot/1.0", Accept: "application/vnd.github+json" },
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
 }
 
@@ -81,7 +81,7 @@ async function checkRepoUpdate() {
         try {
             const v = await fetchJson(`https://raw.githubusercontent.com/${REPO}/main/utils/version.json`);
             if (v && v.version) repoVersion = String(v.version);
-        } catch (e) { /* repo may not carry version.json; commit check still works */ }
+        } catch (_e) { /* repo may not carry version.json; commit check still works */ }
         const sha = String(commit.sha || "");
         return {
             ok: true,
@@ -109,7 +109,7 @@ function buildText(opts) {
         ? "Please update the bot. Type .restart"
         : "New features added. Type .menu";
     let text = `🚀 *HOPE BOT UPDATE v${version}*\n${line}`;
-    if (o.customText) text += "\n" + String(o.customText).slice(0, 300);
+    if (o.customText) text += `\n${String(o.customText).slice(0, 300)}`;
     return text;
 }
 
@@ -148,7 +148,7 @@ async function sendUpdateNotificationLocked(sock, o) {
     if (!explicitForce && !autoNotifyEnabled()) {
         markSeen(st, repo);
         B.saveState();
-        console.log("[updateNotify] automatic notifications off, suppressed v" + displayVersion);
+        console.log(`[updateNotify] automatic notifications off, suppressed v${displayVersion}`);
         return { sent: false, reason: "automatic-notifications-off", version: displayVersion, repo };
     }
 
@@ -172,7 +172,7 @@ async function sendUpdateNotificationLocked(sock, o) {
         if (reason) {
             markSeen(st, repo);
             B.saveState();
-            console.log("[updateNotify] suppressed duplicate (" + reason + ") v" + displayVersion);
+            console.log(`[updateNotify] suppressed duplicate (${reason}) v${displayVersion}`);
             return { sent: false, reason, version: displayVersion, repo };
         }
     }
@@ -186,7 +186,7 @@ async function sendUpdateNotificationLocked(sock, o) {
     markSeen(st, repo);
     st.lastForceAt = Date.now();
     B.saveState();
-    console.log("[updateNotify] sent" + (o.force ? " (force)" : "") + (o.repoOnly ? " (repo)" : "") + " v" + displayVersion);
+    console.log(`[updateNotify] sent${o.force ? " (force)" : ""}${o.repoOnly ? " (repo)" : ""} v${displayVersion}`);
     return { sent: true, version: displayVersion, repo, text };
 }
 
@@ -204,7 +204,7 @@ async function repoCheckOnce(sock, repoOverride) {
         if (!repo.ok || !repo.sha) return repo;
         if (!st.lastRepoSha) {
             st.lastRepoSha = repo.sha; st.notifiedRepoSha = repo.sha; B.saveState();
-            console.log("[updateNotify] repo baseline " + repo.shortSha);
+            console.log(`[updateNotify] repo baseline ${repo.shortSha}`);
             return repo;
         }
         if (repo.sha !== st.lastRepoSha && repo.sha !== st.notifiedRepoSha) {
@@ -249,7 +249,7 @@ function hookUpdateNotify(sock) {
     setTimeout(async () => {
         try { await sendUpdateNotification(sock, { checkRepo: true }); }
         catch (e) { console.error("[updateNotify] failed:", e.message); }
-        try { await repoCheckOnce(sock); } catch (e) {}
+        try { await repoCheckOnce(sock); } catch (_e) {}
     }, 25000);
     const timer = setInterval(() => { repoCheckOnce(sock).catch(() => {}); }, REPO_CHECK_MS);
     if (timer.unref) timer.unref();

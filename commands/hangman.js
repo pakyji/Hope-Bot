@@ -45,7 +45,7 @@ module.exports = B.safe("hangman", "Hangman word game. Usage: .hangman, then .ha
     }
     if (a0 === "status") {
         if (!s.hangman) return B.send(sock, msg, sender, "No game is running. Start one with *.hangman*.");
-        return B.send(sock, msg, sender, board(s.hangman) + "\n\nGuess a letter: *.hangman <letter>*");
+        return B.send(sock, msg, sender, `${board(s.hangman)}\n\nGuess a letter: *.hangman <letter>*`);
     }
     if (a0 === "stop" || a0 === "giveup" || a0 === "quit") {
         if (!s.hangman) return B.send(sock, msg, sender, "No game is running.");
@@ -58,7 +58,7 @@ module.exports = B.safe("hangman", "Hangman word game. Usage: .hangman, then .ha
     const startWords = ["", "start", "new"];
     if (startWords.includes(a0) || WORDS[a0]) {
         if (s.hangman && a0 === "") {
-            return B.send(sock, msg, sender, board(s.hangman) + "\n\nGuess a letter: *.hangman <letter>*\nNew game: *.hangman start*");
+            return B.send(sock, msg, sender, `${board(s.hangman)}\n\nGuess a letter: *.hangman <letter>*\nNew game: *.hangman start*`);
         }
         const catArg = startWords.includes(a0) ? String(args[1] || "").toLowerCase() : a0;
         const category = WORDS[catArg] ? catArg : B.pick(Object.keys(WORDS));
@@ -76,7 +76,7 @@ module.exports = B.safe("hangman", "Hangman word game. Usage: .hangman, then .ha
             s.hangman = null; s.hangmanStats.played++; s.hangmanStats.won++; B.saveState();
             return B.send(sock, msg, sender, `🎉 *You got the word!* *${a0.toUpperCase()}* is exactly right 🏆\nScore: ${s.hangmanStats.won}/${s.hangmanStats.played} won\nPlay again: *.hangman*`);
         }
-        g.wrong.push("✗" + a0);
+        g.wrong.push(`✗${a0}`);
         if (g.wrong.length >= MAX_WRONG) {
             const word = g.word;
             s.hangman = null; s.hangmanStats.played++; B.saveState();

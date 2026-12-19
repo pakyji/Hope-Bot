@@ -36,7 +36,7 @@ function quotedImageType(msg) {
 function withTimeout(promise, ms, label) {
     return Promise.race([
         promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out")), ms)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out`)), ms)),
     ]);
 }
 
@@ -58,11 +58,11 @@ module.exports = B.safe("removebg",
 
         if (!type) {
             return B.send(sock, msg, sender,
-                LIMITATION + "\n\n👉 First *reply to/quote a photo*, then write `.removebg` or `.removebg sticker`.");
+                `${LIMITATION}\n\n👉 First *reply to/quote a photo*, then write \`.removebg\` or \`.removebg sticker\`.`);
         }
         if (!["imageMessage", "stickerMessage", "documentMessage"].includes(type)) {
             return B.send(sock, msg, sender,
-                `ℹ️ This quoted message is not a photo — it is *${type}*. Only a photo/image background can be removed, friend.\n\n` + LIMITATION);
+                `ℹ️ This quoted message is not a photo — it is *${type}*. Only a photo/image background can be removed, friend.\n\n${LIMITATION}`);
         }
 
         const apiKey = process.env.REMOVE_BG_API_KEY || process.env.REMOVEBG_API_KEY || "";
@@ -83,7 +83,7 @@ module.exports = B.safe("removebg",
                 });
                 if (!res.ok) {
                     const detail = (await res.text().catch(() => "")).slice(0, 200);
-                    throw new Error(`remove.bg HTTP ${res.status}${detail ? ": " + detail : ""}`);
+                    throw new Error(`remove.bg HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
                 }
                 const out = Buffer.from(await res.arrayBuffer());
                 if (!out.length) throw new Error("remove.bg returned empty image");

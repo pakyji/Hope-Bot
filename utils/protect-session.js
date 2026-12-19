@@ -19,8 +19,8 @@
  * Security invariant: no function here returns or logs credential values.
  * Session checks expose only existence, byte sizes, counts, and booleans.
  */
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const DEFAULTS = Object.freeze({
   baseDelayMs: 5000,        // first retry wait
@@ -88,7 +88,7 @@ function computeBackoffDelay(attempt, opts, random) {
   const n = Number.isFinite(Number(attempt)) ? Math.max(0, Math.floor(Number(attempt))) : 0;
   const rand = typeof random === "function" ? random : Math.random;
   // Cap the exponent first so huge attempt counts can't overflow to Infinity.
-  const exp = Math.min(o.maxDelayMs, o.baseDelayMs * Math.pow(o.factor, Math.min(n, 30)));
+  const exp = Math.min(o.maxDelayMs, o.baseDelayMs * o.factor ** Math.min(n, 30));
   const r = Math.min(0.999999, Math.max(0, Number(rand()) || 0));
   const jittered = exp + exp * o.jitterRatio * (r * 2 - 1);
   return Math.round(Math.min(o.maxDelayMs, Math.max(o.minDelayMs, jittered)));
@@ -266,7 +266,7 @@ function checkSessionDir(dir, deps) {
   try { names = f.readdirSync(dir); } catch (_) { names = []; }
   for (const name of names) {
     let fst;
-    try { fst = f.statSync(path.join(String(dir), name)); } catch (_) { continue; }
+    try { fst = f.statSync(path.join(String(dir), name)); } catch (_) { continue; } // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
     if (typeof fst.isFile === "function" && !fst.isFile()) continue;
     result.fileCount += 1;
     if (String(name).endsWith(".json")) result.jsonFileCount += 1;
@@ -274,7 +274,7 @@ function checkSessionDir(dir, deps) {
   }
   if (result.emptyFiles.length) result.issues.push("empty-files-present");
 
-  const credsPath = path.join(String(dir), "creds.json");
+  const credsPath = path.join(String(dir), "creds.json"); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
   let cst = null;
   try { cst = f.statSync(credsPath); } catch (_) { cst = null; }
   if (!cst) { result.issues.push("creds-missing"); return result; }

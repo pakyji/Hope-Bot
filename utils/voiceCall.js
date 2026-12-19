@@ -9,14 +9,14 @@
 // dialRelay below races two PeerConnections (STUN srflx candidate + plain),
 // 25s timeout, and logs ICE state/candidates + a UDP egress self-test so
 // logs show whether the host blocks outbound UDP.
-const fs = require("fs");
-const path = require("path");
-const dgram = require("dgram");
+const fs = require("node:fs");
+const path = require("node:path");
+const dgram = require("node:dgram");
 
 const GREETING = path.join(__dirname, "..", "assets", "call-greeting.mp3");
 const FFMPEG = path.join(__dirname, "..", "ffmpeg");
 if (!process.env.FFMPEG_PATH && fs.existsSync(FFMPEG)) {
-    try { fs.chmodSync(FFMPEG, 0o755); } catch (e) {}
+    try { fs.chmodSync(FFMPEG, 0o755); } catch (_e) {}
     process.env.FFMPEG_PATH = FFMPEG;
 }
 
@@ -35,17 +35,17 @@ function testUdpEgress() {
         for (let i = 8; i < 20; i++) req[i] = Math.floor(Math.random() * 256);
         const timer = setTimeout(() => {
             console.log("[call] udp-egress FAIL: no STUN reply in 5s (host may block outbound UDP)");
-            try { sock.close(); } catch (e) {}
+            try { sock.close(); } catch (_e) {}
         }, 5000);
         sock.on("message", () => {
             clearTimeout(timer);
             console.log("[call] udp-egress ok: STUN reply received");
-            try { sock.close(); } catch (e) {}
+            try { sock.close(); } catch (_e) {}
         });
         sock.on("error", (e) => {
             clearTimeout(timer);
             console.log("[call] udp-egress FAIL:", e.message);
-            try { sock.close(); } catch (err) {}
+            try { sock.close(); } catch (_err) {}
         });
         sock.send(req, 19302, "stun.l.google.com");
     } catch (e) {
@@ -80,7 +80,7 @@ function dialOnce(native, endpoint, events, config, label, timeoutMs) {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
-            try { pc.close(); } catch (e) {}
+            try { pc.close(); } catch (_e) {}
             if (!opened) reject(new Error(reason || "relay closed"));
             else events.onClose(reason);
         };
@@ -100,7 +100,7 @@ function dialOnce(native, endpoint, events, config, label, timeoutMs) {
         });
         const channel = pc.createDataChannel("pre-negotiated", { negotiated: true, id: 0, maxRetransmits: 0, unordered: true });
         channel.onOpen(() => {
-            if (settled) { try { pc.close(); } catch (e) {} return; }
+            if (settled) { try { pc.close(); } catch (_e) {} return; }
             opened = true;
             settled = true;
             clearTimeout(timer);
@@ -108,21 +108,21 @@ function dialOnce(native, endpoint, events, config, label, timeoutMs) {
             resolve({
                 send(packet) {
                     if (!channel.isOpen()) return;
-                    try { channel.sendMessageBinary(Buffer.from(packet.buffer, packet.byteOffset, packet.byteLength)); } catch (e) {}
+                    try { channel.sendMessageBinary(Buffer.from(packet.buffer, packet.byteOffset, packet.byteLength)); } catch (_e) {}
                 },
-                close: () => { try { pc.close(); } catch (e) {} events.onClose(); },
-                bufferedAmount: () => { try { return channel.bufferedAmount(); } catch (e) { return 0; } },
+                close: () => { try { pc.close(); } catch (_e) {} events.onClose(); },
+                bufferedAmount: () => { try { return channel.bufferedAmount(); } catch (_e) { return 0; } },
                 _pc: pc,
             });
         });
-        channel.onClosed(() => { if (opened) { try { pc.close(); } catch (e) {} events.onClose(); } });
+        channel.onClosed(() => { if (opened) { try { pc.close(); } catch (_e) {} events.onClose(); } });
         channel.onError(() => finish(`Relay data channel failed (${label})`));
         channel.onMessage((message) => {
             if (typeof message !== "string") events.onPacket(message instanceof ArrayBuffer ? new Uint8Array(message) : message);
         });
         pc.onLocalDescription((sdp) => {
             try { pc.setRemoteDescription(buildRelayAnswerSdp(sdp, endpoint), "answer"); }
-            catch (e) { finish(`Could not negotiate relay (${label})`); }
+            catch (_e) { finish(`Could not negotiate relay (${label})`); }
         });
         pc.setLocalDescription("offer");
     });
@@ -136,7 +136,7 @@ async function dialWerift(endpoint, events, label, timeoutMs, iceLite) {
         const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
         const finish = (reason) => {
             if (settled) return; settled = true; clearTimeout(timer);
-            try { pc.close(); } catch (e) {}
+            try { pc.close(); } catch (_e) {}
             if (!opened) reject(new Error(reason || "relay closed")); else events.onClose(reason);
         };
         const timer = setTimeout(() => finish(`Timed out opening the relay channel (${label})`), timeoutMs);
@@ -147,12 +147,12 @@ async function dialWerift(endpoint, events, label, timeoutMs, iceLite) {
         pc.onIceCandidate.subscribe((c) => { if (c) console.log(`[call] relay ${label} local candidate typ=${(c.candidate.match(/typ (\w+)/)||[])[1]||"?"}`); });
         const channel = pc.createDataChannel("pre-negotiated", { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 });
         channel.onopen = () => {
-            if (settled) { try { pc.close(); } catch (e) {} return; }
+            if (settled) { try { pc.close(); } catch (_e) {} return; }
             opened = true; settled = true; clearTimeout(timer);
             console.log(`[call] relay ${label} channel open`);
             resolve({
-                send(packet) { try { channel.send(Buffer.from(packet.buffer, packet.byteOffset, packet.byteLength)); } catch (e) {} },
-                close: () => { try { pc.close(); } catch (e) {} events.onClose(); },
+                send(packet) { try { channel.send(Buffer.from(packet.buffer, packet.byteOffset, packet.byteLength)); } catch (_e) {} },
+                close: () => { try { pc.close(); } catch (_e) {} events.onClose(); },
                 bufferedAmount: () => 0,
             });
         };
@@ -187,7 +187,7 @@ async function dialRelay(endpoint, events) {
         // Close the losing attempt when it eventually settles/opens.
         for (const p of promises) p.then(({ ch }) => { if (ch !== winner.ch) ch.close(); }).catch(() => {});
         return winner.ch;
-    } catch (e) {
+    } catch (_e) {
         throw new Error("relay connect failed: werift, werift-lite and libdatachannel attempts all timed out");
     }
 }
@@ -213,7 +213,7 @@ async function initVoiceCalls(sock) {
                 const player = voip.createAudioPlayer();
                 call.subscribe(player);
                 player.play(voip.createAudioResource(GREETING));
-                player.on("stateChange", async (from, to) => {
+                player.on("stateChange", async (_from, to) => {
                     if (to.status === voip.AudioPlayerStatus.Idle) {
                         setTimeout(() => call.hangup().catch(() => {}), 1500);
                     }
@@ -221,10 +221,10 @@ async function initVoiceCalls(sock) {
                 setTimeout(() => call.hangup().catch(() => {}), 60000);
             } catch (e) {
                 console.error("[call] answer failed:", e.message);
-                try { await call?.hangup(); } catch (err) {}
+                try { await call?.hangup(); } catch (_err) {}
             }
         });
-        calls.on("missed", (id, reason, info) => console.log(`[call] missed reason=${reason} from=${info?.from || "?"}`));
+        calls.on("missed", (_id, reason, info) => console.log(`[call] missed reason=${reason} from=${info?.from || "?"}`));
         console.log("[call] baileys-voip ready: incoming calls auto-answer with greeting (werift + libdatachannel relay race)");
         return calls;
     } catch (e) {
@@ -244,7 +244,7 @@ async function placeCall(jid) { { const now=Date.now(); global.__callOut=global.
         const player = voip.createAudioPlayer();
         call.subscribe(player);
         player.play(voip.createAudioResource(GREETING));
-        player.on("stateChange", (from, to) => {
+        player.on("stateChange", (_from, to) => {
             if (to.status === voip.AudioPlayerStatus.Idle) setTimeout(() => call.hangup().catch(() => {}), 1500);
         });
     }).catch((e) => console.error("[call] outgoing not active:", e.message));

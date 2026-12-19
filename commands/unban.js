@@ -18,7 +18,7 @@ module.exports = B.safe("unban", "Unban user (admin). Usage: .unban @user", asyn
         const entries = Object.entries(list);
         if (!entries.length) return B.send(sock, msg, sender, "🚫 The ban list is empty — there's no one to unban.\nUsage: .unban @user");
         const lines = entries.map(([jid, info]) =>
-            `• +${B.digits(jid)}${info && info.reason ? " — " + info.reason : ""}`);
+            `• +${B.digits(jid)}${info && info.reason ? ` — ${info.reason}` : ""}`);
         return B.send(sock, msg, sender, `🚫 *Ban list (${entries.length})*\n${lines.join("\n")}\n\nUsage: .unban @user`);
     }
 
@@ -33,7 +33,7 @@ module.exports = B.safe("unban", "Unban user (admin). Usage: .unban @user", asyn
     if (done.length) B.saveState();
 
     const lines = [];
-    if (done.length) lines.push(`✅ Unbanned: ${done.map(j => "+" + B.digits(j)).join(", ")}\nNote: they have not been added back to the group — they can rejoin via an invite/link.`);
-    if (notBanned.length) lines.push(`ℹ️ Not on the ban list: ${notBanned.map(j => "+" + B.digits(j)).join(", ")}`);
+    if (done.length) lines.push(`✅ Unbanned: ${done.map(j => `+${B.digits(j)}`).join(", ")}\nNote: they have not been added back to the group — they can rejoin via an invite/link.`);
+    if (notBanned.length) lines.push(`ℹ️ Not on the ban list: ${notBanned.map(j => `+${B.digits(j)}`).join(", ")}`);
     return B.send(sock, msg, sender, lines.join("\n"));
 });

@@ -59,7 +59,7 @@ async function resolveAdiXIds(sock, groupJid) {
                 if (p.lid) ids.add(normJid(p.lid));
             }
         }
-    } catch (e) {}
+    } catch (_e) {}
     adiXIdsCache.set(groupJid, ids);
     return ids;
 }
@@ -114,7 +114,7 @@ async function startBotChat(sock, groupJid) {
         console.error("[botchat] opener failed:", e.message);
     }
     opener = String(opener || "").trim() || "adi, hey, listen 😏";
-    if (!/\badi\b/i.test(opener)) opener = "adi, " + opener;
+    if (!/\badi\b/i.test(opener)) opener = `adi, ${opener}`;
     await sendPlain(sock, groupJid, opener);
     console.log(`[botchat] session started in ${groupJid}, opener sent`);
     return true;
@@ -122,7 +122,7 @@ async function startBotChat(sock, groupJid) {
 
 // Handle a message from ADI X. Returns true when handled (or ignored
 // as an ADI X message), false when it is not an ADI X message at all.
-async function handleAdiXMessage(sock, msg, groupJid, senderJid, messageText, pushName) {
+async function handleAdiXMessage(sock, msg, groupJid, _senderJid, messageText, pushName) {
     const session = getSession(groupJid);
     if (!session) return true; // no session — never answer ADI X (loop guard)
     if (session.rounds >= MAX_ROUNDS) {
@@ -135,7 +135,7 @@ async function handleAdiXMessage(sock, msg, groupJid, senderJid, messageText, pu
     const reply = await agentReply(sock, groupJid, pushName || "ADI X", String(messageText || "").slice(0, 1000), groupJid, null);
     if (!reply) return true;
     let out = String(reply).trim();
-    if (!/\badi\b/i.test(out)) out = "adi, " + out; // make sure ADI X answers back
+    if (!/\badi\b/i.test(out)) out = `adi, ${out}`; // make sure ADI X answers back
     const { replyQuoted } = require("./autoReply");
     await replyQuoted(sock, msg, groupJid, out);
     session.rounds += 1;

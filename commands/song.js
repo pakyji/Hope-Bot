@@ -12,10 +12,10 @@
 // Same download engine/args as tools.js download_song (bundled yt-dlp
 // + QuickJS, MP3 128K, 16 MB cap, cookies + android-client retry),
 // but the file is kept so it can also go to the bridges.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const B = require("../utils/bigPack");
 const bridgeMedia = require("../utils/bridgeMedia");
 const { getMainGroupJid } = require("../utils/mainGroup");
@@ -32,7 +32,7 @@ let downloaderOverride = null; // test hook only
 function runYtDlp(args, timeout) {
     return new Promise((resolve, reject) => {
         execFile(YTDLP_BIN, args, { timeout }, (err, stdout, stderr) => {
-            const out = String(stdout || "") + "\n" + String(stderr || "");
+            const out = `${String(stdout || "")}\n${String(stderr || "")}`;
             if (err) { const e = new Error(out); e.output = out; return reject(e); }
             resolve(out);
         });
@@ -43,31 +43,31 @@ function runYtDlp(args, timeout) {
 // short English reason. Temp files are always cleaned up.
 async function downloadSong(query) {
     if (downloaderOverride) return downloaderOverride(query);
-    const stamp = Date.now() + "-" + Math.floor(Math.random() * 1e6);
-    const outTpl = path.join(os.tmpdir(), "hope-song-" + stamp + ".%(ext)s");
+    const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const outTpl = path.join(os.tmpdir(), `hope-song-${stamp}.%(ext)s`);
     const cleanup = () => {
         try {
             for (const f of fs.readdirSync(os.tmpdir())) {
-                if (f.startsWith("hope-song-" + stamp + ".")) {
-                    try { fs.unlinkSync(path.join(os.tmpdir(), f)); } catch (e) {}
+                if (f.startsWith(`hope-song-${stamp}.`)) {
+                    try { fs.unlinkSync(path.join(os.tmpdir(), f)); } catch (_e) {}
                 }
             }
-        } catch (e) {}
+        } catch (_e) {}
     };
     try {
         for (const bin of [YTDLP_BIN, QJS_BIN, FFMPEG_BIN]) {
-            try { fs.chmodSync(bin, 0o755); } catch (e) {}
+            try { fs.chmodSync(bin, 0o755); } catch (_e) {}
         }
         const args = [
             "--no-playlist",
-            "--no-js-runtimes", "--js-runtimes", "quickjs:" + QJS_BIN,
+            "--no-js-runtimes", "--js-runtimes", `quickjs:${QJS_BIN}`,
             "-x", "--audio-format", "mp3", "--audio-quality", "128K",
             "--max-filesize", "16M",
             "-o", outTpl,
         ];
         if (fs.existsSync(FFMPEG_BIN)) args.push("--ffmpeg-location", FFMPEG_BIN);
         if (fs.existsSync(COOKIES_FILE)) args.push("--cookies", COOKIES_FILE);
-        const url = "ytsearch1:" + query;
+        const url = `ytsearch1:${query}`;
         try {
             await runYtDlp([...args, url], 300000);
         } catch (e) {
@@ -82,8 +82,8 @@ async function downloadSong(query) {
             }
         }
         const file = fs.readdirSync(os.tmpdir())
-            .filter((f) => f.startsWith("hope-song-" + stamp + ".") && !f.endsWith(".part"))
-            .map((f) => path.join(os.tmpdir(), f))[0];
+            .filter((f) => f.startsWith(`hope-song-${stamp}.`) && !f.endsWith(".part"))
+            .map((f) => path.join(os.tmpdir(), f))[0]; // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
         if (!file || !fs.existsSync(file)) throw new Error("song not found, try another name");
         const size = fs.statSync(file).size;
         if (size > MAX_BYTES) throw new Error("the song is too big (over 16 MB)");
@@ -113,26 +113,26 @@ const pendingChoice = new Map();
 const CHOICE_TTL_MS = 2 * 60 * 1000;
 
 function choiceKey(msg, sender) {
-    return String(sender) + "|" + B.userKey(msg, sender);
+    return `${String(sender)}|${B.userKey(msg, sender)}`;
 }
 
 async function runSong(sock, msg, sender, query, bridgeTargets, owner, target, quiet) {
     await sock.sendPresenceUpdate("composing", sender).catch(() => {});
-    if (!quiet) await B.send(sock, msg, sender, "🎵 Searching for \"" + query + "\", please wait a moment...");
+    if (!quiet) await B.send(sock, msg, sender, `🎵 Searching for "${query}", please wait a moment...`);
 
     let song;
     try {
         song = await downloadSong(query);
     } catch (e) {
-        return B.send(sock, msg, sender, "❌ " + String(e.message || "The song did not download, try again in a bit."));
+        return B.send(sock, msg, sender, `❌ ${String(e.message || "The song did not download, try again in a bit.")}`);
     }
 
     const fails = [];
     try {
         await sock.sendMessage(sender, {
-            audio: song.buffer, mimetype: "audio/mpeg", fileName: query + ".mp3",
+            audio: song.buffer, mimetype: "audio/mpeg", fileName: `${query}.mp3`,
         });
-    } catch (e) {
+    } catch (_e) {
         fails.push("📱 WhatsApp: ❌ could not send here");
     }
 
@@ -140,13 +140,13 @@ async function runSong(sock, msg, sender, query, bridgeTargets, owner, target, q
         const results = await bridgeMedia.sendAudioToBridges({
             targets: bridgeTargets,
             buffer: song.buffer,
-            fileName: query + ".mp3",
+            fileName: `${query}.mp3`,
             title: query,
-            caption: "🎵 " + query,
+            caption: `🎵 ${query}`,
             durationSec: Math.round(song.size / 16000), // 128K MP3 estimate
         });
         for (const r of results || []) {
-            if (!r.ok) fails.push(r.label + ": ❌ " + (r.error || "failed"));
+            if (!r.ok) fails.push(`${r.label}: ❌ ${r.error || "failed"}`);
         }
     } else if (!owner && target && target !== "wa") {
         fails.push("Bridges are owner-only, so the song stayed on WhatsApp.");
@@ -177,7 +177,7 @@ const cmd = B.safe("song", "Download a song as MP3. Main group: .song <name> the
     // is configured yet, legacy behaviour for fresh deploys).
     if (owner && !target && (!mainJid || inMain)) {
         pendingChoice.set(choiceKey(msg, sender), { query, expiresAt: Date.now() + CHOICE_TTL_MS });
-        return B.send(sock, msg, sender, "🎵 " + query + "\n" + PROMPT_LINES);
+        return B.send(sock, msg, sender, `🎵 ${query}\n${PROMPT_LINES}`);
     }
     // Other groups: song only in that group — no prompt, no
     // bridges, even for ".song all". Private chat ".song all"

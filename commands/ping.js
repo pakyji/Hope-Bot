@@ -33,7 +33,7 @@ module.exports = {
      𝓑𝔂 𝓟𝓻𝓸𝓯𝓮𝓼𝓼𝓸𝓻`;
         try {
             await sock.sendMessage(sender, { text, edit: sent.key });
-        } catch (e) {
+        } catch (_e) {
             await sock.sendMessage(sender, { text }, { quoted: msg });
         }
     },

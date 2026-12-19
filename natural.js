@@ -17,7 +17,7 @@ const imageCommand = require("./commands/image");
 const genimageCommand = require("./commands/genimage");
 const reelCommand = require("./commands/reel");
 const contactCommand = require("./commands/contact");
-const { getGroupSettings, setGroupSetting } = require("./utils/settings");
+const { setGroupSetting } = require("./utils/settings");
 
 const DEFAULT_WEATHER_PLACE = process.env.WEATHER_PLACE || "London";
 

@@ -4,10 +4,10 @@
 //        adds, an invite link is sent instead.
 const B = require("../utils/bigPack");
 
-function tag(j) { return "@" + String(j).split("@")[0].split(":")[0]; }
+function tag(j) { return `@${String(j).split("@")[0].split(":")[0]}`; }
 async function sendMentions(sock, msg, sender, text, mentions) {
     try { return await sock.sendMessage(sender, { text, mentions }, { quoted: msg }); }
-    catch (e) { return B.send(sock, msg, sender, text); }
+    catch (_e) { return B.send(sock, msg, sender, text); }
 }
 function findParticipant(meta, jid) {
     if (!meta) return null;
@@ -31,7 +31,7 @@ function parseNumbers(args) {
         const nums = (parts.length > 1 && parts.every((d) => d.length >= 9)) ? parts : [parts.join("")];
         for (let d of nums) {
             if (d.startsWith("00")) d = d.slice(2);
-            if (d.length >= 8 && d.length <= 15) out.push(d + "@s.whatsapp.net");
+            if (d.length >= 8 && d.length <= 15) out.push(`${d}@s.whatsapp.net`);
             else invalid.push(d);
         }
     }
@@ -82,7 +82,7 @@ module.exports = B.safe("add", "Add member by number (admin). Usage: .add 155501
         try {
             const code = await sock.groupInviteCode(sender);
             if (code) lines.push(`🔗 Invite link: https://chat.whatsapp.com/${code}`);
-        } catch (e) { lines.push("🔗 Couldn't get an invite link either — grab the link from group settings and send it."); }
+        } catch (_e) { lines.push("🔗 Couldn't get an invite link either — grab the link from group settings and send it."); }
     }
     return sendMentions(sock, msg, sender, lines.join("\n"), toAdd);
 });

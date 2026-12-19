@@ -21,7 +21,7 @@ module.exports = B.safe("ocr2", "OCR image, original script. Usage: reply to an 
         return B.send(sock, msg, sender, "This image is bigger than 6MB, I cannot read it.");
     }
     let buffer = null;
-    try { buffer = await B.downloadQuoted(sock, msg); } catch (e) { buffer = null; }
+    try { buffer = await B.downloadQuoted(sock, msg); } catch (_e) { buffer = null; }
     if (!buffer || !buffer.length) {
         return B.send(sock, msg, sender, "I could not download that image. Send it again and reply with .ocr2.");
     }
@@ -33,5 +33,5 @@ module.exports = B.safe("ocr2", "OCR image, original script. Usage: reply to an 
     if (/^\[no text\]$/i.test(text)) {
         return B.send(sock, msg, sender, "No readable text found in that image.");
     }
-    return B.send(sock, msg, sender, "OCR text:\n\n" + text);
+    return B.send(sock, msg, sender, `OCR text:\n\n${text}`);
 });

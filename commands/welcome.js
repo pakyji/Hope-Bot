@@ -37,7 +37,7 @@ module.exports = B.safe("welcome", "Turn the welcome message on/off or set custo
     if (sub === "test" || sub === "preview") {
         const meta = await B.groupMeta(sock, sender);
         const preview = current
-            .replace(/\{user\}|@user/g, "@" + B.userKey(msg, sender))
+            .replace(/\{user\}|@user/g, `@${B.userKey(msg, sender)}`)
             .replace(/\{group\}/g, (meta && meta.subject) || "group");
         return sock.sendMessage(sender, { text: `👁️ Welcome preview (${on ? "ON ✅" : "OFF ❌"}):\n\n${preview}`, mentions: [B.participant(msg, sender)] }, { quoted: msg });
     }

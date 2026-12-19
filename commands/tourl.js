@@ -50,7 +50,7 @@ async function uploadTmpfiles(buf, filename, mime) {
         method: "POST", body: form, signal: AbortSignal.timeout(60000),
         headers: { "User-Agent": "GAY-Bot/1.0" },
     });
-    if (!res.ok) throw new Error("tmpfiles HTTP " + res.status);
+    if (!res.ok) throw new Error(`tmpfiles HTTP ${res.status}`);
     const j = await res.json();
     const url = j && j.data && j.data.url;
     if (!url) throw new Error("tmpfiles: no url in response");
@@ -66,9 +66,9 @@ async function uploadCatbox(buf, filename, mime) {
         method: "POST", body: form, signal: AbortSignal.timeout(60000),
         headers: { "User-Agent": "GAY-Bot/1.0" },
     });
-    if (!res.ok) throw new Error("catbox HTTP " + res.status);
+    if (!res.ok) throw new Error(`catbox HTTP ${res.status}`);
     const text = (await res.text()).trim();
-    if (!/^https?:\/\//.test(text)) throw new Error("catbox: " + text.slice(0, 120));
+    if (!/^https?:\/\//.test(text)) throw new Error(`catbox: ${text.slice(0, 120)}`);
     return text;
 }
 
@@ -86,7 +86,7 @@ module.exports = B.safe("tourl",
             return B.send(sock, msg, sender, "❌ That file is too big, friend (uploads over 64MB aren't allowed).");
         }
         const mime = (found.media.mimetype || "application/octet-stream").split(";")[0];
-        const filename = "gay-" + Date.now() + "." + extFor(found.kind, found.media);
+        const filename = `gay-${Date.now()}.${extFor(found.kind, found.media)}`;
 
         const errors = [];
         for (const [host, fn, note] of [
@@ -98,7 +98,7 @@ module.exports = B.safe("tourl",
                 return B.send(sock, msg, sender,
                     `🔗 ${url}\n📦 Host: ${host} (${note})\n⚠️ This is a public link — anyone who has it can open the file.`);
             } catch (e) {
-                errors.push(host + ": " + e.message);
+                errors.push(`${host}: ${e.message}`);
                 console.error("[tourl]", host, "failed:", e.message);
             }
         }

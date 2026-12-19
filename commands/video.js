@@ -25,7 +25,7 @@ module.exports = B.safe("video", "Download a public video (YouTube/Instagram/Fac
             "Public video links from YouTube, Instagram, Facebook, TikTok and X work, friend.");
     }
     let u;
-    try { u = new URL(raw); } catch (e) {
+    try { u = new URL(raw); } catch (_e) {
         return B.send(sock, msg, sender, "❌ That link doesn't look right, friend. Send the full video link, like: .video https://www.youtube.com/watch?v=XXXX");
     }
     const host = u.hostname.toLowerCase().replace(/^www\./, "");

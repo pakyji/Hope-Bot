@@ -1,13 +1,13 @@
 // .system — owner-only OS / runtime info. No env, paths, IPs or secrets.
-const os = require("os");
+const os = require("node:os");
 const B = require("../utils/bigPack");
 
-function mb(bytes) { return (bytes / 1024 / 1024).toFixed(0) + " MB"; }
+function mb(bytes) { return `${(bytes / 1024 / 1024).toFixed(0)} MB`; }
 function fmtUptime(sec) {
     sec = Math.floor(sec);
     const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600);
     const m = Math.floor((sec % 3600) / 60), s = sec % 60;
-    return (d ? d + "d " : "") + h + "h " + m + "m " + s + "s";
+    return `${(d ? `${d}d ` : "") + h}h ${m}m ${s}s`;
 }
 
 module.exports = B.safe("system", "Owner only: OS, CPU, memory and Node info. Usage: .system", async (sock, msg, sender) => {

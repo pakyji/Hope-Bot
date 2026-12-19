@@ -4,8 +4,8 @@
 // menu caption and .help total always agree with the live bot — a
 // deployment missing some command files shows its real count, never a
 // hardcoded number from the repo.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const COMMANDS_DIR = path.join(__dirname, "..", "commands");
 let cache = { at: 0, list: null };
@@ -14,7 +14,7 @@ function scanCommands() {
     let files = [];
     try {
         files = fs.readdirSync(COMMANDS_DIR).filter((f) => f.endsWith(".js")).sort();
-    } catch (e) { /* folder unreadable -> empty list, caller reports it */ }
+    } catch (_e) { /* folder unreadable -> empty list, caller reports it */ }
     const seen = new Set();
     const out = [];
     for (const file of files) {
@@ -35,7 +35,7 @@ function scanCommands() {
                 const d = src.match(/\bdescription\s*:\s*["'`]([^"'`]*)["'`]/);
                 if (d) description = d[1].trim();
             }
-        } catch (e) { /* unreadable file still counts by filename */ }
+        } catch (_e) { /* unreadable file still counts by filename */ }
         if (seen.has(name)) continue;
         seen.add(name);
         out.push({ name, description });

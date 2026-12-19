@@ -11,8 +11,8 @@
 // (owner JID from pending.ownerJid() config/env — never hardcoded).
 // Coordinator note: call attachSock(sock) after connect so fire-time
 // confirmations also work before the first .bschedule command.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const B = require("../utils/bigPack");
 const bridgeSend = require("../utils/bridgeSend");
 
@@ -40,14 +40,14 @@ function load() {
             items = s.items.filter((i) => i && i.id && TARGETS.includes(i.target) &&
                 typeof i.text === "string" && Number.isFinite(i.at));
         }
-    } catch (e) { /* missing/corrupt state = no schedules, never crash */ }
+    } catch (_e) { /* missing/corrupt state = no schedules, never crash */ }
     return items;
 }
 
 function save() {
     try {
-        const tmp = STATE_PATH + ".tmp-" + process.pid;
-        fs.writeFileSync(tmp, JSON.stringify({ items: load() }, null, 1) + "\n");
+        const tmp = `${STATE_PATH}.tmp-${process.pid}`;
+        fs.writeFileSync(tmp, `${JSON.stringify({ items: load() }, null, 1)}\n`);
         fs.renameSync(tmp, STATE_PATH);
         return true;
     } catch (e) {
@@ -90,10 +90,10 @@ function fmtDur(ms) {
     const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
     const m = Math.floor((s % 3600) / 60), sec = s % 60;
     const parts = [];
-    if (d) parts.push(d + "d");
-    if (h) parts.push(h + "h");
-    if (m) parts.push(m + "m");
-    if (sec && !d && !h) parts.push(sec + "s");
+    if (d) parts.push(`${d}d`);
+    if (h) parts.push(`${h}h`);
+    if (m) parts.push(`${m}m`);
+    if (sec && !d && !h) parts.push(`${sec}s`);
     return parts.join(" ") || "0s";
 }
 
@@ -103,22 +103,22 @@ function fmtWhen(at) {
             timeZone: process.env.TIMEZONE || "UTC", day: "2-digit", month: "short",
             hour: "2-digit", minute: "2-digit", hour12: false,
         });
-    } catch (e) { return new Date(at).toISOString(); }
+    } catch (_e) { return new Date(at).toISOString(); }
 }
 
 function ownerJid() {
     try {
         const jid = require("../pending").ownerJid();
         if (jid) return jid;
-    } catch (e) { /* fall through */ }
+    } catch (_e) { /* fall through */ }
     const first = String(process.env.CLEAR_NUMBERS || "").split(",")[0].replace(/\D/g, "");
-    return first ? first + "@s.whatsapp.net" : "";
+    return first ? `${first}@s.whatsapp.net` : "";
 }
 
 function formatResults(results) {
     return (results || []).map((r) => r.ok
-        ? "✅ " + r.label + ": sent"
-        : (/^skipped/i.test(r.error || "") ? "⏭️ " : "❌ ") + r.label + ": " + (r.error || "failed")
+        ? `✅ ${r.label}: sent`
+        : `${(/^skipped/i.test(r.error || "") ? "⏭️ " : "❌ ") + r.label}: ${r.error || "failed"}`
     ).join("\n");
 }
 
@@ -191,25 +191,25 @@ module.exports = B.safe("bschedule", "Schedule a bridge message (owner only). Us
         const id = String((args && args[1]) || "").trim();
         if (!id) return B.send(sock, msg, sender, "Usage: .bschedule cancel <id>\nTo see the IDs: .bschedule list");
         const item = load().find((i) => i.id === id);
-        if (!item) return B.send(sock, msg, sender, "❌ ID `" + id + "` was not found. Check with .bschedule list.");
+        if (!item) return B.send(sock, msg, sender, `❌ ID \`${id}\` was not found. Check with .bschedule list.`);
         items = load().filter((i) => i.id !== id);
         save();
         return B.send(sock, msg, sender,
-            "🗑️ Scheduled bridge message cancelled (`" + id + "`, " + item.target + "): " + String(item.text).slice(0, 120));
+            `🗑️ Scheduled bridge message cancelled (\`${id}\`, ${item.target}): ${String(item.text).slice(0, 120)}`);
     }
 
     const parsed = parseArgs(args);
-    if (!parsed) return B.send(sock, msg, sender, "❌ I could not understand that duration. Example: .bschedule 10m all Game starts soon\n" + USAGE);
+    if (!parsed) return B.send(sock, msg, sender, `❌ I could not understand that duration. Example: .bschedule 10m all Game starts soon\n${USAGE}`);
     if (parsed.ms > MAX_MS) return B.send(sock, msg, sender, "❌ You can schedule up to 30 days ahead at most.");
     const rawTarget = String(parsed.rest[0] || "").toLowerCase().replace(/^\./, "");
     const target = TARGET_ALIASES[rawTarget] || rawTarget;
     if (!TARGETS.includes(target)) {
-        return B.send(sock, msg, sender, "❌ Unknown target \"" + (parsed.rest[0] || "") + "\". Use one of: all, t, t2, t3, d, ps.\nExample: .bschedule 10m all Game starts soon");
+        return B.send(sock, msg, sender, `❌ Unknown target "${parsed.rest[0] || ""}". Use one of: all, t, t2, t3, d, ps.\nExample: .bschedule 10m all Game starts soon`);
     }
     const text = parsed.rest.slice(1).join(" ").trim();
     if (!text) return B.send(sock, msg, sender, "❌ Please include a message too. Example: .bschedule 10m all Game starts soon");
-    if (text.length > TEXT_CAP) return B.send(sock, msg, sender, "❌ Message is too long (" + text.length + "/" + TEXT_CAP + " characters).");
-    if (load().length >= MAX_PENDING) return B.send(sock, msg, sender, "❌ There are already " + MAX_PENDING + " scheduled bridge messages. Cancel some first.");
+    if (text.length > TEXT_CAP) return B.send(sock, msg, sender, `❌ Message is too long (${text.length}/${TEXT_CAP} characters).`);
+    if (load().length >= MAX_PENDING) return B.send(sock, msg, sender, `❌ There are already ${MAX_PENDING} scheduled bridge messages. Cancel some first.`);
 
     let id;
     do { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }

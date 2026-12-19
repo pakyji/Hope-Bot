@@ -2,7 +2,7 @@
 // Usage: .revoke
 const B = require("../utils/bigPack");
 
-module.exports = B.safe("revoke", "Revoke the group invite link and get a new link (admin). Usage: .revoke", async (sock, msg, sender, args) => {
+module.exports = B.safe("revoke", "Revoke the group invite link and get a new link (admin). Usage: .revoke", async (sock, msg, sender, _args) => {
     if (!(await B.requireAdmin(sock, msg, sender))) return;
     let code;
     try {
@@ -11,7 +11,7 @@ module.exports = B.safe("revoke", "Revoke the group invite link and get a new li
         if (!code && typeof sock.groupInviteCode === "function") {
             code = await sock.groupInviteCode(sender).catch(() => null);
         }
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, "❌ Could not revoke the invite link. Check that I (the bot) am a group admin, then try again.");
     }
     if (!code) {

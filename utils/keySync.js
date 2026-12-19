@@ -8,7 +8,7 @@
 // at least 10 minutes is auto-removed from Neon, so every bot drops
 // it on the next sync cycle. Values are never logged and never
 // returned by status commands (counts + short hash only).
-const crypto = require("crypto");
+const crypto = require("node:crypto");
 const db = require("../db");
 
 const PROVIDERS = {
@@ -49,7 +49,7 @@ const keyHash = (k) => crypto.createHash("sha256").update(k).digest("hex");
 function encryptKey(plain) {
     const key = _aesKey(); if (!key) throw new Error("KEY_SYNC_SECRET is not set");
     const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
     const data = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
     return { cipher: data.toString("base64"), iv: iv.toString("base64"),
              tag: cipher.getAuthTag().toString("base64") };
@@ -57,11 +57,11 @@ function encryptKey(plain) {
 function decryptKey(row) {
     const key = _aesKey(); if (!key) return null;
     try {
-        const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(row.iv, "base64"));
+        const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(row.iv, "base64"), { authTagLength: 16 });
         decipher.setAuthTag(Buffer.from(row.tag, "base64"));
         return Buffer.concat([decipher.update(Buffer.from(row.cipher, "base64")),
                               decipher.final()]).toString("utf8");
-    } catch (e) { return null; }
+    } catch (_e) { return null; }
 }
 
 const _q = (opts) => (opts && opts.query) || db.query.bind(db);
@@ -123,11 +123,11 @@ async function testKey(provider, plain, opts = {}) {
     const fetchImpl = opts.fetchImpl || fetch;
     try {
         const res = await fetchImpl(url, { method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + plain },
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${plain}` },
             body: JSON.stringify({ model, messages: [{ role: "user", content: "hi" }], max_tokens: 1 }),
             signal: AbortSignal.timeout(opts.timeoutMs || 15000) });
         return { status: classifyHttp(res.status), http: res.status };
-    } catch (e) {
+    } catch (_e) {
         return { status: "unchecked", http: 0 };
     }
 }
@@ -267,11 +267,11 @@ async function recordResult(provider, plain, outcome, opts = {}) {
 // Env keys blocked locally as dead (hash-only file written by aiCombo).
 function envDeadCount() {
     try {
-        const fs = require("fs"), path = require("path");
+        const fs = require("node:fs"), path = require("node:path");
         const list = JSON.parse(fs.readFileSync(
             path.join(__dirname, "..", "ai_dead_keys.json"), "utf8"));
         return Array.isArray(list) ? list.length : 0;
-    } catch (e) { return 0; }
+    } catch (_e) { return 0; }
 }
 
 // Startup + periodic pull so keys added elsewhere land in rotation.

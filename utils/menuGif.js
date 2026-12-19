@@ -4,10 +4,10 @@
 // Rotating styles/fonts/designs, never the same style twice in a row.
 // A pre-generated pool in assets/menu-pool is the guaranteed fallback,
 // so the GIF is never missing even if rendering fails.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const { countCommands } = require("./commandCount");
 
 // Point fontconfig at the bundled fonts BEFORE sharp/librsvg loads, so
@@ -21,7 +21,7 @@ try {
             `<fontconfig><dir>${fontDir}</dir><cachedir>${os.tmpdir()}/gay-fontcache</cachedir></fontconfig>`);
         process.env.FONTCONFIG_FILE = conf;
     }
-} catch (e) { /* pool fallback still covers us */ }
+} catch (_e) { /* pool fallback still covers us */ }
 
 // name, bg gradient [c1,c2,c3], accent, ink, motif, effect
 const STYLES = [
@@ -152,7 +152,7 @@ function fighter(x, y, s, flip, fill, rim) {
 <path d="M14,-112 q16,-7 30,0" fill="none" stroke="${rim}" stroke-width="6" stroke-linecap="round"/>
 </g>`;
 }
-function scene(name, accent, rand) {
+function scene(name, _accent, rand) {
     let o = "";
     if (name === "anime-fight" || name === "fighting") {
         // impact starburst centre
@@ -394,14 +394,14 @@ ${scene(name, accent, rand)}
 
 function run(bin, args, timeout) {
     return new Promise((res, rej) => execFile(bin, args, { timeout: timeout || 20000 },
-        (e, so, se) => e ? rej(new Error(e.message + " " + String(se).slice(-200))) : res()));
+        (e, _so, se) => e ? rej(new Error(`${e.message} ${String(se).slice(-200)}`)) : res()));
 }
 function effectFilter(effect, frames) {
     const base = "scale=768:768,";
-    if (effect === "shake") return base + `zoompan=z='1.10':d=${frames}:x='iw/2-(iw/zoom/2)+random(1)*7-3.5':y='ih/2-(ih/zoom/2)+random(1)*7-3.5':s=512x512:fps=24`;
-    if (effect === "pan") return base + `zoompan=z='1.16':d=${frames}:x='(iw-iw/zoom)*on/${frames}':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
-    if (effect === "pulse") return base + `zoompan=z='1.08+0.05*sin(on/5)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
-    return base + `zoompan=z='min(1+0.0022*on,1.16)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
+    if (effect === "shake") return `${base}zoompan=z='1.10':d=${frames}:x='iw/2-(iw/zoom/2)+random(1)*7-3.5':y='ih/2-(ih/zoom/2)+random(1)*7-3.5':s=512x512:fps=24`;
+    if (effect === "pan") return `${base}zoompan=z='1.16':d=${frames}:x='(iw-iw/zoom)*on/${frames}':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
+    if (effect === "pulse") return `${base}zoompan=z='1.08+0.05*sin(on/5)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
+    return `${base}zoompan=z='min(1+0.0022*on,1.16)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
 }
 
 // Render one fresh animated menu GIF (MP4, gifPlayback) fully locally.
@@ -421,13 +421,13 @@ async function renderMenuGif(styleIdx, fontIdx, seed) {
             "-t", "3", "-an", "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "baseline",
             "-pix_fmt", "yuv420p", "-crf", "27", "-movflags", "+faststart", outPath]);
         return fs.readFileSync(outPath);
-    } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+    } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_e) {} }
 }
 
 const POOL_DIR = path.join(__dirname, "..", "assets", "menu-pool");
 function poolFiles() {
     try { return fs.readdirSync(POOL_DIR).filter(f => f.endsWith(".mp4")).sort(); }
-    catch (e) { return []; }
+    catch (_e) { return []; }
 }
 let lastPool = -1;
 function poolGif() {
@@ -436,7 +436,7 @@ function poolGif() {
     let i; do { i = Math.floor(Math.random() * files.length); } while (files.length > 1 && i === lastPool);
     lastPool = i;
     try { return { buffer: fs.readFileSync(path.join(POOL_DIR, files[i])), file: files[i] }; }
-    catch (e) { return null; }
+    catch (_e) { return null; }
 }
 
 module.exports = { STYLES, FONTS, FEATURED, pickStyleIndex, posterSvg, renderMenuGif, poolGif, poolFiles };

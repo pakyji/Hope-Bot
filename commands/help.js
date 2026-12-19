@@ -4,8 +4,8 @@
 // The list is built live from this folder, so new command files show up
 // automatically — no menu edits needed. Files are only read as text
 // (never require()d), so a broken command can't break .help.
-const fs = require("fs");
-const path = require("path");
+const _fs = require("node:fs");
+const _path = require("node:path");
 const B = require("../utils/bigPack");
 const { listCommands: scanList } = require("../utils/commandCount");
 
@@ -106,7 +106,7 @@ function chunkText(text, limit = 3500) {
             chunks.push(cur);
             cur = piece;
         } else {
-            cur = cur ? cur + "\n" + piece : piece;
+            cur = cur ? `${cur}\n${piece}` : piece;
         }
     }
     if (cur) chunks.push(cur);
@@ -174,7 +174,7 @@ const help = B.safe(
         const commands = listCommands();
         const found = commands.find((c) => c.name === wanted);
         if (!found) {
-            const near = commands.filter((c) => c.name.includes(wanted)).map((c) => "." + c.name);
+            const near = commands.filter((c) => c.name.includes(wanted)).map((c) => `.${c.name}`);
             return B.send(sock, msg, sender,
                 `❓ There is no command named *.${wanted}*.` +
                 (near.length ? `\nDid you mean: ${near.slice(0, 10).join(", ")}` : "") +
@@ -186,7 +186,7 @@ const help = B.safe(
             `📖 *.${found.name}*\n` +
             `Category: ${found.category}\n` +
             (desc ? `${desc}\n` : "") +
-            `Usage: ${usage ? usage.trim() : "." + found.name}\n\n` +
+            `Usage: ${usage ? usage.trim() : `.${found.name}`}\n\n` +
             `Full list: *.commands*`);
     }
 );

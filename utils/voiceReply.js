@@ -2,10 +2,10 @@
 // the bot ("gay" in the transcript), answer with a spoken voice note.
 // TTS = Google Translate TTS (free, Urdu supported), converted to
 // Opus-in-OGG with bundled ffmpeg (WhatsApp PTT format).
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const { chat } = require("../aiCombo");
 const { getGroupSettings } = require("./settings");
 
@@ -16,11 +16,11 @@ function splitChunks(text, maxLen) {
     const chunks = [];
     let cur = "";
     for (const w of words) {
-        if ((cur + " " + w).trim().length > maxLen && cur) {
+        if ((`${cur} ${w}`).trim().length > maxLen && cur) {
             chunks.push(cur.trim());
             cur = w;
         } else {
-            cur = (cur + " " + w).trim();
+            cur = (`${cur} ${w}`).trim();
         }
     }
     if (cur) chunks.push(cur);
@@ -36,7 +36,7 @@ async function ttsMp3(text, lang) {
             headers: { "User-Agent": "Mozilla/5.0" },
             signal: AbortSignal.timeout(30000),
         });
-        if (!res.ok) throw new Error("tts HTTP " + res.status);
+        if (!res.ok) throw new Error(`tts HTTP ${res.status}`);
         parts.push(Buffer.from(await res.arrayBuffer()));
     }
     return Buffer.concat(parts);
@@ -48,19 +48,19 @@ async function mp3ToOggOpus(mp3) {
     const outPath = path.join(os.tmpdir(), `gay-tts-${stamp}.ogg`);
     fs.writeFileSync(inPath, mp3);
     try {
-        try { fs.chmodSync(FFMPEG, 0o755); } catch (e) {}
+        try { fs.chmodSync(FFMPEG, 0o755); } catch (_e) {}
         await new Promise((resolve, reject) => {
             execFile(FFMPEG, ["-y", "-i", inPath, "-c:a", "libopus", "-b:a", "32k",
                 "-ar", "48000", "-ac", "1", outPath],
-                { timeout: 60000 }, (err, stdout, stderr) => {
+                { timeout: 60000 }, (err, _stdout, stderr) => {
                     if (err) return reject(new Error(String(stderr || err.message).slice(-200)));
                     resolve();
                 });
         });
         return fs.readFileSync(outPath);
     } finally {
-        try { fs.unlinkSync(inPath); } catch (e) {}
-        try { fs.unlinkSync(outPath); } catch (e) {}
+        try { fs.unlinkSync(inPath); } catch (_e) {}
+        try { fs.unlinkSync(outPath); } catch (_e) {}
     }
 }
 

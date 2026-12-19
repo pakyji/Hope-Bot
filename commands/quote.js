@@ -24,13 +24,13 @@ module.exports = B.safe("quote", "Random inspirational quote. Usage: .quote", as
         const q = await B.fetchJson("https://api.quotable.io/random");
         content = q && q.content; author = q && q.author;
         if (!content) throw new Error("bad quotable payload");
-    } catch (e1) {
+    } catch (_e1) {
         try {
             const data = await B.fetchJson("https://zenquotes.io/api/random");
             const q = Array.isArray(data) ? data[0] : data;
             content = q && q.q; author = q && q.a;
             if (!content) throw new Error("bad zenquotes payload");
-        } catch (e2) {
+        } catch (_e2) {
             [content, author] = B.pick(FALLBACK);
         }
     }

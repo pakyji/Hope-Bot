@@ -1,8 +1,8 @@
 // gif.js — .gif <prompt>: AI image animated as auto-play GIF (zoom effect).
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const { generateImageBuffer } = require("../tools");
 
 function run(bin, args) {
@@ -49,7 +49,7 @@ module.exports = {
                     : "❌ The GIF could not be created. Please try again.",
             }, { quoted: msg });
         } finally {
-            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+            try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_e) {}
         }
     },
 };

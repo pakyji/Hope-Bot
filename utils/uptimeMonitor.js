@@ -7,8 +7,8 @@
 // in utils/uptimeState.json so restarts do not re-alert.
 // Note: if the bot process itself dies it cannot alert; this covers
 // the site and the HTTP layer while the bot is running.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const { getMainGroupJid } = require("./mainGroup");
 
 const STATE_PATH = process.env.UPTIME_STATE_PATH || path.join(__dirname, "uptimeState.json");
@@ -27,13 +27,13 @@ function targets() {
 }
 
 function readState() {
-    try { return JSON.parse(fs.readFileSync(STATE_PATH, "utf8")) || {}; } catch (e) { return {}; }
+    try { return JSON.parse(fs.readFileSync(STATE_PATH, "utf8")) || {}; } catch (_e) { return {}; }
 }
 function writeState(s) {
     try {
-        fs.writeFileSync(STATE_PATH + ".tmp", JSON.stringify(s));
-        fs.renameSync(STATE_PATH + ".tmp", STATE_PATH);
-    } catch (e) {}
+        fs.writeFileSync(`${STATE_PATH}.tmp`, JSON.stringify(s));
+        fs.renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
+    } catch (_e) {}
 }
 
 let sockRef = null;
@@ -43,7 +43,7 @@ async function checkOne(t, fetchFn) {
     try {
         const res = await (fetchFn || fetch)(t.url, { method: "GET", signal: AbortSignal.timeout(15000), redirect: "follow" });
         return res.status >= 200 && res.status < 400;
-    } catch (e) { return false; }
+    } catch (_e) { return false; }
 }
 
 // One full check round. Returns list of alert texts sent (for tests).
@@ -56,7 +56,7 @@ async function runChecks(fetchFn) {
         if (ok) {
             if (cur.down) {
                 const mins = cur.since ? Math.max(1, Math.round((Date.now() - cur.since) / 60000)) : null;
-                alerts.push(`✅ *${t.name} is back up*${mins ? "\nWas down ~" + mins + " min" : ""}`);
+                alerts.push(`✅ *${t.name} is back up*${mins ? `\nWas down ~${mins} min` : ""}`);
             }
             state[t.url] = { down: false, fails: 0, since: null, lastOk: Date.now() };
         } else {
@@ -90,7 +90,7 @@ function startUptimeMonitor(sock) {
     setTimeout(() => { runChecks().catch((e) => console.error("[uptime]", e.message)); }, 60000);
     timer = setInterval(() => { runChecks().catch((e) => console.error("[uptime]", e.message)); }, INTERVAL_MS);
     if (timer.unref) timer.unref();
-    console.log("[uptime] monitor on, every " + Math.round(INTERVAL_MS / 1000) + "s, targets: " + targets().map((t) => t.name).join(", "));
+    console.log(`[uptime] monitor on, every ${Math.round(INTERVAL_MS / 1000)}s, targets: ${targets().map((t) => t.name).join(", ")}`);
 }
 
 module.exports = { startUptimeMonitor, runChecks, targets, _setSock: (s) => { sockRef = s; } };

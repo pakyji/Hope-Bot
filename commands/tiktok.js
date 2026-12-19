@@ -13,7 +13,7 @@ module.exports = B.safe("tiktok", "Download a public TikTok video. Usage: .tikto
             "The short share link (vm.tiktok.com/...) works too, friend.");
     }
     let u;
-    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (e) {
+    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (_e) {
         return B.send(sock, msg, sender, "❌ That link doesn't look right, friend. Send the full TikTok video link.");
     }
     const host = u.hostname.toLowerCase().replace(/^www\./, "");

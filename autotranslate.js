@@ -24,7 +24,7 @@
 let francFn = null;
 try {
     francFn = require("franc").franc;
-} catch (e) {
+} catch (_e) {
     // franc not installed — detection still works via script + wordlists.
     francFn = null;
 }
@@ -126,7 +126,7 @@ function francDetect(text) {
         const code3 = francFn(text, { minLength: 3 });
         if (!code3 || code3 === "und") return null;
         return FRANC_TO_ISO2[code3] || null;
-    } catch (e) {
+    } catch (_e) {
         return null;
     }
 }
@@ -179,14 +179,14 @@ async function translateFree(text, target = "en", source = null) {
     const url = "https://api.mymemory.translated.net/get?q=" +
         encodeURIComponent(text.slice(0, 500)) + "&langpair=" + src + "|" + target;
     const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = await res.json();
     const out = d && d.responseData && d.responseData.translatedText;
     if (!out) return null;
     // MyMemory returns an error string when the language pair is bad,
     // and a quota warning when the free daily limit is used up — neither
     // is a translation, so fail instead of relaying the warning as text.
-    if (out.includes("IS AN INVALID")) throw new Error("MyMemory: " + out.slice(0, 80));
+    if (out.includes("IS AN INVALID")) throw new Error(`MyMemory: ${out.slice(0, 80)}`);
     if (/MYMEMORY WARNING|USED ALL AVAILABLE FREE/i.test(out)) throw new Error("MyMemory free quota used up for today");
     return out;
 }

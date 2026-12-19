@@ -13,7 +13,7 @@
 //   sticker-out 950KB, sticker.js throttle 3s/group, index.js anti-link
 //   regex + autoFeatures antiLink/autoclean/flood (>6 msgs window).
 "use strict";
-const crypto = require("crypto");
+const crypto = require("node:crypto");
 
 const MB = 1024 * 1024;
 const DEFAULTS = Object.freeze({
@@ -90,8 +90,8 @@ function extractLinks(text) {
 }
 function linkHosts(text) {
     return extractLinks(text).map((u) => {
-        try { return new URL(/^https?:/i.test(u) ? u : "https://" + u).hostname.toLowerCase(); }
-        catch (e) { return ""; }
+        try { return new URL(/^https?:/i.test(u) ? u : `https://${u}`).hostname.toLowerCase(); }
+        catch (_e) { return ""; }
     }).filter(Boolean);
 }
 // Stateful per-key link flood: record() returns verdict for THIS message.

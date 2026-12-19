@@ -1,7 +1,7 @@
 // vv.js — Levanter-style .vv: reply to a view-once message with .vv,
 // bot forwards it back without the view-once flag.
 let downloadMediaMessage = null;
-try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
+try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (_e) {}
 
 function unwrap(message) {
     let c = message || {};
@@ -19,7 +19,7 @@ function unwrap(message) {
 module.exports = {
     name: "vv",
     description: "Open view-once: reply to a view-once message with .vv",
-    async execute(sock, msg, sender, args) {
+    async execute(sock, msg, sender, _args) {
         const current = unwrap(msg.message);
         const type = Object.keys(current)[0];
         const ctx = current.extendedTextMessage?.contextInfo || current[type]?.contextInfo;

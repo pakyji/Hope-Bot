@@ -2,7 +2,7 @@
 // Usage: .groupstats   (group only)
 const B = require("../utils/bigPack");
 
-module.exports = B.safe("groupstats", "Group stats: members, admins, age, bans, rules. Usage: .groupstats", async (sock, msg, sender, args) => {
+module.exports = B.safe("groupstats", "Group stats: members, admins, age, bans, rules. Usage: .groupstats", async (sock, msg, sender, _args) => {
     if (!String(sender).endsWith("@g.us")) return B.send(sock, msg, sender, "This command only works in a group.");
     const meta = await B.groupMeta(sock, sender);
     if (!meta) return B.send(sock, msg, sender, "❌ Could not get the group info. Please try again in a little while.");
@@ -24,7 +24,7 @@ module.exports = B.safe("groupstats", "Group stats: members, admins, age, bans, 
     ];
     if (created) lines.push(`📅 Created: ${created.toLocaleDateString("en-GB")} (${ageDays} days ago)`);
     if (meta.owner) lines.push(`👑 Owner: +${B.digits(meta.owner)}`);
-    lines.push(`📝 Description: ${meta.desc ? meta.desc.length + " characters" : "none"}`);
+    lines.push(`📝 Description: ${meta.desc ? `${meta.desc.length} characters` : "none"}`);
     lines.push(`📜 Rules set: ${rules ? "yes ✅ (.rules)" : "no ❌ (admin: .setrules <rules>)"}`);
     lines.push(`🚫 Banned list: ${banCount} user${banCount === 1 ? "" : "s"}`);
     if (typeof meta.announce === "boolean") lines.push(`📣 Only admins can send messages: ${meta.announce ? "yes" : "no"}`);

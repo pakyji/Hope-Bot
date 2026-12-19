@@ -47,14 +47,14 @@ async function ocrImage(buffer, mimetype, opts) {
     try {
         const res = await fetch(baseUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
             body: JSON.stringify({
                 model,
                 messages: [{
                     role: "user",
                     content: [
                         { type: "text", text: prompt },
-                        { type: "image_url", image_url: { url: `data:${mime};base64,` + buffer.toString("base64") } },
+                        { type: "image_url", image_url: { url: `data:${mime};base64,${buffer.toString("base64")}` } },
                     ],
                 }],
                 temperature: 0.2, max_tokens: 2048,
@@ -79,7 +79,7 @@ async function transcribeWhisperApi(buffer, url, key, model) {
         form.append("prompt", "This voice note may be in Urdu, Londonn Urdu, Hindi or English. Transcribe the exact words.");
         const res = await fetch(url, {
             method: "POST",
-            headers: { "Authorization": "Bearer " + key },
+            headers: { "Authorization": `Bearer ${key}` },
             body: form,
             signal: AbortSignal.timeout(90000),
         });
@@ -108,13 +108,13 @@ async function transcribeNvidia(buffer) {
         [{ type: "text", text: prompt },
          { type: "input_audio", input_audio: { data: b64, format: "ogg" } }],
         [{ type: "text", text: prompt },
-         { type: "audio_url", audio_url: { url: "data:audio/ogg;base64," + b64 } }],
+         { type: "audio_url", audio_url: { url: `data:audio/ogg;base64,${b64}` } }],
     ];
     for (const content of attempts) {
         try {
             const res = await fetch(baseUrl, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+                headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
                 body: JSON.stringify({
                     model,
                     messages: [{ role: "user", content }],
@@ -141,7 +141,7 @@ async function toEnglish(text) {
             { role: "user", content: text },
         ]);
         return (out && String(out).trim()) || text;
-    } catch (e) { return text; }
+    } catch (_e) { return text; }
 }
 
 // Whisper first (accurate); NVIDIA audio only as fallback.

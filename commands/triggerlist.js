@@ -5,7 +5,7 @@
 // .setkeyword list. Anyone can view; create/delete via .trigger/.workflow.
 const B = require("../utils/bigPack");
 
-module.exports = B.safe("triggerlist", "List keyword triggers/workflows. Usage: .triggerlist", async (sock, msg, sender, args) => {
+module.exports = B.safe("triggerlist", "List keyword triggers/workflows. Usage: .triggerlist", async (sock, msg, sender, _args) => {
     const all = B.bucket("triggers");
     const map = (all[sender] && typeof all[sender] === "object") ? all[sender] : {};
     const keys = Object.keys(map).sort();

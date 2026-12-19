@@ -55,7 +55,7 @@ module.exports = B.safe("workflow", "Keyword workflow automation. Usage: .workfl
     const delMatch = input.match(/^(?:del|delete|remove)\s+(.+)$/i);
     if (delMatch) {
         const word = normWord(delMatch[1]);
-        if (!Object.prototype.hasOwnProperty.call(map, word)) {
+        if (!Object.hasOwn(map, word)) {
             return B.send(sock, msg, sender, `❌ No workflow named "${word}" found. List: .triggerlist`);
         }
         delete map[word];
@@ -87,7 +87,7 @@ module.exports = B.safe("workflow", "Keyword workflow automation. Usage: .workfl
     if (!text) return B.send(sock, msg, sender, `❌ Provide text for ${action} too.\nExample: .workflow add ${word} = ${action}: Your text`);
     if (text.length > MAX_TEXT) return B.send(sock, msg, sender, `❌ Text is too long (max ${MAX_TEXT} characters).`);
 
-    const existed = Object.prototype.hasOwnProperty.call(map, word);
+    const existed = Object.hasOwn(map, word);
     if (!existed && Object.keys(map).length >= MAX_TRIGGERS) {
         return B.send(sock, msg, sender, `❌ Limit reached (${MAX_TRIGGERS} workflows). Delete one first: .workflow del <word>`);
     }

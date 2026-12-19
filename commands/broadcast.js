@@ -5,7 +5,7 @@ const P = require("../utils/protect-broadcast");
 
 const MAX_GROUPS = 20;      // hard cap per broadcast (spam/ban safety)
 const MAX_TEXT = 2000;      // characters
-const DELAY_MS = 700;       // pause between groups
+const _DELAY_MS = 700;       // pause between groups
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -30,7 +30,7 @@ module.exports = B.safe(
         try {
             const all = await sock.groupFetchAllParticipating();
             groups = Object.keys(all || {}).filter((jid) => String(jid).endsWith("@g.us"));
-        } catch (e) {
+        } catch (_e) {
             return B.send(sock, msg, sender, "❌ The group list could not be loaded, please try again in a little while.");
         }
         if (!groups.length) {
@@ -51,7 +51,7 @@ module.exports = B.safe(
             try {
                 await sock.sendMessage(targets[i], { text: body });
                 sent++;
-            } catch (e) {
+            } catch (_e) {
                 failed++;
             }
             if (i < targets.length - 1) await sleep(P.nextBroadcastDelayMs(i));

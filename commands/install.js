@@ -20,9 +20,9 @@ module.exports = B.safe("install", "Install a Gist plugin (owner only). Usage: .
         const r = await PM.installFromGist(url, (args || [])[1]);
         return B.send(sock, msg, sender,
             (r.updated ? "Plugin updated: ." : "Plugin installed: .") + r.name + "\n" +
-            (r.description ? r.description + "\n" : "") +
+            (r.description ? `${r.description}\n` : "") +
             "It is live now, no restart needed. Try ." + r.name);
     } catch (e) {
-        return B.send(sock, msg, sender, "Install failed: " + String(e && e.message).slice(0, 500));
+        return B.send(sock, msg, sender, `Install failed: ${String(e && e.message).slice(0, 500)}`);
     }
 });

@@ -34,7 +34,7 @@ module.exports = {
             for (let i = 0; i < plan.chunks.length; i++) {
                 const chunk = plan.chunks[i];
                 const head = i === 0 ? (note ? `📣 ${note}` : "📣 Tagging everyone:") : "📣";
-                const text = `${head}\n\n${chunk.map(jid => "@" + jid.split("@")[0]).join(" ")}`;
+                const text = `${head}\n\n${chunk.map(jid => `@${jid.split("@")[0]}`).join(" ")}`;
                 await sock.sendMessage(sender, { text, mentions: chunk }, { quoted: msg });
                 if (i < plan.chunks.length - 1) await P.sleep(P.nextChunkDelayMs());
             }

@@ -5,7 +5,7 @@ let cachedJid = null;
 let downloadMediaMessage = null;
 try {
     ({ downloadMediaMessage } = require("@whiskeysockets/baileys"));
-} catch (e) {
+} catch (_e) {
     downloadMediaMessage = null;
 }
 
@@ -27,7 +27,7 @@ async function resolveChannelJid(sock) {
     if (!CHANNEL_INVITE) throw new Error("CHANNEL_INVITE env is not set");
     const meta = await sock.newsletterMetadata("invite", CHANNEL_INVITE);
     if (!meta || !meta.id) throw new Error("channel not found");
-    cachedJid = meta.id.endsWith("@newsletter") ? meta.id : meta.id + "@newsletter";
+    cachedJid = meta.id.endsWith("@newsletter") ? meta.id : `${meta.id}@newsletter`;
     return cachedJid;
 }
 
@@ -68,7 +68,7 @@ module.exports = {
             await sock.sendMessage(sender, { text: "✅ Posted to the channel." }, { quoted: msg });
         } catch (e) {
             cachedJid = null;
-            await sock.sendMessage(sender, { text: "❌ Could not post to the channel: " + (e.message || e) }, { quoted: msg });
+            await sock.sendMessage(sender, { text: `❌ Could not post to the channel: ${e.message || e}` }, { quoted: msg });
         }
     },
 };

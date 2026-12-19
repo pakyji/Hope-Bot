@@ -23,7 +23,7 @@ module.exports = B.safe("daily", "Claim 100 daily coins. Usage: .daily", async (
     const left = u.lastDaily + DAY - now;
     if (left > 0) {
         return B.send(sock, msg, sender,
-            `⏳ @${key} you have already claimed today\'s daily, friend!\nYour next daily will be available in *${waitText(left)}*.\n🪙 Balance: *${u.coins} coins* — try .work in the meantime.`);
+            `⏳ @${key} you have already claimed today's daily, friend!\nYour next daily will be available in *${waitText(left)}*.\n🪙 Balance: *${u.coins} coins* — try .work in the meantime.`);
     }
     const oldLevel = Math.floor(u.xp / 100) + 1;
     u.coins += 100;

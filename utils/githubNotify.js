@@ -10,9 +10,9 @@
 // group (see utils/mainGroup.js). Owner controls:
 //   .githubnotify on | off | status | test
 // The on/off choice persists in utils/githubNotify.json.
-const crypto = require("crypto");
-const fs = require("fs");
-const path = require("path");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const { getMainGroupJid } = require("./mainGroup");
 
 const STATE_PATH = process.env.GITHUB_NOTIFY_STATE_PATH || path.join(__dirname, "githubNotify.json");
@@ -24,7 +24,7 @@ function readState() {
     try {
         const s = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
         if (s && typeof s.enabled === "boolean") return { enabled: s.enabled };
-    } catch (e) {}
+    } catch (_e) {}
     return { enabled: true };
 }
 
@@ -34,8 +34,8 @@ function isEnabled() {
 
 function setEnabled(enabled) {
     const data = { enabled: Boolean(enabled), updatedAt: new Date().toISOString() };
-    fs.writeFileSync(STATE_PATH + ".tmp", JSON.stringify(data));
-    fs.renameSync(STATE_PATH + ".tmp", STATE_PATH);
+    fs.writeFileSync(`${STATE_PATH}.tmp`, JSON.stringify(data));
+    fs.renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
     return data;
 }
 
@@ -52,7 +52,7 @@ function isConfigured() {
 function signatureOk(rawBody, header) {
     const secret = webhookSecret();
     if (!secret || !header) return false;
-    const expected = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+    const expected = `sha256=${crypto.createHmac("sha256", secret).update(rawBody).digest("hex")}`;
     const got = String(header).trim();
     if (got.length !== expected.length) return false;
     return crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected));
@@ -109,7 +109,7 @@ function formatEvent(event, p) {
         const commits = Array.isArray(p.commits) ? p.commits : [];
         if (!commits.length) return null;
         const branch = String(p.ref || "").replace(/^refs\/heads\//, "");
-        const lines = commits.slice(0, 3).map((c) => "• " + cleanTitle(String(c.message || "").split("\n")[0]).slice(0, 100));
+        const lines = commits.slice(0, 3).map((c) => `• ${cleanTitle(String(c.message || "").split("\n")[0]).slice(0, 100)}`);
         const more = commits.length > 3 ? `\n…and ${commits.length - 3} more` : "";
         return `⬆️ *${repo}* push to ${branch} (${commits.length} commit${commits.length === 1 ? "" : "s"})\n${lines.join("\n")}${more}\nby ${who}\n${p.compare || ""}`.trim();
     }
@@ -119,7 +119,7 @@ function formatEvent(event, p) {
     }
     if (event === "watch" && action === "started") {
         const stars = p.repository && p.repository.stargazers_count;
-        return `⭐ *${repo}* new star\nby ${who}${stars != null ? "\nTotal stars: " + stars : ""}\n${(p.repository && p.repository.html_url) || ""}`.trim();
+        return `⭐ *${repo}* new star\nby ${who}${stars != null ? `\nTotal stars: ${stars}` : ""}\n${(p.repository && p.repository.html_url) || ""}`.trim();
     }
     if (event === "fork") {
         const f = p.forkee || {};
@@ -130,26 +130,26 @@ function formatEvent(event, p) {
         const tier = s.tier || {};
         const sponsor = s.privacy_level === "private" ? "a private sponsor"
             : (s.sponsor && s.sponsor.login) || who;
-        const amount = tier.monthly_price_in_dollars != null ? "$" + tier.monthly_price_in_dollars + "/month" : "";
+        const amount = tier.monthly_price_in_dollars != null ? `$${tier.monthly_price_in_dollars}/month` : "";
         const tierName = cleanTitle(tier.name || "");
         const detail = [tierName, amount].filter(Boolean).join(" · ");
-        if (action === "created") return `♥ *New sponsor!*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
-        if (action === "cancelled") return `💔 *Sponsorship cancelled*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
-        if (action === "tier_changed" || action === "pending_tier_change") return `♥ *Sponsor tier changed*\n${sponsor}${detail ? "\nNow: " + detail : ""}`.trim();
-        if (action === "pending_cancellation") return `⚠️ *Sponsorship ending soon*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
-        if (action === "edited") return `♥ *Sponsorship updated*\n${sponsor}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "created") return `♥ *New sponsor!*\n${sponsor}${detail ? `\n${detail}` : ""}`.trim();
+        if (action === "cancelled") return `💔 *Sponsorship cancelled*\n${sponsor}${detail ? `\n${detail}` : ""}`.trim();
+        if (action === "tier_changed" || action === "pending_tier_change") return `♥ *Sponsor tier changed*\n${sponsor}${detail ? `\nNow: ${detail}` : ""}`.trim();
+        if (action === "pending_cancellation") return `⚠️ *Sponsorship ending soon*\n${sponsor}${detail ? `\n${detail}` : ""}`.trim();
+        if (action === "edited") return `♥ *Sponsorship updated*\n${sponsor}${detail ? `\n${detail}` : ""}`.trim();
         return null;
     }
     if (event === "marketplace_purchase") {
         const m = p.marketplace_purchase || {};
         const plan = m.plan || {};
         const account = (m.account && m.account.login) || who;
-        const price = plan.monthly_price_in_cents ? "$" + (plan.monthly_price_in_cents / 100).toFixed(2) + "/month"
-            : plan.yearly_price_in_cents ? "$" + (plan.yearly_price_in_cents / 100).toFixed(2) + "/year" : "Free";
+        const price = plan.monthly_price_in_cents ? `$${(plan.monthly_price_in_cents / 100).toFixed(2)}/month`
+            : plan.yearly_price_in_cents ? `$${(plan.yearly_price_in_cents / 100).toFixed(2)}/year` : "Free";
         const detail = [cleanTitle(plan.name || ""), price].filter(Boolean).join(" · ");
-        if (action === "purchased") return `🛒 *Marketplace install!*\n${account}${detail ? "\n" + detail : ""}`.trim();
-        if (action === "cancelled") return `🛒 *Marketplace uninstall*\n${account}${detail ? "\n" + detail : ""}`.trim();
-        if (action === "changed" || action === "pending_change") return `🛒 *Marketplace plan changed*\n${account}${detail ? "\n" + detail : ""}`.trim();
+        if (action === "purchased") return `🛒 *Marketplace install!*\n${account}${detail ? `\n${detail}` : ""}`.trim();
+        if (action === "cancelled") return `🛒 *Marketplace uninstall*\n${account}${detail ? `\n${detail}` : ""}`.trim();
+        if (action === "changed" || action === "pending_change") return `🛒 *Marketplace plan changed*\n${account}${detail ? `\n${detail}` : ""}`.trim();
         if (action === "pending_change_cancelled") return `🛒 *Marketplace pending change cancelled*\n${account}`.trim();
         return null;
     }
@@ -170,7 +170,7 @@ async function handleGithubWebhook({ headers, rawBody, sock }) {
     let payload;
     try {
         payload = JSON.parse(Buffer.isBuffer(rawBody) ? rawBody.toString("utf8") : String(rawBody || "{}"));
-    } catch (e) {
+    } catch (_e) {
         return { code: 400, body: { ok: false, error: "bad json" } };
     }
     const event = String(headers["x-github-event"] || "");

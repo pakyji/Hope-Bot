@@ -29,7 +29,7 @@ module.exports = {
         const provider = String((args && args[0]) || "").toLowerCase();
         const which = String((args && args[1]) || "").trim();
         if (!keySync.PROVIDERS[provider] || !which) {
-            return sock.sendMessage(sender, { text: "Usage: .removekey <provider> <index|hash> (see .keys)" + note });
+            return sock.sendMessage(sender, { text: `Usage: .removekey <provider> <index|hash> (see .keys)${note}` });
         }
         try {
             const done = await keySync.removeKey(provider, which);
@@ -37,7 +37,7 @@ module.exports = {
                 ? `✅ ${provider} key removed from all bots (within 5 minutes).`
                 : "❌ No such synced key. Check .keys") + note });
         } catch (e) {
-            await sock.sendMessage(sender, { text: "❌ Could not remove key: " + scrubSecrets(e.message) + note });
+            await sock.sendMessage(sender, { text: `❌ Could not remove key: ${scrubSecrets(e.message)}${note}` });
         }
     },
 };

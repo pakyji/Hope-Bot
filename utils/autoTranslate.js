@@ -14,8 +14,8 @@
 // AUTO_TRANSLATE_STATE_PATH). Translation uses the same free route as
 // .translatevoice: tools.translate -> autotranslate.translateFree
 // (MyMemory, no key), with detectLang from ../autotranslate.js.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const STATE_PATH = process.env.AUTO_TRANSLATE_STATE_PATH ||
     path.join(__dirname, "autoTranslateState.json");
@@ -29,7 +29,7 @@ function load() {
     try {
         const s = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
         if (s && typeof s.enabled === "boolean") cached = s.enabled;
-    } catch (e) { /* missing/corrupt state = OFF, never crash */ }
+    } catch (_e) { /* missing/corrupt state = OFF, never crash */ }
     return cached;
 }
 
@@ -40,8 +40,8 @@ function isEnabled() {
 function setEnabled(value) {
     cached = Boolean(value);
     try {
-        const tmp = STATE_PATH + ".tmp-" + process.pid;
-        fs.writeFileSync(tmp, JSON.stringify({ enabled: cached }) + "\n");
+        const tmp = `${STATE_PATH}.tmp-${process.pid}`;
+        fs.writeFileSync(tmp, `${JSON.stringify({ enabled: cached })}\n`);
         fs.renameSync(tmp, STATE_PATH);
     } catch (e) {
         console.error("[autoTranslate] could not save state:", e.message);
@@ -56,7 +56,7 @@ function protectUrls(text) {
     const urls = [];
     const protectedText = String(text).replace(URL_RE, (u) => {
         urls.push(u);
-        return "LINK" + urls.length + "PLACEHOLDER";
+        return `LINK${urls.length}PLACEHOLDER`;
     });
     return { protectedText, urls };
 }
@@ -65,13 +65,13 @@ function restoreUrls(text, urls) {
     let out = String(text || "");
     const missing = [];
     urls.forEach((u, i) => {
-        const token = "LINK" + (i + 1) + "PLACEHOLDER";
+        const token = `LINK${i + 1}PLACEHOLDER`;
         if (out.includes(token)) out = out.split(token).join(u);
         else missing.push(u);
     });
     // Translator dropped a placeholder: append the link verbatim so it
     // is never lost or corrupted.
-    if (missing.length) out = (out + " " + missing.join(" ")).trim();
+    if (missing.length) out = (`${out} ${missing.join(" ")}`).trim();
     return out;
 }
 
@@ -100,7 +100,7 @@ async function maybeTranslate(text) {
         if (!translation || translation.toLowerCase() === original.trim().toLowerCase()) {
             return original;
         }
-        return original + "\n🌐 EN: " + translation;
+        return `${original}\n🌐 EN: ${translation}`;
     } catch (e) {
         // Translation must never break a relay: fall back to the original.
         console.error("[autoTranslate] translation failed, relaying original:", e && e.message);

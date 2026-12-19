@@ -4,7 +4,7 @@
 // and resent as a normal message so it can be seen/saved again.
 // Toggle: "gay antiviewonce on/off" (settings antiViewOnce, default ON).
 let downloadMediaMessage = null;
-try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
+try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (_e) {}
 const { getGroupSettings } = require("./settings");
 
 const MAX_BYTES = 16 * 1024 * 1024;
@@ -43,7 +43,7 @@ async function tryAntiViewOnce(sock, msg, sender, isGroup, isAllowedGroup, loadA
             if (!isGroup) {
                 const mk = Object.keys(msg.message).find(k => /image|video|audio/i.test(k));
                 if (mk) {
-                    const media = msg.message[mk] || {};
+                    const _media = msg.message[mk] || {};
                 }
             }
             return false;
@@ -80,8 +80,8 @@ async function tryAntiViewOnce(sock, msg, sender, isGroup, isAllowedGroup, loadA
             new Promise((_, rej) => setTimeout(() => rej(new Error("download timeout")), DOWNLOAD_TIMEOUT_MS)),
         ]);
         if (!buffer || !buffer.length || buffer.length > MAX_BYTES) return false;
-        const cap = found.media.caption ? "\n" + found.media.caption : "";
-        const caption = "👁️ View once opened" + cap;
+        const cap = found.media.caption ? `\n${found.media.caption}` : "";
+        const caption = `👁️ View once opened${cap}`;
         if (found.type === "imageMessage") {
             await sock.sendMessage(sender, { image: buffer, caption }, { quoted: msg });
         } else if (found.type === "videoMessage") {

@@ -2,7 +2,7 @@
 // Usage: .rules   (group only)
 const B = require("../utils/bigPack");
 
-module.exports = B.safe("rules", "Show group rules. Usage: .rules", async (sock, msg, sender, args) => {
+module.exports = B.safe("rules", "Show group rules. Usage: .rules", async (sock, msg, sender, _args) => {
     if (!String(sender).endsWith("@g.us")) return B.send(sock, msg, sender, "This command only works in a group.");
     const rules = B.setting(sender, "rules", null);
     if (rules) {

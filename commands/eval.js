@@ -118,7 +118,7 @@ function evaluate(src) {
         const base = parsePrimary();
         if (isOp("**") || isOp("^")) {
             next();
-            return Math.pow(num(base), num(parseUnary())); // right-associative
+            return num(base) ** num(parseUnary()); // right-associative
         }
         return base;
     }
@@ -135,8 +135,8 @@ function evaluate(src) {
                 return v;
             }
             if (t.type === "ident") {
-                if (Object.prototype.hasOwnProperty.call(CONSTANTS, t.value)) return CONSTANTS[t.value];
-                if (Object.prototype.hasOwnProperty.call(FUNCTIONS, t.value)) {
+                if (Object.hasOwn(CONSTANTS, t.value)) return CONSTANTS[t.value];
+                if (Object.hasOwn(FUNCTIONS, t.value)) {
                     if (!isOp("(")) throw new Error(`"(" is required after ${t.value}`);
                     next();
                     const args = [];

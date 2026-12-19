@@ -27,7 +27,7 @@ module.exports = B.safe("commandstats", "Most-used commands (counts). Usage: .co
     const text =
         "📊 *Command Stats*\n" +
         "Total uses: " + total + " • Commands tracked: " + rows.length + "\n\n" +
-        top.map((r, i) => (i + 1) + ". ." + r.name + " — " + r.count).join("\n") +
-        (rows.length > top.length ? "\n…and " + (rows.length - top.length) + " commands" : "");
+        top.map((r, i) => `${i + 1}. .${r.name} — ${r.count}`).join("\n") +
+        (rows.length > top.length ? `\n…and ${rows.length - top.length} commands` : "");
     await B.send(sock, msg, sender, text);
 });

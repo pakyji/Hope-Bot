@@ -32,7 +32,7 @@ module.exports = B.safe("joke", "Random joke. Usage: .joke [programming|general|
             setup = j && j.setup; punchline = j && j.punchline;
         }
         if (!setup || !punchline) throw new Error("bad joke payload");
-    } catch (e) {
+    } catch (_e) {
         [setup, punchline] = B.pick(FALLBACK);
     }
     await B.send(sock, msg, sender, `😂 *Joke*\n\n${setup}\n\n|| ${punchline} ||`);

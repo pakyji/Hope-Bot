@@ -46,8 +46,8 @@ async function pinOnWhatsApp(sock, sender, key, label) {
     try {
         // Baileys: type 1 = PIN_FOR_ALL
         await sock.sendMessage(sender, { pin: key, type: 1, time: DURATIONS[label] || DURATIONS["7d"] });
-        return "📱 WhatsApp: ✅ pinned here (for " + label + ")";
-    } catch (e) {
+        return `📱 WhatsApp: ✅ pinned here (for ${label})`;
+    } catch (_e) {
         return "📱 WhatsApp: ❌ pin failed here — maybe 3 messages are already pinned (WhatsApp's limit), or the bot is not a group admin";
     }
 }
@@ -70,7 +70,7 @@ module.exports = B.safe("pin", "Pin a message everywhere (owner): .pin <message>
         if (!(await B.requireOwner(sock, msg, sender))) return;
         const lines = ["📌 Pinning everywhere..."];
         try {
-            const sent = await sock.sendMessage(sender, { text: "📌 " + text });
+            const sent = await sock.sendMessage(sender, { text: `📌 ${text}` });
             const sentKey = sent && sent.key;
             if (sentKey && sentKey.id) {
                 lines.push(await pinOnWhatsApp(sock, sender, {
@@ -81,7 +81,7 @@ module.exports = B.safe("pin", "Pin a message everywhere (owner): .pin <message>
             } else {
                 lines.push("📱 WhatsApp: ❌ message sent, but WhatsApp returned no message id to pin");
             }
-        } catch (e) {
+        } catch (_e) {
             lines.push("📱 WhatsApp: ❌ could not send the message here");
         }
         const results = await bridgeMedia.pinTextToBridges(text);

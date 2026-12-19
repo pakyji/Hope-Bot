@@ -118,7 +118,7 @@ module.exports = {
                     }, { quoted: msg });
                 }
                 return await sock.sendMessage(sender, {
-                    text: "Could not create the voice note. Sending the reply as text:\n\n" + replyText
+                    text: `Could not create the voice note. Sending the reply as text:\n\n${replyText}`
                 }, { quoted: msg });
             }
 
@@ -130,7 +130,7 @@ module.exports = {
 
             if (replyText.length > MAX_SPEAK_CHARS) {
                 await sock.sendMessage(sender, {
-                    text: "Full reply:\n\n" + replyText
+                    text: `Full reply:\n\n${replyText}`
                 }, { quoted: msg });
             }
         } catch (error) {

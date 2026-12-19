@@ -24,7 +24,7 @@ module.exports = B.safe("npm", "npm package info. Usage: .npm <package>", async 
     try {
         const dl = await B.fetchJson(`https://api.npmjs.org/downloads/point/last-week/${encodeURIComponent(pkg)}`);
         if (dl && typeof dl.downloads === "number") downloads = `\n⬇️ Downloads (last week): ${dl.downloads.toLocaleString("en-US")}`;
-    } catch (e) { /* downloads are optional */ }
+    } catch (_e) { /* downloads are optional */ }
     const repo = ver.repository && (ver.repository.url || ver.repository);
     const lines = [
         `📦 *${data.name || pkg}*${latest ? ` v${latest}` : ""}`,

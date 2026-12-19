@@ -13,7 +13,7 @@ module.exports = B.safe("facebook", "Download a public Facebook reel/video. Usag
             "An fb.watch share link also works. Only public videos can be downloaded.");
     }
     let u;
-    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (e) {
+    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (_e) {
         return B.send(sock, msg, sender, "❌ That link does not look valid. Please send the full Facebook video link.");
     }
     const host = u.hostname.toLowerCase().replace(/^www\./, "");

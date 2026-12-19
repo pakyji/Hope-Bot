@@ -26,7 +26,7 @@ module.exports = B.safe("delkeyword", "Delete a keyword. Usage: .delkeyword word
 
     if (String(sender).endsWith("@g.us") && !(await B.requireAdmin(sock, msg, sender))) return;
 
-    if (!Object.prototype.hasOwnProperty.call(map, word)) {
+    if (!Object.hasOwn(map, word)) {
         return B.send(sock, msg, sender, `❌ No keyword named "${word}" found. List: .setkeyword list`);
     }
     delete map[word];

@@ -1,8 +1,8 @@
 // .ytinfo — YouTube video info (yt-dlp JSON, web_search fallback).
 // Usage: .ytinfo <youtube link>
-const fs = require("fs");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const B = require("../utils/bigPack");
 const { web_search } = require("../tools");
 
@@ -16,7 +16,7 @@ function fmtDuration(sec) {
              : `${m}:${String(r).padStart(2, "0")}`;
 }
 function fmtNum(n) {
-    return (n === undefined || n === null || isNaN(Number(n))) ? "" : Number(n).toLocaleString("en-US");
+    return (n === undefined || n === null || Number.isNaN(Number(n))) ? "" : Number(n).toLocaleString("en-US");
 }
 function fmtDate(d) {
     const s = String(d || "");
@@ -64,7 +64,7 @@ module.exports = B.safe("ytinfo", "YouTube video info. Usage: .ytinfo <youtube l
     try {
         const out = await web_search({ query: url });
         return B.send(sock, msg, sender, `▶️ Video info:\n\n${out}\n\n🔗 ${url}`);
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, "❌ Video info is not available right now, try again in a little while.");
     }
 });

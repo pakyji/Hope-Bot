@@ -6,7 +6,7 @@
 let downloadMediaMessage = null;
 try {
     ({ downloadMediaMessage } = require("@whiskeysockets/baileys"));
-} catch (e) { downloadMediaMessage = null; }
+} catch (_e) { downloadMediaMessage = null; }
 const { chat } = require("../aiCombo");
 
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
@@ -88,11 +88,11 @@ async function tryDocSummary(sock, msg, sender, isGroup, isAllowedGroup, loadAut
         if (text.length > MAX_TEXT_CHARS) text = text.slice(0, MAX_TEXT_CHARS);
         const summary = await chat([
             { role: "system", content: "You are a helpful assistant. Always summarise the document in English only, even if the document is in Urdu or Hindi. Keep it short: first the main point in one line, then 3-5 bullet points. Nothing extra." },
-            { role: "user", content: "Summarise this document in English:\n\n" + text },
+            { role: "user", content: `Summarise this document in English:\n\n${text}` },
         ]);
         if (!summary || !String(summary).trim()) throw new Error("empty summary");
         await sock.sendMessage(sender, {
-            text: "📄 Summary:\n" + String(summary).trim()
+            text: `📄 Summary:\n${String(summary).trim()}`
         }, { quoted: msg });
         console.log(`[doc-summary] sent summary in ${sender}`);
         return true;

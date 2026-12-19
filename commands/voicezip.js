@@ -1,11 +1,11 @@
 // voicezip.js — reply to a voice note with .voicezip (or caption .voicezip)
 // Bot returns a ZIP containing the voice as MP3 + MP4 (waveform video).
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 let downloadMediaMessage = null;
-try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
+try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (_e) {}
 
 function unwrap(message) {
     let c = message || {};
@@ -25,7 +25,7 @@ function run(cmd, args) {
 module.exports = {
     name: "voicezip",
     description: "Turn a voice note into MP3 + MP4 in a ZIP: reply to a voice note with .voicezip",
-    async execute(sock, msg, sender, args) {
+    async execute(sock, msg, sender, _args) {
         const current = unwrap(msg.message);
         const type = Object.keys(current)[0];
         const ctx = current.extendedTextMessage?.contextInfo || current[type]?.contextInfo;
@@ -57,7 +57,7 @@ module.exports = {
                 document: zipBuf, mimetype: "application/zip", fileName: "voice.zip",
                 caption: "Done ✅ The ZIP contains both MP3 and MP4."
             }, { quoted: msg });
-        } catch (e) {
+        } catch (_e) {
             await sock.sendMessage(sender, { text: "Could not make the ZIP, please try again." }, { quoted: msg });
         } finally {
             fs.rmSync(tmp, { recursive: true, force: true });

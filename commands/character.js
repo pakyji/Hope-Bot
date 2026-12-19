@@ -8,7 +8,7 @@ module.exports = B.safe("character", "Create a character profile. Usage: .charac
             "🧑 *Character*\nUsage: .character <what the character should be like>\nExample: .character a 27-year-old girl who lives in London, sharp-minded, secret agent");
     }
     return B.aiReply(sock, msg, sender,
-        "Create an original character based on this brief: " + input,
+        `Create an original character based on this brief: ${input}`,
         "You are a character designer for stories and films. " +
         "Create one original, memorable character from the user's brief, respecting every detail they gave and inventing the rest consistently. " +
         "Use this WhatsApp-friendly layout with *bold* headings: *Name* (plus age and where they're from), *Look* (appearance, style, one signature detail), " +

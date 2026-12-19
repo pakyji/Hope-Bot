@@ -25,7 +25,7 @@ module.exports = B.safe("fact", "Random interesting fact. Usage: .fact", async (
         const f = await B.fetchJson("https://uselessfacts.jsph.pl/api/v2/facts/random?language=en");
         text = f && f.text;
         if (!text) throw new Error("bad fact payload");
-    } catch (e) {
+    } catch (_e) {
         text = B.pick(FALLBACK);
     }
     await B.send(sock, msg, sender, `🧠 *Did you know?*\n\n${String(text).trim()}`);

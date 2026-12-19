@@ -23,7 +23,7 @@ module.exports = B.safe("unpin", "Unpin the quoted pinned message (admin) — re
         // Baileys: type 2 = UNPIN_FOR_ALL
         await sock.sendMessage(sender, { pin: key, type: 2 });
         return B.send(sock, msg, sender, "📌 Message unpinned.");
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, "❌ Unpin failed, friend. That message may not be pinned, or the bot may not have permission in this group.");
     }
 });

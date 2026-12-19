@@ -27,7 +27,7 @@ const DEFAULT_LIST = [
 
 function isValidZone(tz) {
     try { new Intl.DateTimeFormat("en-GB", { timeZone: tz }); return true; }
-    catch (e) { return false; }
+    catch (_e) { return false; }
 }
 
 function fmtZone(tz, date) {

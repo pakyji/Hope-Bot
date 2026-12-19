@@ -18,11 +18,11 @@ const cmd = {
             const out = chatOverride ? await chatOverride(action) : await psChat(action);
             const state = out.pschat ? "ON ✅" : "OFF ❌";
             const text = action === "status"
-                ? "🎮 PS chat is " + state
-                : "🎮 PS chat turned " + state + (out.pschat ? "\nBoth PS accounts will keep talking." : "\nBack to normal.");
+                ? `🎮 PS chat is ${state}`
+                : `🎮 PS chat turned ${state}${out.pschat ? "\nBoth PS accounts will keep talking." : "\nBack to normal."}`;
             await sock.sendMessage(sender, { text }, { quoted: msg });
         } catch (e) {
-            await sock.sendMessage(sender, { text: "❌ Could not reach the second PS bridge (" + e.message + "). Try again in a bit." }, { quoted: msg });
+            await sock.sendMessage(sender, { text: `❌ Could not reach the second PS bridge (${e.message}). Try again in a bit.` }, { quoted: msg });
         }
     },
 };

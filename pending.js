@@ -7,8 +7,8 @@
 // runs the stored action. Stored in data/pending.json so requests
 // survive restarts. Only the owner can approve.
 
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const PENDING_FILE = path.join(DATA_DIR, "pending.json");
@@ -37,12 +37,12 @@ function savePending(list) {
 // The owner's JID (from OWNER_NUMBER env or config.bot.ownerNumber).
 function ownerJid() {
     const num = (process.env.OWNER_NUMBER || "").trim();
-    if (num) return num + "@s.whatsapp.net";
+    if (num) return `${num}@s.whatsapp.net`;
     try {
         const config = require("./config.json");
         const owner = (config.bot && config.bot.ownerNumber) || "";
-        return owner ? owner + "@s.whatsapp.net" : "";
-    } catch (e) {
+        return owner ? `${owner}@s.whatsapp.net` : "";
+    } catch (_e) {
         return "";
     }
 }

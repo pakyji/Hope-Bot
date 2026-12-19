@@ -18,7 +18,7 @@ module.exports = {
             },
         }, { quoted: msg });
         await sock.sendMessage(sender, {
-            text: "Tap the contact above, then press *Save* / *Add to contacts* — GAY\'s number will be saved on your phone. 📇",
+            text: "Tap the contact above, then press *Save* / *Add to contacts* — GAY's number will be saved on your phone. 📇",
         }, { quoted: msg });
     },
 };

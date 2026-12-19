@@ -3,8 +3,8 @@
 // a security hole, so this reports the running version, checks the public
 // repo for a newer commit/version, and explains the real update route.
 // To notify the group right now (even before a version bump): .forceupdate
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const _path = require("node:path");
 const B = require("../utils/bigPack");
 const { checkRepoUpdate, readVersion, REPO_URL } = require("../utils/updateNotify");
 
@@ -12,17 +12,17 @@ module.exports = B.safe("update", "Show version, check repo for updates (owner o
     if (!(await B.requireOwner(sock, msg, sender))) return;
     const version = readVersion().version;
     let cmdCount = "?";
-    try { cmdCount = fs.readdirSync(__dirname).filter((f) => f.endsWith(".js")).length; } catch (e) {}
+    try { cmdCount = fs.readdirSync(__dirname).filter((f) => f.endsWith(".js")).length; } catch (_e) {}
     const upMin = Math.floor(process.uptime() / 60);
     const repo = await checkRepoUpdate();
     let repoLine;
     if (repo.ok) {
-        repoLine = `📦 Repo latest: ${repo.shortSha}${repo.message ? " — " + repo.message : ""}\n` +
+        repoLine = `📦 Repo latest: ${repo.shortSha}${repo.message ? ` — ${repo.message}` : ""}\n` +
             (repo.newerVersion
                 ? `⬆️ *New version v${repo.repoVersion} is in the repo* (running v${version}) — deploy it to go live.`
                 : "Repo version matches the running bot. New commits are announced automatically.");
     } else {
-        repoLine = "📦 Repo check failed right now (" + repo.error + ").";
+        repoLine = `📦 Repo check failed right now (${repo.error}).`;
     }
 
     return B.send(sock, msg, sender,

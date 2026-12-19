@@ -11,7 +11,7 @@ module.exports = B.safe("instagram", "Download a public Instagram reel/post. Usa
             "Only public reels/posts can be downloaded.");
     }
     let u;
-    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (e) {
+    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (_e) {
         return B.send(sock, msg, sender, "❌ That link does not look valid. Send the full Instagram reel link.");
     }
     const host = u.hostname.toLowerCase().replace(/^www\./, "");

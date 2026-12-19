@@ -95,7 +95,7 @@ module.exports = B.safe("quiz", "Quiz question (OpenTDB). Usage: .quiz, then .qu
                 wrong: r.incorrect_answers.map(decode),
             };
         }
-    } catch (e) { /* fall through to local questions */ }
+    } catch (_e) { /* fall through to local questions */ }
     if (!q) { q = B.pick(FALLBACK); offline = true; }
     const options = shuffle([q.correct, ...q.wrong]);
     s.quiz = {

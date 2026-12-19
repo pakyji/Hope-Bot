@@ -10,7 +10,7 @@ let senderOverride = null; // test hook only
 
 function choiceKey(msg, sender) {
     const key = (msg && msg.key) || {};
-    return String(sender) + "|" + String(key.participant || key.participantPn || key.remoteJid || sender);
+    return `${String(sender)}|${String(key.participant || key.participantPn || key.remoteJid || sender)}`;
 }
 
 async function sendChoice(sock, msg, sender, text, target) {
@@ -19,10 +19,10 @@ async function sendChoice(sock, msg, sender, text, target) {
         if (senderOverride) result = await senderOverride(text, target);
         else result = await sendToPs(text, target);
         const label = target === "ps2" ? "PS 2" : "PS 1";
-        const wording = result && result.sent === false ? "Queued 📤 " + label : "Sent ✅ " + label;
+        const wording = result && result.sent === false ? `Queued 📤 ${label}` : `Sent ✅ ${label}`;
         await sock.sendMessage(sender, { text: wording }, { quoted: msg });
     } catch (e) {
-        await sock.sendMessage(sender, { text: "The bridge failed: " + e.message + "\nPlease try .ps again." }, { quoted: msg });
+        await sock.sendMessage(sender, { text: `The bridge failed: ${e.message}\nPlease try .ps again.` }, { quoted: msg });
     }
 }
 

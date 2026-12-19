@@ -1,7 +1,7 @@
 // deleted.js — .del / .deleted: show deleted messages stored.
 // (.d is the Discord bridge command now.)
 let downloadMediaMessage = null;
-try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (e) {}
+try { ({ downloadMediaMessage } = require("@whiskeysockets/baileys")); } catch (_e) {}
 const { deletedStore, textOf, mediaOf } = require("../utils/antiDelete");
 const { isSecretText } = require("../utils/secretGuard");
 const { isClearSender } = require("../utils/clearChat");
@@ -9,7 +9,7 @@ const { isClearSender } = require("../utils/clearChat");
 module.exports = {
     name: "del",
     description: "Show deleted messages",
-    async execute(sock, msg, sender, args) {
+    async execute(sock, msg, sender, _args) {
         if (!(await isClearSender(sock, msg))) return;
         if (!deletedStore.length) {
             return await sock.sendMessage(sender, { text: "No deleted messages saved." }, { quoted: msg });

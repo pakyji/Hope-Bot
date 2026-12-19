@@ -7,7 +7,7 @@ const B = require("../utils/bigPack");
 const { getMainGroupJid, setMainGroupJid, clearMainGroup, isMainGroupSet } = require("../utils/mainGroup");
 
 module.exports = B.safe("setmain", "Make this group the main group for bridge relays and logs (owner only). Usage: .setmain | .setmain status | .setmain off", async (sock, msg, sender, args) => {
-    console.log("[setmain] attempt in " + (String(sender).endsWith("@g.us") ? "group" : "private chat"));
+    console.log(`[setmain] attempt in ${String(sender).endsWith("@g.us") ? "group" : "private chat"}`);
     if (!(await B.requireOwner(sock, msg, sender))) { console.log("[setmain] owner check failed"); return; }
     const arg = (args || []).join(" ").trim().toLowerCase();
     if (arg === "status") {
@@ -16,7 +16,7 @@ module.exports = B.safe("setmain", "Make this group the main group for bridge re
             : isMainGroupSet() ? "set with .setmain"
             : "env fallback group";
         const here = sender === cur ? "\nThis group IS the main group." : "";
-        return B.send(sock, msg, sender, "🏠 Main group: " + where + "." + here);
+        return B.send(sock, msg, sender, `🏠 Main group: ${where}.${here}`);
     }
     if (arg === "off") {
         clearMainGroup();

@@ -8,7 +8,7 @@ module.exports = B.safe("story", "Write a short story from your idea. Usage: .st
             "📖 *Story*\nUsage: .story <story idea>\nExample: .story a boy in London who sees an old train at night that does not really exist");
     }
     return B.aiReply(sock, msg, sender,
-        "Write a complete short story based on this idea: " + input,
+        `Write a complete short story based on this idea: ${input}`,
         "You are a talented storyteller writing for WhatsApp readers. " +
         "Write a complete, original short story from the user's idea — not an outline or summary. " +
         "Start with a catchy *title* on its own line, then the story with a clear beginning, rising tension, a turning point, and a satisfying ending. " +

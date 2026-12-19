@@ -20,9 +20,9 @@
 //   any write fails, originals are restored (rollback).
 // - Files deleted in the repo are NOT deleted locally (safe side).
 // - package.json is not pulled (new deps still need a manual deploy).
-const fs = require("fs");
-const path = require("path");
-const vm = require("vm");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
 const B = require("./bigPack");
 
 const ROOT = path.join(__dirname, "..");
@@ -58,7 +58,7 @@ function isSafePath(p) {
 }
 
 function validateFile(p, content) {
-    if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) throw new Error(p + " too large");
+    if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) throw new Error(`${p} too large`);
     if (p.endsWith(".js")) new vm.Script(content, { filename: p }); // compile only, never runs
     if (p.endsWith(".json")) JSON.parse(content);
 }
@@ -68,24 +68,24 @@ function validateFile(p, content) {
 function applyFiles(root, files, backupTag) {
     const changed = [];
     for (const f of files) {
-        if (!isSafePath(f.path)) throw new Error("unsafe path refused: " + f.path);
-        const dest = path.join(root, f.path);
+        if (!isSafePath(f.path)) throw new Error(`unsafe path refused: ${f.path}`);
+        const dest = path.join(root, f.path); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
         let current = null;
-        try { current = fs.readFileSync(dest, "utf8"); } catch (e) {}
+        try { current = fs.readFileSync(dest, "utf8"); } catch (_e) {}
         if (current !== f.content) changed.push({ ...f, dest, current });
     }
     if (!changed.length) return [];
-    const backupDir = path.join(root, ".autoupdate-backup", String(backupTag || Date.now()).slice(0, 40));
+    const backupDir = path.join(root, ".autoupdate-backup", String(backupTag || Date.now()).slice(0, 40)); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
     const written = [];
     try {
         for (const c of changed) {
             if (c.current !== null) {
-                const bp = path.join(backupDir, c.path);
+                const bp = path.join(backupDir, c.path); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
                 fs.mkdirSync(path.dirname(bp), { recursive: true });
                 fs.writeFileSync(bp, c.current);
             }
             fs.mkdirSync(path.dirname(c.dest), { recursive: true });
-            const tmp = c.dest + ".autoupdate-tmp";
+            const tmp = `${c.dest}.autoupdate-tmp`;
             fs.writeFileSync(tmp, c.content);
             fs.renameSync(tmp, c.dest);
             written.push(c);
@@ -96,7 +96,7 @@ function applyFiles(root, files, backupTag) {
             try {
                 if (c.current === null) fs.unlinkSync(c.dest);
                 else fs.writeFileSync(c.dest, c.current);
-            } catch (e2) {}
+            } catch (_e2) {}
         }
         throw e;
     }
@@ -108,7 +108,7 @@ async function fetchText(url) {
         signal: AbortSignal.timeout(30000),
         headers: { "User-Agent": "Hope-Bot/1.0", Accept: "application/vnd.github+json" },
     });
-    if (!res.ok) throw new Error("HTTP " + res.status + " for " + url.split("/").slice(-2).join("/"));
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url.split("/").slice(-2).join("/")}`);
     return res.text();
 }
 
@@ -131,7 +131,7 @@ async function pullUpdate(opts) {
         return { updated: false, reason: "repo-check-failed", error: repo && repo.error };
     }
     if (st.lastAppliedSha === repo.sha) {
-        st.lastResult = "up to date " + repo.shortSha;
+        st.lastResult = `up to date ${repo.shortSha}`;
         B.saveState();
         return { updated: false, reason: "up-to-date", sha: repo.sha, version: repo.repoVersion || repo.localVersion };
     }
@@ -139,7 +139,7 @@ async function pullUpdate(opts) {
     // pull+restart. A newer repo version (or .autoupdate now) pulls.
     if (!st.lastAppliedSha && !repo.newerVersion && !o.force) {
         st.lastAppliedSha = repo.sha;
-        st.lastResult = "baseline " + repo.shortSha;
+        st.lastResult = `baseline ${repo.shortSha}`;
         B.saveState();
         return { updated: false, reason: "baseline", sha: repo.sha, version: repo.localVersion };
     }
@@ -147,12 +147,12 @@ async function pullUpdate(opts) {
     const tree = JSON.parse(await getText(`https://api.github.com/repos/${UN.REPO}/git/trees/${repo.sha}?recursive=1`));
     const entries = (tree.tree || []).filter((e) => e.type === "blob" && isSafePath(e.path));
     if (!entries.length) throw new Error("no safe files in repo tree");
-    if (entries.length > MAX_FILES) throw new Error("too many files: " + entries.length);
+    if (entries.length > MAX_FILES) throw new Error(`too many files: ${entries.length}`);
 
     const files = [];
     let total = 0;
     for (const e of entries) {
-        if (e.size && e.size > MAX_FILE_BYTES) throw new Error(e.path + " too large");
+        if (e.size && e.size > MAX_FILE_BYTES) throw new Error(`${e.path} too large`);
         const content = await getText(`https://raw.githubusercontent.com/${UN.REPO}/${repo.sha}/${e.path}`);
         total += Buffer.byteLength(content, "utf8");
         if (total > MAX_TOTAL_BYTES) throw new Error("update too large");
@@ -162,9 +162,9 @@ async function pullUpdate(opts) {
 
     const changed = applyFiles(root, files, repo.shortSha || repo.sha.slice(0, 7));
     st.lastAppliedSha = repo.sha;
-    st.lastResult = changed.length ? `updated ${changed.length} files (${repo.shortSha})` : "no file changes " + repo.shortSha;
+    st.lastResult = changed.length ? `updated ${changed.length} files (${repo.shortSha})` : `no file changes ${repo.shortSha}`;
     B.saveState();
-    console.log("[autoUpdate] " + st.lastResult);
+    console.log(`[autoUpdate] ${st.lastResult}`);
     return {
         updated: changed.length > 0,
         reason: changed.length ? "updated" : "no-changes",

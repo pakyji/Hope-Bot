@@ -3,12 +3,12 @@
 // Usage: .gifmaker <style> <prompt>   e.g. .gifmaker anime cute cat hero
 //        .gifmaker styles            list styles
 // Styles animate locally with bundled ffmpeg (zoom/pan/pulse/shake per style).
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const B = require("../utils/bigPack");
 const { generateImageBuffer } = require("../tools");
-const { execFile } = require("child_process");
+const { execFile } = require("node:child_process");
 
 const STYLES = {
     anime: ["vibrant anime style, cel shading, expressive eyes", "zoom"],
@@ -38,10 +38,10 @@ function run(bin, args) {
 }
 function filterFor(effect) {
     const base = "scale=1024:1024:force_original_aspect_ratio=increase,crop=1024:1024,";
-    if (effect === "shake") return base + "zoompan=z='1.15':d=96:x='iw/2-(iw/zoom/2)+random(1)*8-4':y='ih/2-(ih/zoom/2)+random(1)*8-4':s=512x512:fps=24";
-    if (effect === "pan") return base + "zoompan=z='1.2':d=96:x='(iw-iw/zoom)*on/96':y='ih/2-(ih/zoom/2)':s=512x512:fps=24";
-    if (effect === "pulse") return base + "zoompan=z='1.12+0.08*sin(on/6)':d=96:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24";
-    return base + "zoompan=z='min(zoom+0.0015,1.25)':d=96:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24";
+    if (effect === "shake") return `${base}zoompan=z='1.15':d=96:x='iw/2-(iw/zoom/2)+random(1)*8-4':y='ih/2-(ih/zoom/2)+random(1)*8-4':s=512x512:fps=24`;
+    if (effect === "pan") return `${base}zoompan=z='1.2':d=96:x='(iw-iw/zoom)*on/96':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
+    if (effect === "pulse") return `${base}zoompan=z='1.12+0.08*sin(on/6)':d=96:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
+    return `${base}zoompan=z='min(zoom+0.0015,1.25)':d=96:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=512x512:fps=24`;
 }
 module.exports = B.safe("gifmaker", "Unlimited GIF maker, many styles. Usage: .gifmaker <style> <prompt>", async (sock, msg, sender, args) => {
     const first = String(args[0] || "").toLowerCase();
@@ -80,7 +80,7 @@ module.exports = B.safe("gifmaker", "Unlimited GIF maker, many styles. Usage: .g
             : "❌ The GIF could not be created. Please try again.");
     } finally {
         running--;
-        try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+        try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_e) {}
     }
 });
 module.exports.STYLES = STYLES;

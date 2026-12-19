@@ -2,10 +2,10 @@
 // Any video in an allow-listed group -> animated WebP sticker
 // (512x512, max 6s, 12fps) via bundled ffmpeg. WhatsApp animated
 // stickers must stay under ~1 MB, so quality steps down until it fits.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const { execFile } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
 const { downloadMediaMessage } = require("@whiskeysockets/baileys");
 
 const FFMPEG = path.join(__dirname, "..", "ffmpeg");
@@ -28,7 +28,7 @@ function extractVideoMessage(message) {
 
 function runFfmpeg(args, timeoutMs) {
     return new Promise((resolve, reject) => {
-        execFile(FFMPEG, args, { timeout: timeoutMs || 120000 }, (err, stdout, stderr) => {
+        execFile(FFMPEG, args, { timeout: timeoutMs || 120000 }, (err, _stdout, stderr) => {
             if (err) return reject(new Error(String(stderr || err.message).slice(-300)));
             resolve();
         });
@@ -51,14 +51,14 @@ async function videoToAnimatedSticker(buffer) {
             const size = fs.statSync(outPath).size;
             if (size <= MAX_STICKER_BYTES) {
                 const out = fs.readFileSync(outPath);
-                try { fs.unlinkSync(outPath); } catch (e) {}
+                try { fs.unlinkSync(outPath); } catch (_e) {}
                 return out;
             }
-            try { fs.unlinkSync(outPath); } catch (e) {}
+            try { fs.unlinkSync(outPath); } catch (_e) {}
         }
         return null; // too big even at lowest quality
     } finally {
-        try { fs.unlinkSync(inPath); } catch (e) {}
+        try { fs.unlinkSync(inPath); } catch (_e) {}
     }
 }
 
@@ -72,7 +72,7 @@ async function tryAnimatedSticker(sock, msg, sender, isGroup, isAllowedGroup, lo
         if (now - (lastAt.get(sender) || 0) < THROTTLE_MS) return true;
         lastAt.set(sender, now);
         if (Number(video.fileLength || 0) > MAX_VIDEO_BYTES) return true;
-        try { fs.chmodSync(FFMPEG, 0o755); } catch (e) {}
+        try { fs.chmodSync(FFMPEG, 0o755); } catch (_e) {}
         const buffer = await Promise.race([
             downloadMediaMessage(msg, "buffer", {}),
             new Promise((_, rej) => setTimeout(() => rej(new Error("download timed out")), 60000)),

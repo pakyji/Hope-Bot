@@ -19,7 +19,7 @@ module.exports = B.safe("lyrics", "Get song lyrics. Usage: .lyrics <artist> - <t
         data = await B.fetchJson(
             `https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`
         );
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, `❌ No lyrics found for "${artist} - ${title}". Check the name and try again.`);
     }
     const lyrics = String((data && data.lyrics) || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();

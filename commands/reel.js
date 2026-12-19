@@ -4,7 +4,7 @@
 // automatically — so a song link gives both the video and the audio.
 // Example: .reel https://www.instagram.com/reel/XXXX/  |  .reel https://www.youtube.com/watch?v=XXXX  |  .reel https://www.tiktok.com/@user/video/XXXX
 // Public videos only — private videos need a login and will fail plainly.
-const fs = require("fs");
+const fs = require("node:fs");
 const { downloadReel, extractReelUrl, download_song } = require("../tools");
 const { chat } = require("../aiCombo");
 
@@ -57,7 +57,7 @@ async function aiFunnyCaption() {
         const out = await Promise.race([
             chat([
                 { role: "system", content: "You are Hope Bot, the funniest bot in 🍥 ꜛ𝐇ᴏ̽͢ᴘᴇ 𝐂ᴏ͜͡ᴍᴍᴜɴɪᴛʏꜜ 🤍🪻 WhatsApp group. Someone sent a reel/video link and you downloaded and sent it. Now write ONE short, very funny line in English only to put under that video — friendly roasting, like: 'Here you go — and go easy on the wanking, you cannot even download a reel yourself'. A completely new line every time, never repeat an old one. Give only the line, no explanation, with one emoji at the end." },
-                { role: "user", content: "Give me a new funny caption line in English only. Random number: " + Math.floor(Math.random() * 1e9) },
+                { role: "user", content: `Give me a new funny caption line in English only. Random number: ${Math.floor(Math.random() * 1e9)}` },
             ]),
             new Promise((_, rej) => setTimeout(() => rej(new Error("caption timeout")), 10000)),
         ]);
@@ -82,11 +82,11 @@ module.exports = {
         // YouTube / TikTok get a plain "Video" caption and generic
         // failure notes; IG/FB keep the "Reel" wording.
         const isVideo = /youtu\.?be|tiktok\.com/i.test(url);
-        const isYouTube = /youtu\.?be/i.test(url);
+        const _isYouTube = /youtu\.?be/i.test(url);
         if (/open\.spotify\.com/i.test(url)) {
             try {
                 await sock.sendPresenceUpdate("composing", sender);
-                const r = await fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(url));
+                const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`);
                 const d = await r.json();
                 const title = (d && d.title) || "";
                 if (!title) throw new Error("no title");
@@ -102,15 +102,15 @@ module.exports = {
         }
 
         // Facebook post (photo/text): send image + text only, no video.
-        if (/facebook\.com\/(?:share\/p\/|[^\/\s]+\/posts\/|photo)/i.test(url)) {
+        if (/facebook\.com\/(?:share\/p\/|[^/\s]+\/posts\/|photo)/i.test(url)) {
             try {
                 await sock.sendPresenceUpdate("composing", sender);
-                const { execFile } = require("child_process");
-                const path = require("path");
+                const { execFile } = require("node:child_process");
+                const path = require("node:path");
                 const meta = await new Promise((resolve) => {
                     execFile(path.join(__dirname, "..", "yt-dlp"),
                         ["--no-playlist", "--print", "%(title)s\n%(uploader)s\n%(thumbnail)s", "--", url],
-                        { timeout: 90000 }, (err, stdout) => resolve(String(stdout || "")));
+                        { timeout: 90000 }, (_err, stdout) => resolve(String(stdout || "")));
                 });
                 const [title, uploader, thumb] = meta.trim().split("\n");
                 const caption = `📘 ${uploader || "Facebook"}\n\n${title || ""}`.trim();
@@ -123,7 +123,7 @@ module.exports = {
                 } else {
                     throw new Error("no post data");
                 }
-                try { await sock.sendMessage(sender, { delete: msg.key }); } catch (e) {}
+                try { await sock.sendMessage(sender, { delete: msg.key }); } catch (_e) {}
             } catch (e) {
                 console.log("[reel] fb post failed:", e.message);
                 await sock.sendMessage(sender, { text: "❌ That Facebook post was not found, friend — it may be private." }, { quoted: msg });
@@ -131,7 +131,7 @@ module.exports = {
             return;
         }
         let file = null;
-        let audioFile = null;
+        const audioFile = null;
         try {
             await sock.sendPresenceUpdate("composing", sender);
             const out = await downloadReel(url);
@@ -162,7 +162,7 @@ module.exports = {
             try {
                 await sock.sendMessage(sender, { delete: msg.key });
                 console.log("[reel] deleted original link message");
-            } catch (delErr) {
+            } catch (_delErr) {
                 console.log("[reel] could not delete link message (bot may not be admin)");
             }
         } catch (error) {
@@ -219,8 +219,8 @@ module.exports = {
                         : "❌ This reel could not be downloaded — it may be private, or the link may be wrong. Try a public reel link.");
             await sock.sendMessage(sender, { text }, { quoted: msg });
         } finally {
-            if (file) { try { fs.unlinkSync(file); } catch (e) { /* ignore */ } }
-            if (audioFile) { try { fs.unlinkSync(audioFile); } catch (e) { /* ignore */ } }
+            if (file) { try { fs.unlinkSync(file); } catch (_e) { /* ignore */ } }
+            if (audioFile) { try { fs.unlinkSync(audioFile); } catch (_e) { /* ignore */ } }
         }
     }
 };

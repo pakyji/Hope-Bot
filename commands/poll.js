@@ -38,7 +38,7 @@ module.exports = B.safe("poll", "Create a poll. Usage: .poll Question | option1 
 
     try {
         return await sock.sendMessage(sender, { poll: { name, values, selectableCount: 1 } }, { quoted: msg });
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, "❌ Could not create the poll, friend. Please try again.");
     }
 });

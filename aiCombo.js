@@ -31,9 +31,9 @@
 // Values are never logged.
 const _rotation = {};
 let _keySync = null;
-try { _keySync = require("./utils/keySync"); _keySync.startSync(); } catch (e) {}
+try { _keySync = require("./utils/keySync"); _keySync.startSync(); } catch (_e) {}
 function keysFor(name, aliases = []) {
-    const names = [name, name + "S", ...Array.from({length:8},(_,i)=>`${name}_${i+2}`), ...aliases];
+    const names = [name, `${name}S`, ...Array.from({length:8},(_,i)=>`${name}_${i+2}`), ...aliases];
     const seen = new Set(); const out = [];
     for (const n of names) {
         const v = process.env[n];
@@ -60,18 +60,18 @@ function keysFor(name, aliases = []) {
 // --- Dead-key removal (2026-12-17, user order: failed keys remove) ---
 // Keys answering 401/403 are permanently dropped from rotation.
 // Only SHA-256 hashes are stored (ai_dead_keys.json), never values.
-const _crypto = require("crypto");
-const _fs = require("fs");
-const _path = require("path");
+const _crypto = require("node:crypto");
+const _fs = require("node:fs");
+const _path = require("node:path");
 const _deadFile = _path.join(__dirname, "ai_dead_keys.json");
 const _keyHash = (k) => _crypto.createHash("sha256").update(k).digest("hex");
 let _deadKeys = new Set();
-try { _deadKeys = new Set(JSON.parse(_fs.readFileSync(_deadFile, "utf8"))); } catch (e) {}
+try { _deadKeys = new Set(JSON.parse(_fs.readFileSync(_deadFile, "utf8"))); } catch (_e) {}
 function _markDead(key, label) {
     const h = _keyHash(key);
     if (_deadKeys.has(h)) return;
     _deadKeys.add(h);
-    try { _fs.writeFileSync(_deadFile, JSON.stringify([..._deadKeys])); } catch (e) {}
+    try { _fs.writeFileSync(_deadFile, JSON.stringify([..._deadKeys])); } catch (_e) {}
     console.error(`[aiCombo] key removed from rotation (${label}, invalid/unauthorized); dead keys total: ${_deadKeys.size}`);
 }
 const _isDead = (k) => _deadKeys.has(_keyHash(k));
@@ -119,7 +119,7 @@ async function _validateKeys() {
         for (const key of keys) {
             try {
                 const res = await fetch(url, { method: "POST",
-                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+                    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
                     body: JSON.stringify({ model, messages: [{ role: "user", content: "hi" }], max_tokens: 1 }),
                     signal: AbortSignal.timeout(30000) });
                 const outcome = _keySync ? _keySync.classifyHttp(res.status) : "unchecked";
@@ -132,7 +132,7 @@ async function _validateKeys() {
                     if (_keySync) _keySync.recordResult(label, key, outcome).catch(() => {});
                     alive++;
                 }
-            } catch (e) { alive++; }
+            } catch (_e) { alive++; }
         }
         console.log(`[aiCombo] key check ${label}: ${alive} working, ${dead} removed`);
     }
@@ -151,7 +151,7 @@ function messagesToPrompt(messages) {
         .join("\n");
 }
 
-async function chatMeta(messages) {
+async function _chatMeta(messages) {
     const key = process.env.AI_API_KEY;
     if (!key) return null;
     const baseUrl = process.env.AI_API_BASE_URL || "https://api.meta.ai/v1/chat/completions";
@@ -163,7 +163,7 @@ async function chatMeta(messages) {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + key,
+                "Authorization": `Bearer ${key}`,
             },
             body: JSON.stringify({ model, messages, temperature: 0.9, max_tokens: 8192 }),
             signal: AbortSignal.timeout(30000),
@@ -179,7 +179,7 @@ async function chatMeta(messages) {
     let data;
     try {
         data = await res.json();
-    } catch (e) {
+    } catch (_e) {
         console.error("[aiCombo] meta returned invalid JSON");
         return null;
     }
@@ -189,9 +189,9 @@ async function chatMeta(messages) {
     return text || null;
 }
 
-async function chatPollination(messages) {
+async function _chatPollination(messages) {
     const prompt = messagesToPrompt(messages);
-    const url = POLLINATION_URL + encodeURIComponent(prompt) + "?model=openai";
+    const url = `${POLLINATION_URL + encodeURIComponent(prompt)}?model=openai`;
     let res;
     try {
         res = await fetch(url, { signal: AbortSignal.timeout(30000) });
@@ -207,7 +207,7 @@ async function chatPollination(messages) {
     return text || null;
 }
 
-async function chatVenice(messages) {
+async function _chatVenice(messages) {
     const key = process.env.VENICE_API_KEY;
     if (!key) return null;
     const baseUrl = process.env.VENICE_BASE_URL || "https://api.venice.ai/api/v1/chat/completions";
@@ -222,7 +222,7 @@ async function chatVenice(messages) {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + key,
+                "Authorization": `Bearer ${key}`,
             },
             body: JSON.stringify({ model, messages, temperature: 0.9, max_tokens: 2048 }),
             signal: AbortSignal.timeout(60000),
@@ -238,7 +238,7 @@ async function chatVenice(messages) {
     let data;
     try {
         data = await res.json();
-    } catch (e) {
+    } catch (_e) {
         console.error("[aiCombo] venice returned invalid JSON");
         return null;
     }
@@ -248,7 +248,7 @@ async function chatVenice(messages) {
     return text || null;
 }
 
-async function chatNvidia(messages) {
+async function _chatNvidia(messages) {
     const key = process.env.AI_API_KEY_2 || process.env.NVIDIA_API_KEY;
     if (!key) return null;
     const baseUrl = process.env.AI_API_BASE_URL_2 || "https://integrate.api.nvidia.com/v1/chat/completions";
@@ -263,7 +263,7 @@ async function chatNvidia(messages) {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + key,
+                "Authorization": `Bearer ${key}`,
             },
             body: JSON.stringify({ model, messages, temperature: 0.9, max_tokens: 2048 }),
             // Fail fast so a hung provider falls back instead of blocking
@@ -281,7 +281,7 @@ async function chatNvidia(messages) {
     let data;
     try {
         data = await res.json();
-    } catch (e) {
+    } catch (_e) {
         console.error("[aiCombo] nvidia returned invalid JSON");
         return null;
     }
@@ -291,7 +291,7 @@ async function chatNvidia(messages) {
     return text || null;
 }
 
-async function chatGemini(messages) {
+async function _chatGemini(messages) {
     const key = process.env.GEMINI_API_KEY;
     if (!key) return null;
     const baseUrl = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
@@ -305,7 +305,7 @@ async function chatGemini(messages) {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + key,
+                "Authorization": `Bearer ${key}`,
             },
             body: JSON.stringify({ model, messages, temperature: 0.9, max_tokens: 2048 }),
             signal: AbortSignal.timeout(60000),
@@ -321,7 +321,7 @@ async function chatGemini(messages) {
     let data;
     try {
         data = await res.json();
-    } catch (e) {
+    } catch (_e) {
         console.error("[aiCombo] gemini returned invalid JSON");
         return null;
     }
@@ -335,18 +335,18 @@ async function chatGemini(messages) {
 // owner account, OpenAI-compatible /v1. Providers inside it:
 // Groq + Gemini (keys added via dashboard API). Model pinned to the
 // verified-working Gemini route; auto/* combos need combo setup.
-async function chatOmniRoute(messages) {
+async function _chatOmniRoute(messages) {
     const base = process.env.OMNIROUTE_URL;
     const key = process.env.OMNIROUTE_API_KEY;
     if (!base || !key) return null;
     const model = process.env.OMNIROUTE_MODEL || "gemini/gemini-3.5-flash-lite";
     let res;
     try {
-        res = await fetch(base.replace(/\/$/, "") + "/v1/chat/completions", {
+        res = await fetch(`${base.replace(/\/$/, "")}/v1/chat/completions`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + key,
+                "Authorization": `Bearer ${key}`,
             },
             body: JSON.stringify({ model, messages, temperature: 0.9, max_tokens: 2048 }),
             signal: AbortSignal.timeout(20000),
@@ -362,7 +362,7 @@ async function chatOmniRoute(messages) {
     let data;
     try {
         data = await res.json();
-    } catch (e) {
+    } catch (_e) {
         console.error("[aiCombo] omniroute returned invalid JSON");
         return null;
     }
@@ -378,7 +378,7 @@ async function chatOpenAICompat(messages, keyOrKeys, baseUrl, model, label, maxT
     for (const key of keys) {
     try {
         const res = await fetch(baseUrl, { method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
             body: JSON.stringify({ model, messages, temperature: 0.9, max_tokens: maxTokens }),
             signal: AbortSignal.timeout(45000) });
         if (!res.ok) {
@@ -391,7 +391,7 @@ async function chatOpenAICompat(messages, keyOrKeys, baseUrl, model, label, maxT
         const text = data && data.choices && data.choices[0] && data.choices[0].message
             ? String(data.choices[0].message.content || "").trim() : "";
         if (text) { if (_keySync) _keySync.recordResult(label, key, "working").catch(() => {}); return text; }
-    } catch (e) { console.error(`[aiCombo] ${label} request failed:`, e.message); }
+    } catch (e) { console.error("[aiCombo] %s request failed:", label, e.message); }
     }
     return null;
 }

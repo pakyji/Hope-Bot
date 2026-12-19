@@ -43,9 +43,9 @@ function fmtDur(ms) {
     const s = Math.max(1, Math.round(ms / 1000));
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     const parts = [];
-    if (h) parts.push(h + "h");
-    if (m) parts.push(m + "m");
-    if (sec && !h) parts.push(sec + "s");
+    if (h) parts.push(`${h}h`);
+    if (m) parts.push(`${m}m`);
+    if (sec && !h) parts.push(`${sec}s`);
     return parts.join(" ") || "0s";
 }
 
@@ -83,7 +83,7 @@ module.exports = B.safe("timer", "Countdown timer (max 1h). Usage: .timer 5m [la
     }
 
     const parsed = parseArgs(args);
-    if (!parsed) return B.send(sock, msg, sender, "❌ I didn't understand that duration, friend. Example: .timer 5m\n" + USAGE);
+    if (!parsed) return B.send(sock, msg, sender, `❌ I didn't understand that duration, friend. Example: .timer 5m\n${USAGE}`);
     if (parsed.ms > MAX_MS) return B.send(sock, msg, sender, "❌ A timer can be at most 1 hour (1h), friend. For longer, use .reminder.");
     const label = parsed.rest.join(" ").trim().slice(0, MAX_LABEL);
     const running = [...timers.values()].filter((t) => t.chat === sender).length;
@@ -97,7 +97,7 @@ module.exports = B.safe("timer", "Countdown timer (max 1h). Usage: .timer 5m [la
         timers.delete(id);
         sock.sendMessage(sender, {
             text: `⏰ @${by} Timer finished!${label ? ` (${label})` : ""} ${fmtDur(parsed.ms)} is up, friend.`,
-            mentions: [by + "@s.whatsapp.net"],
+            mentions: [`${by}@s.whatsapp.net`],
         }).catch(() => {});
     }, parsed.ms);
     if (handle.unref) handle.unref();

@@ -56,7 +56,7 @@ module.exports = B.safe("trigger", "Keyword trigger automation. Usage: .trigger 
     const delMatch = input.match(/^(?:del|delete|remove)\s+(.+)$/i);
     if (delMatch) {
         const word = normWord(delMatch[1]);
-        if (!Object.prototype.hasOwnProperty.call(map, word)) {
+        if (!Object.hasOwn(map, word)) {
             return B.send(sock, msg, sender, `❌ No trigger named "${word}" was found. List: .triggerlist`);
         }
         delete map[word];
@@ -88,7 +88,7 @@ module.exports = B.safe("trigger", "Keyword trigger automation. Usage: .trigger 
     if (!text) return B.send(sock, msg, sender, `❌ Add some text for ${action} too.\nExample: .trigger ${word} = ${action}: Your text`);
     if (text.length > MAX_TEXT) return B.send(sock, msg, sender, `❌ That text is too long (max ${MAX_TEXT} characters).`);
 
-    const existed = Object.prototype.hasOwnProperty.call(map, word);
+    const existed = Object.hasOwn(map, word);
     if (!existed && Object.keys(map).length >= MAX_TRIGGERS) {
         return B.send(sock, msg, sender, `❌ Limit reached (${MAX_TRIGGERS} triggers). Delete one first: .trigger del <word>`);
     }

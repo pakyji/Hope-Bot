@@ -15,11 +15,11 @@ const B = require("../utils/bigPack");
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chlondon/120.0 Safari/537.36";
 
 function loadTools() {
-    try { return require("../tools"); } catch (e) { return {}; }
+    try { return require("../tools"); } catch (_e) { return {}; }
 }
 
 function searchUrl(query) {
-    return "https://www.pinterest.com/search/pins/?q=" + encodeURIComponent(query);
+    return `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(query)}`;
 }
 
 // Extract pin image URLs from page/JSON text. Skip small thumbnails and
@@ -52,7 +52,7 @@ async function fetchPinterestImages(query) {
         },
         {
             url: "https://www.pinterest.com/resource/BaseSearchResource/get/?source_url=" +
-                encodeURIComponent("/search/pins/?q=" + query) +
+                encodeURIComponent(`/search/pins/?q=${query}`) +
                 "&data=" + encodeURIComponent(apiData),
             headers: {
                 "User-Agent": UA,
@@ -69,7 +69,7 @@ async function fetchPinterestImages(query) {
             if (!res.ok) continue;
             const images = extractPinImages(await res.text());
             if (images.length) return images;
-        } catch (e) { /* next attempt / fallback */ }
+        } catch (_e) { /* next attempt / fallback */ }
     }
     return [];
 }
@@ -92,7 +92,7 @@ module.exports = B.safe("pinterest", "Find an image from Pinterest. Usage: .pint
                 image: { url },
                 caption: `📌 Pinterest: ${query}\n🔎 ${link}`,
             }, { quoted: msg });
-        } catch (e) { /* image send failed — go to fallback */ }
+        } catch (_e) { /* image send failed — go to fallback */ }
     }
 
     const tools = loadTools();
@@ -100,13 +100,13 @@ module.exports = B.safe("pinterest", "Find an image from Pinterest. Usage: .pint
     // 2) Pinterest results from web search + search link (honest text).
     if (tools.web_search) {
         try {
-            const out = await tools.web_search({ query: "site:pinterest.com " + query });
+            const out = await tools.web_search({ query: `site:pinterest.com ${query}` });
             if (out && !/couldn't search/i.test(out)) {
                 return B.send(sock, msg, sender,
                     `📌 No direct image found from Pinterest, friend (Pinterest is showing a login wall).\n` +
                     `🔎 Check Pinterest yourself: ${link}\n\n*Pinterest results found on the web:*\n${out}`);
             }
-        } catch (e) { /* next fallback */ }
+        } catch (_e) { /* next fallback */ }
     }
 
     // 3) AI image — clearly labelled as not from Pinterest.
@@ -117,7 +117,7 @@ module.exports = B.safe("pinterest", "Find an image from Pinterest. Usage: .pint
                 image: buf,
                 caption: `📌 No image was found from Pinterest, so this is an *AI-generated* image — it is not a Pinterest photo.\n🔎 Pinterest search: ${link}`,
             }, { quoted: msg });
-        } catch (e) { /* final message below */ }
+        } catch (_e) { /* final message below */ }
     }
 
     return B.send(sock, msg, sender,

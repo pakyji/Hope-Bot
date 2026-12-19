@@ -29,7 +29,7 @@ function labelOf(msg, args) {
     const mentions = (typeof B.mentionsOf === "function" ? B.mentionsOf(msg) : []) || [];
     if (mentions.length) {
         const jid = String(mentions[0]);
-        return { label: "@" + jid.split("@")[0].split(":")[0], mentions: [jid] };
+        return { label: `@${jid.split("@")[0].split(":")[0]}`, mentions: [jid] };
     }
     const name = (args || []).join(" ").replace(/\s+/g, " ").trim().slice(0, 40);
     return { label: name || "friend", mentions: [] };

@@ -30,17 +30,17 @@ module.exports = B.safe("report", "Report to group admins. Usage: .report @user 
         "🚨 *Report — admins, please take a look*",
         `👤 Reporter: +${B.digits(reporter)}`,
     ];
-    if (targets.length) lines.push(`🎯 Reported: ${targets.map(j => "+" + B.digits(j)).join(", ")}`);
+    if (targets.length) lines.push(`🎯 Reported: ${targets.map(j => `+${B.digits(j)}`).join(", ")}`);
     if (reason) lines.push(`📝 Reason: ${reason}`);
     if (meta && meta.subject) lines.push(`📌 Group: ${meta.subject}`);
-    if (admins.length) lines.push("", admins.map(j => "@" + String(j).split("@")[0].split(":")[0]).join(" "));
+    if (admins.length) lines.push("", admins.map(j => `@${String(j).split("@")[0].split(":")[0]}`).join(" "));
 
     if (!admins.length) {
-        return B.send(sock, msg, sender, lines.join("\n") + "\n\n⚠️ The group admin list could not be found, but the report has been recorded.");
+        return B.send(sock, msg, sender, `${lines.join("\n")}\n\n⚠️ The group admin list could not be found, but the report has been recorded.`);
     }
     try {
         return await sock.sendMessage(sender, { text: lines.join("\n").slice(0, 6000), mentions: [...new Set([...admins, reporter, ...targets])] }, { quoted: msg });
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, lines.join("\n"));
     }
 });

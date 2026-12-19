@@ -12,12 +12,12 @@ const USAGE = "🌉 *Send to all bridges*\n" +
 
 function formatResults(results) {
     const lines = (results || []).map((r) => {
-        if (r.ok) return "✅ " + r.label + ": sent";
-        if (/^skipped/i.test(r.error || "")) return "⏭️ " + r.label + ": " + r.error;
-        return "❌ " + r.label + ": " + (r.error || "failed");
+        if (r.ok) return `✅ ${r.label}: sent`;
+        if (/^skipped/i.test(r.error || "")) return `⏭️ ${r.label}: ${r.error}`;
+        return `❌ ${r.label}: ${r.error || "failed"}`;
     });
     const sent = (results || []).filter((r) => r.ok).length;
-    return "🌉 *All bridges* (" + sent + "/" + (results || []).length + " sent)\n" + lines.join("\n");
+    return `🌉 *All bridges* (${sent}/${(results || []).length} sent)\n${lines.join("\n")}`;
 }
 
 module.exports = B.safe("all", "Send a message to all bridges at once (owner only): .t, .t2, .t3, .d, .ps. Usage: .all <message>", async (sock, msg, sender, args) => {
@@ -25,7 +25,7 @@ module.exports = B.safe("all", "Send a message to all bridges at once (owner onl
     const text = (args || []).join(" ").trim();
     if (!text) return B.send(sock, msg, sender, USAGE);
     if (text.length > TEXT_CAP) {
-        return B.send(sock, msg, sender, "❌ Message is too long (" + text.length + "/" + TEXT_CAP + " characters). Please shorten it.");
+        return B.send(sock, msg, sender, `❌ Message is too long (${text.length}/${TEXT_CAP} characters). Please shorten it.`);
     }
     const results = await sendToBridge("all", text);
     return B.send(sock, msg, sender, formatResults(results));

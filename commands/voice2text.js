@@ -3,7 +3,7 @@
 const B = require("../utils/bigPack");
 const { findNode, transcribeAudio, MAX_AUDIO_BYTES } = require("../utils/convertText");
 
-module.exports = B.safe("voice2text", "Voice note to text. Usage: reply to a voice note with .voice2text", async (sock, msg, sender, args) => {
+module.exports = B.safe("voice2text", "Voice note to text. Usage: reply to a voice note with .voice2text", async (sock, msg, sender, _args) => {
     const quoted = B.quotedMessage ? B.quotedMessage(msg) : null;
     const found = findNode(quoted && quoted.message, ["audioMessage"]) ||
                   findNode(msg.message, ["audioMessage"]);
@@ -17,7 +17,7 @@ module.exports = B.safe("voice2text", "Voice note to text. Usage: reply to a voi
         return B.send(sock, msg, sender, "This audio is bigger than 8MB, I cannot transcribe it.");
     }
     let buffer = null;
-    try { buffer = await B.downloadQuoted(sock, msg); } catch (e) { buffer = null; }
+    try { buffer = await B.downloadQuoted(sock, msg); } catch (_e) { buffer = null; }
     if (!buffer || !buffer.length) {
         return B.send(sock, msg, sender, "I could not download that voice note. Send it again and reply with .voice2text.");
     }
@@ -28,5 +28,5 @@ module.exports = B.safe("voice2text", "Voice note to text. Usage: reply to a voi
     if (/^\[could not understand\]$/i.test(text)) {
         return B.send(sock, msg, sender, "I could not understand that voice note.");
     }
-    return B.send(sock, msg, sender, "Voice note text:\n\n" + text);
+    return B.send(sock, msg, sender, `Voice note text:\n\n${text}`);
 });

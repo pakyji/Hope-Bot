@@ -49,7 +49,7 @@ function resolveT3() {
         const tg = require("./telegramBridge");
         const acct = tg.account3 || tg.telegram3 || null;
         if (acct && typeof acct.sendToTelegram === "function") return { account: acct };
-    } catch (e) { /* fall through to standalone modules */ }
+    } catch (_e) { /* fall through to standalone modules */ }
     for (const name of ["./telegramBridge3", "./telegram3Bridge"]) {
         try {
             const mod = require(name);
@@ -57,7 +57,7 @@ function resolveT3() {
             if (acct && (typeof acct.sendToTelegram === "function" || typeof acct.send === "function")) {
                 return { account: acct };
             }
-        } catch (e) { /* module not built yet / not loadable */ }
+        } catch (_e) { /* module not built yet / not loadable */ }
     }
     return null;
 }
@@ -70,7 +70,7 @@ function getT3Status() {
     let status = null;
     try {
         if (typeof found.account.status === "function") status = found.account.status();
-    } catch (e) { status = null; }
+    } catch (_e) { status = null; }
     return { available: true, status };
 }
 
@@ -84,7 +84,7 @@ function defaultSenders() {
             const acct = found.account;
             if (typeof acct.status === "function") {
                 let st = null;
-                try { st = acct.status(); } catch (e) { st = null; }
+                try { st = acct.status(); } catch (_e) { st = null; }
                 if (st && !st.configured) throw new Error("skipped — Telegram3 is not configured yet");
                 if (st && !st.loggedIn) throw new Error("skipped — Telegram3 is not logged in yet (.t3 login in private chat)");
                 if (st && !st.chat) throw new Error("skipped — no Telegram3 chat chosen yet (.t3 chats, then .t3 set <number>)");
@@ -95,7 +95,7 @@ function defaultSenders() {
         d: async (text) => require("./discordBridge").sendToDiscord(text),
         ps: async (text) => {
             if (text.length > PS_TEXT_CAP) {
-                throw new Error("message is too long for PS (" + text.length + "/" + PS_TEXT_CAP + " characters)");
+                throw new Error(`message is too long for PS (${text.length}/${PS_TEXT_CAP} characters)`);
             }
             return require("./psBridge").sendToPs(text);
         },

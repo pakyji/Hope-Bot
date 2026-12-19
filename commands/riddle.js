@@ -25,7 +25,7 @@ module.exports = B.safe("riddle", "Random riddle. Usage: .riddle", async (sock, 
         const r = await B.fetchJson("https://riddles-api.vercel.app/random");
         riddle = r && r.riddle; answer = r && r.answer;
         if (!riddle || !answer) throw new Error("bad riddle payload");
-    } catch (e) {
+    } catch (_e) {
         [riddle, answer] = B.pick(FALLBACK);
     }
     const fold = "\n".repeat(12);

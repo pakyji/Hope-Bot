@@ -3,7 +3,7 @@
 const B = require("../utils/bigPack");
 const { findNode, ocrImage, MAX_IMAGE_BYTES } = require("../utils/convertText");
 
-module.exports = B.safe("img2text", "Image to text (English). Usage: reply to an image with .img2text", async (sock, msg, sender, args) => {
+module.exports = B.safe("img2text", "Image to text (English). Usage: reply to an image with .img2text", async (sock, msg, sender, _args) => {
     const quoted = B.quotedMessage ? B.quotedMessage(msg) : null;
     const found = findNode(quoted && quoted.message, ["imageMessage"]) ||
                   findNode(msg.message, ["imageMessage"]);
@@ -17,7 +17,7 @@ module.exports = B.safe("img2text", "Image to text (English). Usage: reply to an
         return B.send(sock, msg, sender, "This image is bigger than 6MB, I cannot read it.");
     }
     let buffer = null;
-    try { buffer = await B.downloadQuoted(sock, msg); } catch (e) { buffer = null; }
+    try { buffer = await B.downloadQuoted(sock, msg); } catch (_e) { buffer = null; }
     if (!buffer || !buffer.length) {
         return B.send(sock, msg, sender, "I could not download that image. Send it again and reply with .img2text.");
     }
@@ -28,5 +28,5 @@ module.exports = B.safe("img2text", "Image to text (English). Usage: reply to an
     if (/^\[no text\]$/i.test(text)) {
         return B.send(sock, msg, sender, "No readable text found in that image.");
     }
-    return B.send(sock, msg, sender, "Image text:\n\n" + text);
+    return B.send(sock, msg, sender, `Image text:\n\n${text}`);
 });

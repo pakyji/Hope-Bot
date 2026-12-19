@@ -36,7 +36,7 @@ function saveCfg(sender, cfg) {
 function statusText(cfg) {
     const head = `📊 *Auto-poll:* ${cfg.enabled ? "ON ✅" : "OFF ❌"}`;
     if (!cfg.question || !(cfg.options || []).length) {
-        return head + "\nNo poll is set yet.\nSet one: .autopoll set Question? | Option 1 | Option 2";
+        return `${head}\nNo poll is set yet.\nSet one: .autopoll set Question? | Option 1 | Option 2`;
     }
     const opts = cfg.options.map((o, i) => `${i + 1}. ${o}`).join("\n");
     return `${head}\n\n❓ ${cfg.question}\n${opts}\n\nTo send it now: .autopoll now`;
@@ -53,7 +53,7 @@ module.exports = B.safe("autopoll", "Auto-poll toggle + set. Usage: .autopoll on
     const cfg = getCfg(sender);
     const sub = String(args[0] || "").toLowerCase();
 
-    if (!args.length || sub === "status") return B.send(sock, msg, sender, statusText(cfg) + "\n\n" + USAGE);
+    if (!args.length || sub === "status") return B.send(sock, msg, sender, `${statusText(cfg)}\n\n${USAGE}`);
     if (sub === "help") return B.send(sock, msg, sender, USAGE);
 
     // Everything below changes state (or posts): group admins only, DM allowed.
@@ -91,7 +91,7 @@ module.exports = B.safe("autopoll", "Auto-poll toggle + set. Usage: .autopoll on
 
     // "set <question> | <options...>" — also accept the bare form without "set".
     const raw = (sub === "set" ? args.slice(1) : args).join(" ").trim();
-    if (!raw.includes("|")) return B.send(sock, msg, sender, "❌ Use this format:\n.autopoll set Question? | Option 1 | Option 2\n\n" + USAGE);
+    if (!raw.includes("|")) return B.send(sock, msg, sender, `❌ Use this format:\n.autopoll set Question? | Option 1 | Option 2\n\n${USAGE}`);
     const parts = raw.split("|").map((p) => p.trim()).filter(Boolean);
     const question = parts[0] || "";
     const options = [...new Set(parts.slice(1))];

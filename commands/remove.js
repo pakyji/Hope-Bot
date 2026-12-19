@@ -8,8 +8,8 @@ module.exports = B.safe("remove", "Remove an installed Gist plugin (owner only).
     if (!(args || [])[0]) return B.send(sock, msg, sender, "Usage: .remove <plugin name>\nSee .plugins for the list.");
     try {
         const r = PM.removePlugin(args[0]);
-        return B.send(sock, msg, sender, "Plugin removed: ." + r.name + "\nIt is off now, no restart needed.");
+        return B.send(sock, msg, sender, `Plugin removed: .${r.name}\nIt is off now, no restart needed.`);
     } catch (e) {
-        return B.send(sock, msg, sender, "Remove failed: " + String(e && e.message).slice(0, 400));
+        return B.send(sock, msg, sender, `Remove failed: ${String(e && e.message).slice(0, 400)}`);
     }
 });

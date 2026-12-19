@@ -38,13 +38,13 @@ module.exports = B.safe(
         const doc = unwrap(quoted.message).documentMessage;
         if (!doc) {
             return B.send(sock, msg, sender,
-                "❌ This quoted message is not a document, friend.\n\n" + INSTRUCTIONS);
+                `❌ This quoted message is not a document, friend.\n\n${INSTRUCTIONS}`);
         }
 
         let buf;
         try {
             buf = await B.downloadQuoted(sock, msg);
-        } catch (e) {
+        } catch (_e) {
             return B.send(sock, msg, sender, "❌ The document did not download, friend — please try again.");
         }
         if (!buf || !buf.length) return B.send(sock, msg, sender, "❌ The document is empty, friend.");
@@ -55,7 +55,7 @@ module.exports = B.safe(
         let payload;
         try {
             payload = JSON.parse(buf.toString("utf8"));
-        } catch (e) {
+        } catch (_e) {
             return B.send(sock, msg, sender, "❌ This is not valid JSON, friend — quote the .backup file itself.");
         }
 

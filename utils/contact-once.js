@@ -1,6 +1,6 @@
 // One-time contact card send to the community group (user order 2026-12-08).
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 async function sendContactOnce(sock) {
     const flagPath = path.join(__dirname, "..", "assets", "send-contact-once.json");
@@ -8,7 +8,7 @@ async function sendContactOnce(sock) {
     let groupJid;
     try {
         groupJid = JSON.parse(fs.readFileSync(flagPath, "utf8")).group;
-    } catch (e) {
+    } catch (_e) {
         try { fs.unlinkSync(flagPath); } catch (_) {}
         return false;
     }

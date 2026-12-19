@@ -35,14 +35,14 @@ module.exports = {
         const key = String((args && args[1]) || "").trim();
         if (!keySync.PROVIDERS[provider] || !key) {
             return sock.sendMessage(sender, { text:
-                "Usage: .addkey <provider> <key>\nProviders: " + Object.keys(keySync.PROVIDERS).join(", ") + note });
+                `Usage: .addkey <provider> <key>\nProviders: ${Object.keys(keySync.PROVIDERS).join(", ")}${note}` });
         }
         try {
             const out = await keySync.addKey(provider, key);
             if (out.rejected) {
                 console.log(`[addkey] ${out.provider} key rejected (invalid, HTTP ${out.http})`);
                 return sock.sendMessage(sender, { text:
-                    `❌ That ${out.provider} key is invalid (auth failed). Not added.` + note });
+                    `❌ That ${out.provider} key is invalid (auth failed). Not added.${note}` });
             }
             console.log(`[addkey] ${out.provider} key added #${out.hash} (${out.status})`);
             // Success reply format is fixed by owner order 2026-12-17
@@ -54,7 +54,7 @@ module.exports = {
             }
         } catch (e) {
             console.log("[addkey] failed:", scrubSecrets(e.message));
-            await sock.sendMessage(sender, { text: "❌ Could not add key: " + scrubSecrets(e.message) + note });
+            await sock.sendMessage(sender, { text: `❌ Could not add key: ${scrubSecrets(e.message)}${note}` });
         }
     },
 };

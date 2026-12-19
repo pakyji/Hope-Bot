@@ -7,8 +7,8 @@
 // only) with .setkeygroup, and .addkey/.removekey are allowed there
 // with immediate admin delete. State persists in utils/keyGroup.json
 // across restarts (like mainGroup.json). JID is never logged/printed.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const STATE_PATH = process.env.KEY_GROUP_STATE_PATH || path.join(__dirname, "keyGroup.json");
 
@@ -20,7 +20,7 @@ function readState() {
     try {
         const s = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
         if (s && validGroupJid(s.jid)) return { jid: s.jid.trim(), setAt: s.setAt || null };
-    } catch (e) {}
+    } catch (_e) {}
     return null;
 }
 
@@ -41,13 +41,13 @@ function isKeyGroup(jid) {
 function setKeyGroupJid(jid) {
     if (!validGroupJid(jid)) throw new Error("not a group JID");
     const data = { jid: jid.trim(), setAt: new Date().toISOString() };
-    fs.writeFileSync(STATE_PATH + ".tmp", JSON.stringify(data));
-    fs.renameSync(STATE_PATH + ".tmp", STATE_PATH);
+    fs.writeFileSync(`${STATE_PATH}.tmp`, JSON.stringify(data));
+    fs.renameSync(`${STATE_PATH}.tmp`, STATE_PATH);
     return data;
 }
 
 function clearKeyGroup() {
-    try { fs.unlinkSync(STATE_PATH); } catch (e) {}
+    try { fs.unlinkSync(STATE_PATH); } catch (_e) {}
 }
 
 function digits(v) {
@@ -84,7 +84,7 @@ async function inspectKeyGroup(sock, jid) {
         const me = participants.find((p) => isBotParticipant(p, sock));
         const botAdmin = Boolean(me && (me.admin === "admin" || me.admin === "superadmin"));
         return { metaOk: true, count: participants.length, botAdmin, tooMany: participants.length > 2 };
-    } catch (e) {
+    } catch (_e) {
         return { metaOk: false, count: null, botAdmin: false, tooMany: false };
     }
 }

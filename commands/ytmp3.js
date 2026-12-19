@@ -2,7 +2,7 @@
 // Given a link: that video's audio (tools.downloadAudio). Given a
 // name: search for the song (tools.download_song).
 // Usage: .ytmp3 <youtube link>  |  .ytmp3 <song name>
-const fs = require("fs");
+const fs = require("node:fs");
 const B = require("../utils/bigPack");
 const tools = require("../tools");
 
@@ -32,7 +32,7 @@ module.exports = B.safe("ytmp3", "YouTube audio as MP3. Usage: .ytmp3 <youtube l
         return B.send(sock, msg, sender, result || "🎵 Song sent!");
     }
     let u;
-    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (e) {
+    try { u = new URL(m[0].replace(/[)\]}>,.]+$/, "")); } catch (_e) {
         return B.send(sock, msg, sender, "❌ That link does not look right. Send the full YouTube video link, or type a song name.");
     }
     const host = u.hostname.toLowerCase().replace(/^www\./, "");
@@ -64,6 +64,6 @@ module.exports = B.safe("ytmp3", "YouTube audio as MP3. Usage: .ytmp3 <youtube l
             : "❌ Audio download failed — the video may be private or YouTube blocked it. Try again in a little while.";
         return B.send(sock, msg, sender, note);
     } finally {
-        if (out && out.path) { try { fs.unlinkSync(out.path); } catch (e) {} }
+        if (out && out.path) { try { fs.unlinkSync(out.path); } catch (_e) {} }
     }
 });

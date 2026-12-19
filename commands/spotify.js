@@ -14,11 +14,11 @@ module.exports = B.safe("spotify", "Download a song from a Spotify link. Usage: 
     await sock.sendPresenceUpdate("composing", sender).catch(() => {});
     let title = "";
     try {
-        const data = await B.fetchJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(url));
+        const data = await B.fetchJson(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`);
         title = String((data && data.title) || "").trim();
         const author = String((data && data.author_name) || "").trim();
         if (title && author && !title.toLowerCase().includes(author.toLowerCase())) title = `${author} - ${title}`;
-    } catch (e) {
+    } catch (_e) {
         return B.send(sock, msg, sender, "❌ Couldn't get the song name from that Spotify link, friend. Check the link and try again.");
     }
     if (!title) return B.send(sock, msg, sender, "❌ Couldn't get the song name from that Spotify link, friend.");

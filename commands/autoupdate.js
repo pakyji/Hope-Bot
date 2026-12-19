@@ -37,12 +37,12 @@ module.exports = B.safe("autoupdate", "Auto-update from GitHub repo on/off (owne
                 "up-to-date": "Already up to date. No restart needed.",
                 "baseline": "Already on the latest version. Future repo updates will pull automatically.",
                 "no-changes": "Repo checked, no file changes. No restart needed.",
-                "repo-check-failed": "Repo check failed" + (r.error ? " (" + r.error + ")" : "") + ". Nothing changed.",
+                "repo-check-failed": `Repo check failed${r.error ? ` (${r.error})` : ""}. Nothing changed.`,
                 "disabled": "Auto-update is OFF. Turn it on with .autoupdate on",
-            }[r.reason] || ("Checked: " + r.reason);
+            }[r.reason] || (`Checked: ${r.reason}`);
             return B.send(sock, msg, sender, why);
         } catch (e) {
-            return B.send(sock, msg, sender, "Auto-update failed, nothing applied: " + String(e && e.message).slice(0, 400));
+            return B.send(sock, msg, sender, `Auto-update failed, nothing applied: ${String(e && e.message).slice(0, 400)}`);
         }
     }
     return B.send(sock, msg, sender, "Usage: .autoupdate on/off/now/status");

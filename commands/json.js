@@ -127,13 +127,13 @@ module.exports = B.safe("json",
                     document: Buffer.from(out, "utf8"),
                     mimetype: "application/json",
                     fileName: mode === "min" ? "minified.json" : "formatted.json",
-                    caption: head.trim() + "\nThe output was large, so it was sent as a .json file.",
+                    caption: `${head.trim()}\nThe output was large, so it was sent as a .json file.`,
                 }, { quoted: msg });
                 return;
-            } catch (e) {
+            } catch (_e) {
                 // fall through to truncated text below
             }
         }
-        const shown = out.length > 3500 ? out.slice(0, 3500) + "\n… (truncated)" : out;
-        return B.send(sock, msg, sender, head + "```\n" + shown + "\n```");
+        const shown = out.length > 3500 ? `${out.slice(0, 3500)}\n… (truncated)` : out;
+        return B.send(sock, msg, sender, `${head}\`\`\`\n${shown}\n\`\`\``);
     });

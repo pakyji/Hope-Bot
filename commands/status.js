@@ -1,5 +1,5 @@
 // .status — overall bot status: online, uptime, command count, memory.
-const fs = require("fs");
+const fs = require("node:fs");
 const B = require("../utils/bigPack");
 
 function fmtUptime(sec) {
@@ -13,7 +13,7 @@ function fmtUptime(sec) {
 
 module.exports = B.safe("status", "Bot status", async (sock, msg, sender) => {
     let commands = 0;
-    try { commands = fs.readdirSync(__dirname).filter((f) => f.endsWith(".js")).length; } catch (e) {}
+    try { commands = fs.readdirSync(__dirname).filter((f) => f.endsWith(".js")).length; } catch (_e) {}
     const mem = process.memoryUsage();
     const chatType = String(sender).endsWith("@g.us") ? "Group" : "Private chat";
     return B.send(sock, msg, sender,

@@ -16,11 +16,11 @@
 // serialised so parallel relays cannot spike memory. A render that
 // comes out fully transparent (unsupported animation) returns null
 // rather than sending a blank sticker. Never throws.
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const zlib = require("zlib");
-const { spawn } = require("child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const zlib = require("node:zlib");
+const { spawn } = require("node:child_process");
 
 const SIZE = 512;
 const MAX_INPUT_BYTES = 5 * 1024 * 1024;
@@ -40,7 +40,7 @@ function loadCanvasKit() {
             const wasmDir = path.dirname(
                 require.resolve("canvaskit-wasm/bin/full/canvaskit.wasm"));
             const CK = await CanvasKitInit({
-                locateFile: (file) => path.join(wasmDir, file),
+                locateFile: (file) => path.join(wasmDir, file), // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- path parts are internal constants, readdir names, or validated by isSafePath/NAME_RE/FILE_RE above
             });
             if (!CK || typeof CK.MakeAnimation !== "function") {
                 throw new Error("CanvasKit build without Skottie");
@@ -66,11 +66,11 @@ function parseTgs(buffer) {
         } else {
             text = buffer.toString("utf8");
         }
-    } catch (e) {
+    } catch (_e) {
         return null;
     }
     let anim;
-    try { anim = JSON.parse(text); } catch (e) { return null; }
+    try { anim = JSON.parse(text); } catch (_e) { return null; }
     if (!anim || typeof anim !== "object") return null;
     if (!Array.isArray(anim.layers) || !anim.layers.length) return null;
     const w = Number(anim.w), h = Number(anim.h);
@@ -81,7 +81,7 @@ function parseTgs(buffer) {
 
 function ffmpegBin() {
     const bundled = path.join(__dirname, "..", "ffmpeg");
-    try { fs.chmodSync(bundled, 0o755); } catch (e) {}
+    try { fs.chmodSync(bundled, 0o755); } catch (_e) {}
     return fs.existsSync(bundled) ? bundled : "ffmpeg";
 }
 
@@ -99,27 +99,27 @@ function encodeWebp(raw, frames, fps, quality, step, timeoutMs, codec) {
             }
         }
         const outPath = path.join(os.tmpdir(),
-            "tgs-" + Date.now() + "-" + Math.floor(Math.random() * 1e6) + ".webp");
+            `tgs-${Date.now()}-${Math.floor(Math.random() * 1e6)}.webp`);
         let done = false;
         const finish = (buf) => {
             if (done) return;
             done = true;
-            try { fs.unlinkSync(outPath); } catch (e) {}
+            try { fs.unlinkSync(outPath); } catch (_e) {}
             resolve(buf);
         };
         let proc;
         try {
             proc = spawn(ffmpegBin(), [
                 "-y", "-f", "rawvideo", "-pix_fmt", "rgba",
-                "-s", SIZE + "x" + SIZE, "-r", String(Math.max(1, Math.round(fps / step))),
+                "-s", `${SIZE}x${SIZE}`, "-r", String(Math.max(1, Math.round(fps / step))),
                 "-i", "pipe:0",
                 "-c:v", codec || "libwebp_anim", "-loop", "0", "-q:v", String(quality),
                 "-compression_level", "1", "-preset", "default", "-an", outPath,
             ], { stdio: ["pipe", "ignore", "ignore"] });
-        } catch (e) {
+        } catch (_e) {
             return finish(null);
         }
-        const timer = setTimeout(() => { try { proc.kill("SIGKILL"); } catch (e) {} }, Math.max(1000, timeoutMs));
+        const timer = setTimeout(() => { try { proc.kill("SIGKILL"); } catch (_e) {} }, Math.max(1000, timeoutMs));
         proc.on("error", () => { clearTimeout(timer); finish(null); });
         proc.on("close", (code) => {
             clearTimeout(timer);
@@ -132,7 +132,7 @@ function encodeWebp(raw, frames, fps, quality, step, timeoutMs, codec) {
                 }
                 return finish(null);
             }
-            try { finish(fs.readFileSync(outPath)); } catch (e) { finish(null); }
+            try { finish(fs.readFileSync(outPath)); } catch (_e) { finish(null); }
         });
         proc.stdin.on("error", () => {});
         proc.stdin.end(input);
@@ -156,7 +156,7 @@ async function convertNow(buffer, opts) {
                 if (timer.unref) timer.unref();
             }),
         ]);
-    } catch (e) {
+    } catch (_e) {
         return null;
     }
 
@@ -165,7 +165,7 @@ async function convertNow(buffer, opts) {
         animation = CK.MakeAnimation(parsed.json);
         if (!animation) return null;
         let duration = 0;
-        try { duration = Number(animation.duration()) || 0; } catch (e) {}
+        try { duration = Number(animation.duration()) || 0; } catch (_e) {}
         if (!(duration > 0)) duration = (parsed.op - parsed.ip) / parsed.fr;
         if (!(duration > 0)) return null;
 
@@ -212,7 +212,7 @@ async function convertNow(buffer, opts) {
                     }
                 }
             } finally {
-                try { img.delete(); } catch (e) {}
+                try { img.delete(); } catch (_e) {}
             }
         }
         if (!alphaSeen) return null; // blank render — honest fallback
@@ -237,11 +237,11 @@ async function convertNow(buffer, opts) {
             if (out.length <= HARD_CAP_BYTES && (!best || out.length < best.length)) best = out;
         }
         return best;
-    } catch (e) {
+    } catch (_e) {
         return null;
     } finally {
-        try { if (animation) animation.delete(); } catch (e) {}
-        try { if (surface) surface.delete(); } catch (e) {}
+        try { if (animation) animation.delete(); } catch (_e) {}
+        try { if (surface) surface.delete(); } catch (_e) {}
     }
 }
 

@@ -21,8 +21,8 @@
 // No real keys or phone numbers belong in this file — everything comes
 // from env vars or config.json.
 
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const { agentReply } = require("./agent");
 const { tryNaturalDispatch } = require("./natural");
 const botchat = require("./botchat");
@@ -92,7 +92,7 @@ const DECORATIVE_LETTER_MAP = {
     "ᴢ": "z", "ɛ": "e", "ɘ": "e", "ɜ": "e", "ɞ": "e", "ɑ": "a", "ɒ": "o",
     "ɔ": "o", "ɤ": "o", "ɨ": "i", "ʉ": "u", "ɯ": "m", "ɵ": "o", "ʃ": "s",
     "ʒ": "z", "ɣ": "y", "ʂ": "s", "ʈ": "t", "ɖ": "d", "ɳ": "n", "ɭ": "l",
-    "ʂ": "s", "ʐ": "z", "ɟ": "j", "ʝ": "j", "ɡ": "g", "ʔ": "",
+    "ʐ": "z", "ɟ": "j", "ʝ": "j", "ɡ": "g", "ʔ": "",
     "𝐀": "a", "𝐁": "b", "𝐂": "c", "𝐃": "d", "𝐄": "e", "𝐅": "f", "𝐆": "g",
     "𝐇": "h", "𝐈": "i", "𝐉": "j", "𝐊": "k", "𝐋": "l", "𝐌": "m", "𝐍": "n",
     "𝐎": "o", "𝐏": "p", "𝐐": "q", "𝐑": "r", "𝐒": "s", "𝐓": "t", "𝐔": "u",
@@ -125,7 +125,7 @@ async function getGroupSubject(sock, jid) {
         const subject = meta && meta.subject ? meta.subject : "";
         groupMetaCache.set(jid, { subject, fetchedAt: Date.now() });
         return subject;
-    } catch (e) {
+    } catch (_e) {
         return "";
     }
 }
@@ -181,7 +181,7 @@ function loadSentMessageIds() {
                 if (typeof id === "string" && id) botSentMessageIds.add(id);
             }
         }
-    } catch (e) {}
+    } catch (_e) {}
 }
 loadSentMessageIds();
 
@@ -190,7 +190,7 @@ function saveSentMessageIds() {
         const dir = path.dirname(SENT_IDS_FILE);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(SENT_IDS_FILE, JSON.stringify([...botSentMessageIds].slice(-MAX_TRACKED_SENT_IDS)));
-    } catch (e) {}
+    } catch (_e) {}
 }
 
 function trackSentMessageId(sent) {
@@ -202,7 +202,7 @@ function trackSentMessageId(sent) {
             botSentMessageIds.delete(botSentMessageIds.values().next().value);
         }
         saveSentMessageIds();
-    } catch (e) {}
+    } catch (_e) {}
 }
 
 async function replyQuoted(sock, msg, groupJid, replyText) {
@@ -219,7 +219,7 @@ async function replyQuoted(sock, msg, groupJid, replyText) {
         if (inner && inner !== m) {
             quoted = { ...msg, message: inner };
         }
-    } catch (e) {}
+    } catch (_e) {}
     try {
         const sent = await sock.sendMessage(groupJid, { text: replyText }, { quoted });
         trackSentMessageId(sent);
@@ -246,7 +246,7 @@ function getContextInfo(msg) {
         const inner = m.ephemeralMessage?.message || m;
         const ext = inner.extendedTextMessage || m.extendedTextMessage;
         return ext?.contextInfo || null;
-    } catch (e) {
+    } catch (_e) {
         return null;
     }
 }
@@ -276,7 +276,7 @@ async function getBotLidFromGroup(sock, groupJid) {
             return ownerNum && phone === ownerNum;
         });
         if (botParticipant) lid = botParticipant.id;
-    } catch (e) {}
+    } catch (_e) {}
     botLidByGroup.set(groupJid, lid);
     return lid;
 }
@@ -292,7 +292,7 @@ async function getBotIds(sock, groupJid) {
     add(user.id);
     add(user.lid);
     const owner = (process.env.OWNER_NUMBER || "").replace(/\D/g, "");
-    if (owner) add(owner + "@s.whatsapp.net");
+    if (owner) add(`${owner}@s.whatsapp.net`);
     if (groupJid) add(await getBotLidFromGroup(sock, groupJid));
     return ids;
 }
@@ -323,7 +323,7 @@ function quotedParticipant(msg) {
         const m = msg.message || {};
         const ext = m.extendedTextMessage || m.ephemeralMessage?.message?.extendedTextMessage;
         return ext?.contextInfo?.participant || null;
-    } catch (e) {
+    } catch (_e) {
         return null;
     }
 }
@@ -351,7 +351,7 @@ async function maybeAutoReply(sock, msg, { sender, messageText, isGroup }) {
         // DEBUG (2026-11-14): log EVERY group message at entry, so a silent
         // bot shows whether messages arrive at all and which gate drops them.
         console.log(`[dbg-in] group=${sender} from=${msg.key?.participant || "?"} text="${String(messageText).slice(0, 60)}"`);
-        try { const { getGroupSettings } = require("./utils/settings"); if (getGroupSettings(sender).autoReplyCmd === false) return false; } catch (e) {}
+        try { const { getGroupSettings } = require("./utils/settings"); if (getGroupSettings(sender).autoReplyCmd === false) return false; } catch (_e) {}
         const cfg = loadAutoReplyConfig();
         if (!isAutoReplyEnabled(cfg)) { console.log("[dbg-in] autoReply DISABLED"); return false; }
 

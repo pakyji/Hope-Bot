@@ -332,7 +332,7 @@ function createRateLimiter(options = {}) {
     }
     let targets;
     if (arg && typeof arg === "object" && scopeArg === undefined) {
-      targets = parseTargets({ ...arg, global: arg.global === true ? true : false });
+      targets = parseTargets({ ...arg, global: arg.global === true });
     } else {
       targets = parseTargets(arg, scopeArg);
     }

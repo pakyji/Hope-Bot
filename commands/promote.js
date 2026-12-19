@@ -3,10 +3,10 @@
 //        | .promote 15550101234
 const B = require("../utils/bigPack");
 
-function tag(j) { return "@" + String(j).split("@")[0].split(":")[0]; }
+function tag(j) { return `@${String(j).split("@")[0].split(":")[0]}`; }
 async function sendMentions(sock, msg, sender, text, mentions) {
     try { return await sock.sendMessage(sender, { text, mentions }, { quoted: msg }); }
-    catch (e) { return B.send(sock, msg, sender, text); }
+    catch (_e) { return B.send(sock, msg, sender, text); }
 }
 function findParticipant(meta, jid) {
     if (!meta) return null;

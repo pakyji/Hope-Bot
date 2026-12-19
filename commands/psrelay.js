@@ -16,10 +16,10 @@ module.exports = B.safe("psrelay", "PS relay toggle (owner only). Usage: .psrela
         const out = await ps.psRelay(action);
         const state = out.relay ? "ON ✅" : "OFF ❌";
         const text = action === "status"
-            ? "🎮 PS relay is " + state + "\nPS group messages " + (out.relay ? "are relayed to the WhatsApp community group." : "are not relayed to WhatsApp.")
-            : "🎮 PS relay turned " + state + (out.relay ? "\nPS group messages will now relay to the WhatsApp community group." : "\nPS group messages will no longer relay to WhatsApp.");
+            ? `🎮 PS relay is ${state}\nPS group messages ${out.relay ? "are relayed to the WhatsApp community group." : "are not relayed to WhatsApp."}`
+            : `🎮 PS relay turned ${state}${out.relay ? "\nPS group messages will now relay to the WhatsApp community group." : "\nPS group messages will no longer relay to WhatsApp."}`;
         await B.send(sock, msg, sender, text);
     } catch (e) {
-        await B.send(sock, msg, sender, "❌ Could not reach the first PS bridge to " + (action === "status" ? "check" : "change") + " the PS relay (" + e.message + "). Try again in a bit.");
+        await B.send(sock, msg, sender, `❌ Could not reach the first PS bridge to ${action === "status" ? "check" : "change"} the PS relay (${e.message}). Try again in a bit.`);
     }
 });

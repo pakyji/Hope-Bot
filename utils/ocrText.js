@@ -7,7 +7,7 @@
 let downloadMediaMessage = null;
 try {
     ({ downloadMediaMessage } = require("@whiskeysockets/baileys"));
-} catch (e) { downloadMediaMessage = null; }
+} catch (_e) { downloadMediaMessage = null; }
 const { getGroupSettings } = require("./settings");
 
 const MIN_TEXT_CHARS = 25;
@@ -44,14 +44,14 @@ async function ocrNvidia(buffer, mimetype) {
     try {
         const res = await fetch(baseUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
             body: JSON.stringify({
                 model,
                 messages: [{
                     role: "user",
                     content: [
                         { type: "text", text: OCR_PROMPT },
-                        { type: "image_url", image_url: { url: `data:${mime};base64,` + buffer.toString("base64") } },
+                        { type: "image_url", image_url: { url: `data:${mime};base64,${buffer.toString("base64")}` } },
                     ],
                 }],
                 temperature: 0.2, max_tokens: 2048,
@@ -90,7 +90,7 @@ async function tryOcrText(sock, msg, sender, isGroup, isAllowedGroup, loadAutoRe
             console.log(`[ocr] no usable text in image in ${sender}`);
             return false;
         }
-        await sock.sendMessage(sender, { text: "🖼️ Image text:\n" + text }, { quoted: msg });
+        await sock.sendMessage(sender, { text: `🖼️ Image text:\n${text}` }, { quoted: msg });
         console.log(`[ocr] sent image text in ${sender} (${text.length} chars)`);
         return true;
     } catch (e) {

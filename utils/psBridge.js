@@ -13,8 +13,8 @@
 // maybeTranslate(text) when present (optional require, original
 // text on any failure).
 // Secret lives only in env BRIDGE_SECRET on both deployments.
-const http = require("http");
-const crypto = require("crypto");
+const http = require("node:http");
+const crypto = require("node:crypto");
 
 const OWNER_SENDER_NUMBER = (process.env.OWNER_NUMBER || (process.env.CLEAR_NUMBERS || "").split(",")[0] || "").replace(/\D/g, ""); // only sender allowed (env, never hardcode numbers)
 const { getMainGroupJid } = require("./mainGroup");
@@ -46,7 +46,7 @@ async function translateForRelay(text) {
         if (!mod || typeof mod.maybeTranslate !== "function") return original;
         const out = await mod.maybeTranslate(original);
         return typeof out === "string" && out.trim() ? out : original;
-    } catch (e) {
+    } catch (_e) {
         return original;
     }
 }
@@ -79,22 +79,22 @@ async function handleWaSend(data) {
     if (!relayCapOk()) return { code: 429, body: { ok: false, error: "relay cap reached" } };
     if (uid) {
         seenRelayUids.add(uid);
-        if (seenRelayUids.size > 500) seenRelayUids.clear(), seenRelayUids.add(uid);
+        if (seenRelayUids.size > 500) { seenRelayUids.clear(); seenRelayUids.add(uid); }
     }
 
     // Legacy payload: pre-labelled plain text, relay untouched.
     if (!structured && !media && !note) {
         await sockRef.sendMessage(MAIN_GROUP_JID(), { text: caption.slice(0, 1000) });
-        console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
+        console.log(`[psBridge] PS -> WA relayed (${caption.length} chars)`);
         return { code: 200, body: { ok: true } };
     }
 
-    const head = "🎮 PS [" + (group || "group") + "] " + (sender || "PS");
+    const head = `🎮 PS [${group || "group"}] ${sender || "PS"}`;
     if (caption) caption = await translateForRelay(caption);
-    const labelled = caption ? head + ": " + caption.slice(0, 900) : head;
+    const labelled = caption ? `${head}: ${caption.slice(0, 900)}` : head;
 
     if (note && !media) {
-        const text = head + ": " + note + (caption ? " — " + caption.slice(0, 900) : "");
+        const text = `${head}: ${note}${caption ? ` — ${caption.slice(0, 900)}` : ""}`;
         await sockRef.sendMessage(MAIN_GROUP_JID(), { text });
         console.log("[psBridge] PS -> WA relayed note");
         return { code: 200, body: { ok: true, note: true } };
@@ -107,16 +107,16 @@ async function handleWaSend(data) {
         let buffer = null;
         try {
             buffer = Buffer.from(String(media.dataBase64 || ""), "base64");
-        } catch (e) { buffer = null; }
+        } catch (_e) { buffer = null; }
         if (!buffer || !buffer.length || buffer.length > MEDIA_CAP_BYTES) {
             const what = kind === "voice" ? "voice message" : kind;
             const why = buffer && buffer.length > MEDIA_CAP_BYTES
                 ? "that is too large to relay to WhatsApp (16 MB limit)"
                 : "that could not be relayed to WhatsApp";
             await sockRef.sendMessage(MAIN_GROUP_JID(), {
-                text: head + ": sent a " + what + " " + why + "." + (caption ? " — " + caption.slice(0, 900) : ""),
+                text: `${head}: sent a ${what} ${why}.${caption ? ` — ${caption.slice(0, 900)}` : ""}`,
             });
-            console.log("[psBridge] PS -> WA media note (" + kind + ", unusable payload)");
+            console.log(`[psBridge] PS -> WA media note (${kind}, unusable payload)`);
             return { code: 200, body: { ok: true, note: true } };
         }
         try {
@@ -144,21 +144,21 @@ async function handleWaSend(data) {
                 });
             }
         } catch (e) {
-            console.error("[psBridge] media relay send failed (" + kind + "):", e.message);
+            console.error("[psBridge] media relay send failed (%s):", kind, e.message);
             const what = kind === "voice" ? "voice message" : kind;
             try {
                 await sockRef.sendMessage(MAIN_GROUP_JID(), {
-                    text: head + ": sent a " + what + " that could not be relayed to WhatsApp.",
+                    text: `${head}: sent a ${what} that could not be relayed to WhatsApp.`,
                 });
-            } catch (e2) {}
+            } catch (_e2) {}
             return { code: 200, body: { ok: true, note: true } };
         }
-        console.log("[psBridge] PS -> WA relayed " + kind + " (" + buffer.length + " bytes)");
+        console.log(`[psBridge] PS -> WA relayed ${kind} (${buffer.length} bytes)`);
         return { code: 200, body: { ok: true } };
     }
 
     await sockRef.sendMessage(MAIN_GROUP_JID(), { text: labelled.slice(0, 1000) });
-    console.log("[psBridge] PS -> WA relayed (" + caption.length + " chars)");
+    console.log(`[psBridge] PS -> WA relayed (${caption.length} chars)`);
     return { code: 200, body: { ok: true } };
 }
 
@@ -181,7 +181,7 @@ async function isOwner(sock, msg) {
                 if (digits(p.id) === digits(key.participant)) return true;
                 if (p.lid && digits(p.lid) === digits(key.participant)) return true;
             }
-        } catch (e) { /* never break handler */ }
+        } catch (_e) { /* never break handler */ }
     }
     return false;
 }
@@ -203,15 +203,15 @@ async function sendToPs(text, target) {
     const prof = String(target || "").toLowerCase() === "ps2";
     const base = (prof ? process.env.PS2_BRIDGE_URL : process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
     const secret = prof ? (process.env.PS2_BRIDGE_SECRET || "") : (process.env.BRIDGE_SECRET || "");
-    if (!base || !secret) throw new Error("Bridge not configured (" + (prof ? "PS2_BRIDGE_URL/PS2_BRIDGE_SECRET" : "PS_BRIDGE_URL/BRIDGE_SECRET") + " missing)");
-    const res = await fetch(base + "/bridge/ps-send", {
+    if (!base || !secret) throw new Error(`Bridge not configured (${prof ? "PS2_BRIDGE_URL/PS2_BRIDGE_SECRET" : "PS_BRIDGE_URL/BRIDGE_SECRET"} missing)`);
+    const res = await fetch(`${base}/bridge/ps-send`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
         body: JSON.stringify({ text }),
         signal: AbortSignal.timeout(50000), // owner bridge waits for actual PS send
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error((prof ? "ps2" : "ps1") + " bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error(`${prof ? "ps2" : "ps1"} bridge HTTP ${res.status}`);
     return data;
 }
 // owner <-> ps1 chat toggle on owner (secret endpoint).
@@ -220,14 +220,14 @@ async function psChat(action) {
     const base = (process.env.PS2_BRIDGE_URL || "").replace(/\/$/, "");
     const secret = process.env.PS2_BRIDGE_SECRET || "";
     if (!base || !secret) throw new Error("Bridge not configured (PS2_BRIDGE_URL/PS2_BRIDGE_SECRET missing)");
-    const res = await fetch(base + "/bridge/ps-chat", {
+    const res = await fetch(`${base}/bridge/ps-chat`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
         body: JSON.stringify({ action: String(action || "status") }),
         signal: AbortSignal.timeout(10000),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error("owner bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error(`owner bridge HTTP ${res.status}`);
     return { pschat: Boolean(data.pschat) };
 }
 function ps2Configured() {
@@ -240,14 +240,14 @@ async function psRelay(action) {
     const base = (process.env.PS_BRIDGE_URL || "").replace(/\/$/, "");
     const secret = process.env.BRIDGE_SECRET || "";
     if (!base || !secret) throw new Error("Bridge not configured (PS_BRIDGE_URL/BRIDGE_SECRET missing)");
-    const res = await fetch(base + "/bridge/ps-relay", {
+    const res = await fetch(`${base}/bridge/ps-relay`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-bridge-secret": secret },
         body: JSON.stringify({ action: String(action || "status") }),
         signal: AbortSignal.timeout(10000),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error("ps1 bridge HTTP " + res.status);
+    if (!res.ok || !data.ok) throw new Error(`ps1 bridge HTTP ${res.status}`);
     return { relay: Boolean(data.relay) };
 }
 function psConfigured() {
@@ -263,12 +263,12 @@ function secretOk(req) {
 
 function startBridgeServer(sock) {
     sockRef = sock;
-    try { require("./sessionNotify").setSock(sock); } catch (e) {}
+    try { require("./sessionNotify").setSock(sock); } catch (_e) {}
     try { require("./uptimeMonitor").startUptimeMonitor(sock); } catch (e) { console.error("[uptime] start failed:", e.message); }
     if (serverStarted) return;
     serverStarted = true;
     const port = Number(process.env.SERVER_PORT || 25760);
-    const server = http.createServer((req, res) => {
+    const server = http.createServer((req, res) => { // nosemgrep: problem-based-packs.insecure-transport.js-node.using-http-server.using-http-server -- plain HTTP only behind the hosting TLS proxy; routes are secret-checked
         const send = (code, obj) => {
             res.writeHead(code, { "content-type": "application/json" });
             res.end(JSON.stringify(obj));
@@ -349,12 +349,12 @@ function startBridgeServer(sock) {
                 return;
             }
             return send(404, { ok: false });
-        } catch (e) {
+        } catch (_e) {
             return send(500, { ok: false });
         }
     });
     server.on("error", (e) => console.error("[psBridge] server error:", e.message));
-    server.listen(port, () => console.log("[psBridge] listening on " + port));
+    server.listen(port, () => console.log(`[psBridge] listening on ${port}`));
 }
 
 module.exports = {

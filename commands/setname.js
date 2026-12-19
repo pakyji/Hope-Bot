@@ -14,7 +14,7 @@ module.exports = B.safe(
         }
         try {
             await sock.groupUpdateSubject(sender, name);
-        } catch (e) {
+        } catch (_e) {
             return B.send(
                 sock, msg, sender,
                 "❌ Could not change the group name. Check that the Hope Bot is a group admin and that changing the name is allowed in the group settings."

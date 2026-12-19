@@ -46,7 +46,7 @@ module.exports = B.safe("trivia", "Trivia question. Usage: .trivia [easy|medium|
             wrong: (r.incorrect_answers || []).map(decode),
             cat: decode(r.category || "General"), diff: r.difficulty || diff || "any",
         };
-    } catch (e) {
+    } catch (_e) {
         const pool = FALLBACK.filter((x) => !["easy", "medium", "hard"].includes(diff) || x.diff === diff);
         item = B.pick(pool.length ? pool : FALLBACK);
     }

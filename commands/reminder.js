@@ -42,10 +42,10 @@ function fmtDur(ms) {
     const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
     const m = Math.floor((s % 3600) / 60), sec = s % 60;
     const parts = [];
-    if (d) parts.push(d + "d");
-    if (h) parts.push(h + "h");
-    if (m) parts.push(m + "m");
-    if (sec && !d && !h) parts.push(sec + "s");
+    if (d) parts.push(`${d}d`);
+    if (h) parts.push(`${h}h`);
+    if (m) parts.push(`${m}m`);
+    if (sec && !d && !h) parts.push(`${sec}s`);
     return parts.join(" ") || "0s";
 }
 
@@ -55,7 +55,7 @@ function fmtWhen(at) {
             timeZone: process.env.TIMEZONE || "UTC", day: "2-digit", month: "short",
             hour: "2-digit", minute: "2-digit", hour12: false,
         });
-    } catch (e) { return new Date(at).toISOString(); }
+    } catch (_e) { return new Date(at).toISOString(); }
 }
 
 function newId(bucket) {
@@ -106,7 +106,7 @@ module.exports = B.safe("reminder", "Set a reminder. Usage: .remind 10m <text> |
     }
 
     const parsed = parseArgs(args);
-    if (!parsed) return B.send(sock, msg, sender, "❌ I did not understand that duration, friend. Example: .reminder 10m Drink water\n" + USAGE);
+    if (!parsed) return B.send(sock, msg, sender, `❌ I did not understand that duration, friend. Example: .reminder 10m Drink water\n${USAGE}`);
     const text = parsed.rest.join(" ").trim();
     if (!text) return B.send(sock, msg, sender, "❌ Write the reminder text too, friend. Example: .reminder 10m Drink water");
     if (text.length > MAX_TEXT) return B.send(sock, msg, sender, `❌ That text is too long (${text.length}/${MAX_TEXT} characters).`);
