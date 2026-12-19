@@ -18,7 +18,7 @@
     "baileys-voip": "^0.1.2",
     "canvaskit-wasm": "0.42.0",
     "dotenv": "^16.4.5",
-    "form-data": "^4.0.0",
+    "form-data": "^4.0.7",
     "franc": "^6.2.0",
     "jszip": "^3.10.1",
     "mammoth": "^1.13.1",
