@@ -140,23 +140,6 @@ sponsors stay anonymous) and Marketplace purchases (install, plan
 change, uninstall) are announced there too. Owner controls:
 `.githubnotify on | off | status | test`.
 
-## Stripe, uptime and session alerts
-
-- **Stripe:** point a Stripe webhook at
-  `https://<your-deployment>/stripe-webhook` and set
-  `STRIPE_WEBHOOK_SECRET` on your deployment to the signing secret
-  Stripe shows you. Payments, payouts, subscriptions, invoices and
-  disputes are announced in the main group — amount and currency only,
-  never card, bank or customer details. Without the secret the
-  endpoint stays disabled.
-- **Uptime:** the session site (and your bot health URL when
-  `UPTIME_BOT_URL` is set) is checked every 5 minutes. One alert on
-  down (after 2 failed checks) and one on recovery — no spam. Set
-  `UPTIME_MONITOR=off` to disable.
-- **New sessions:** when a SESSION_ID is issued, the main group gets a
-  count-only alert (today/total). Numbers and session IDs are never
-  included.
-
 ## API keys: auto-sync and auto fallback (owner only)
 
 Add AI provider keys from WhatsApp itself — no panel edits, no restarts:
