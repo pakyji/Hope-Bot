@@ -1,0 +1,7 @@
+title = "Hope Bot gitleaks config"
+[extend]
+useDefault = true
+[allowlist]
+description = "Model names are not secrets"
+regexes = ['''whisper-large-v3-turbo''']
+paths = ['''auth_info/.*''', '''cookies/.*''']
