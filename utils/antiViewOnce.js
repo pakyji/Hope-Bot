@@ -33,7 +33,11 @@ function extractViewOnce(message) {
     return null;
 }
 
+// HARD OFF (owner order 2026-12-27: "View once bhi off kar do").
+// Group + DM: view-once media is never resent. .vv command separate.
+const ANTI_VIEW_ONCE_HARD_OFF = true;
 async function tryAntiViewOnce(sock, msg, sender, isGroup, isAllowedGroup, loadAutoReplyConfig) {
+    if (ANTI_VIEW_ONCE_HARD_OFF) return false;
     try {
         if (!msg?.message || msg.key?.fromMe) return false; // group + private chat (user order 2026-12-13)
         const found = extractViewOnce(msg.message);
