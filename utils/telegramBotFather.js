@@ -157,9 +157,19 @@ function createTelegramBotFather(defaultOpts) {
             await reply(message, "WhatsApp offline. Try later.");
             return { ok: true, code: "whatsapp_offline" };
         }
-        await reply(message, result.registered
-            ? `✅ +${digits} Registered on WhatsApp`
-            : `❌ +${digits} Not registered on WhatsApp`);
+        if (!result.registered) {
+            await reply(message, `❌ +${digits} Not registered on WhatsApp`);
+            return { ok: true, code: "checked", registered: false };
+        }
+        const p = result.profile || {};
+        const yn = (v) => (v === true ? "Yes" : v === false ? "No" : "not public");
+        const lines = [
+            `✅ +${digits} Registered on WhatsApp`,
+            `Profile photo: ${yn(p.photo)}`,
+            `About: ${p.about ? String(p.about).slice(0, 100) : "not public"}`,
+            `Business account: ${yn(p.business)}${p.business && p.category ? ` (${String(p.category).slice(0, 60)})` : ""}`,
+        ];
+        await reply(message, lines.join("\n"));
         return { ok: true, code: "checked", registered: Boolean(result.registered) };
     }
 
