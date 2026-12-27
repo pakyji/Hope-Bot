@@ -72,8 +72,54 @@ function defaultSockProvider() {
     return sock;
 }
 
+function withTimeout(promise, timeoutMs) {
+    return Promise.race([
+        promise,
+        new Promise((resolve) => { const t = setTimeout(() => resolve("__timeout__"), timeoutMs); if (t.unref) t.unref(); }),
+    ]);
+}
+
+// Public profile signals for a registered number. Each field is
+// true/false/text when WhatsApp answers, null when privacy or an
+// error hides it ("not public" in the reply) — never guessed.
+// Restricted/banned state is NOT exposed by WhatsApp and is never
+// reported here.
+async function fetchProfileInfo(sock, jid, timeoutMs) {
+    const profile = { photo: null, about: null, business: null, category: null };
+    const jobs = [];
+    if (typeof sock.profilePictureUrl === "function") {
+        jobs.push(withTimeout(sock.profilePictureUrl(jid, "preview"), timeoutMs)
+            .then((url) => { profile.photo = url === "__timeout__" ? null : Boolean(url); })
+            .catch(() => { profile.photo = null; }));
+    }
+    if (typeof sock.fetchStatus === "function") {
+        jobs.push(withTimeout(sock.fetchStatus(jid), timeoutMs)
+            .then((list) => {
+                const entry = Array.isArray(list) ? list[0] : null;
+                const text = entry && entry.status ? entry.status.status : null;
+                profile.about = typeof text === "string" && text.trim()
+                    ? text.trim().replace(/\s+/g, " ").slice(0, 100)
+                    : null;
+            })
+            .catch(() => { profile.about = null; }));
+    }
+    if (typeof sock.getBusinessProfile === "function") {
+        jobs.push(withTimeout(sock.getBusinessProfile(jid), timeoutMs)
+            .then((biz) => {
+                if (biz === "__timeout__") { profile.business = null; return; }
+                profile.business = Boolean(biz && (biz.wid || biz.description || biz.category));
+                if (profile.business && biz.category) {
+                    profile.category = String(biz.category).trim().slice(0, 60) || null;
+                }
+            })
+            .catch(() => { profile.business = null; }));
+    }
+    await Promise.allSettled(jobs);
+    return profile;
+}
+
 // Check one normalized number.
-// Returns { ok:true, registered:boolean } or
+// Returns { ok:true, registered:boolean, profile? } or
 // { ok:false, code:"offline"|"error" }.
 async function checkWhatsAppNumber(digits, opts) {
     const o = opts || {};
@@ -91,7 +137,10 @@ async function checkWhatsAppNumber(digits, opts) {
         ]);
         if (!Array.isArray(res)) return { ok: false, code: "offline" };
         const hit = res.find((r) => r && r.exists);
-        return { ok: true, registered: Boolean(hit) };
+        if (!hit) return { ok: true, registered: false };
+        const jid = hit.jid || `${digits}@s.whatsapp.net`;
+        const profile = await fetchProfileInfo(sock, jid, Math.min(timeoutMs, 8000));
+        return { ok: true, registered: true, profile };
     } catch (_e) {
         return { ok: false, code: "offline" };
     }
@@ -103,5 +152,6 @@ module.exports = {
     normalizeNumber,
     createRateLimiter,
     checkWhatsAppNumber,
+    fetchProfileInfo,
     defaultSockProvider,
 };
