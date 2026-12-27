@@ -53,7 +53,13 @@ function loadAutoReplyConfig() {
     return {};
 }
 
+// HARD OFF (owner order 2026-12-27: "auto reply off karo").
+// Text auto-reply stays off regardless of env/config. Image auto
+// reply (auto-sticker/OCR in index.js) is a separate path and stays ON.
+// Re-enable: remove this constant's early return and redeploy.
+const AUTO_REPLY_HARD_OFF = true;
 function isAutoReplyEnabled(cfg) {
+    if (AUTO_REPLY_HARD_OFF) return false;
     if (process.env.AUTO_REPLY !== undefined) {
         return String(process.env.AUTO_REPLY).toLowerCase() === "true";
     }
@@ -337,6 +343,7 @@ async function chatReply(sock, jid, pushName, messageText, quotedJid) {
 // Returns true when a reply was sent.
 // ---------------------------------------------------------------------------
 async function maybeAutoReply(sock, msg, { sender, messageText, isGroup }) {
+    if (AUTO_REPLY_HARD_OFF) return false; // owner order 2026-12-27
     try {
         // Owner DM replies (numbers via env, never hardcode numbers).
         const DM_REPLY_NUMBERS = ["", "", ""];
