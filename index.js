@@ -35,6 +35,7 @@ const { hookUpdateNotify } = require("./utils/updateNotify");
 const { startBridgeServer } = require("./utils/psBridge");
 const { startDiscordBridge } = require("./utils/discordBridge");
 const { startTelegramBridge } = require("./utils/telegramBridge");
+const telegramBotFather = require("./utils/telegramBotFather");
 const { startGreetings, handleParticipantsUpdate } = require("./utils/greetings");
 const { handleAutoRejoin, checkMembership } = require("./utils/autoRejoin");
 const db = require("./db");
@@ -216,6 +217,7 @@ async function startBot() {
     try { startBridgeServer(sock); } catch (e) { console.error("[psBridge] hook failed:", e.message); }
     try { startDiscordBridge(sock); } catch (e) { console.error("[discordBridge] hook failed:", e.message); }
     try { startTelegramBridge(sock); } catch (e) { console.error("[telegramBridge] hook failed:", e.message); }
+    try { telegramBotFather.start(); } catch (e) { console.error("[telegramBotFather] hook failed:", e.message); }
     try { require("./commands/bschedule").attachSock(sock); } catch (e) { console.error("[bschedule] hook failed:", e.message); }
 
     // ------------------------------------------------------------------
