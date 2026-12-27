@@ -65,10 +65,7 @@ async function mp3ToOggOpus(mp3) {
 }
 
 // Returns true when a voice reply was sent.
-// HARD OFF (owner order 2026-12-27: "voice note off karo").
-const VOICE_NOTE_HARD_OFF = true;
 async function tryVoiceReply(sock, msg, sender, transcript) {
-    if (VOICE_NOTE_HARD_OFF) return false;
     try {
         if (!/\b(gay|gaye|gai|gey|gae)\b/i.test(transcript)) {
             console.log("[voice-reply] skipped, no gay in transcript:", String(transcript).slice(0, 80));

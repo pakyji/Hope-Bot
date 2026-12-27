@@ -71,9 +71,6 @@ async function ocrNvidia(buffer, mimetype) {
 }
 
 async function tryOcrText(sock, msg, sender, isGroup, isAllowedGroup, loadAutoReplyConfig) {
-    // View-once image text is never read out (owner order 2026-12-27).
-    const _m = (msg && msg.message) || {};
-    if (_m.viewOnceMessage || _m.viewOnceMessageV2 || _m.viewOnceMessageV2Extension || (_m.imageMessage && _m.imageMessage.viewOnce)) return false;
     try {
         if (!isGroup || !msg.message || (msg.key && msg.key.fromMe)) return false;
         const image = extractImageMessage(msg.message);

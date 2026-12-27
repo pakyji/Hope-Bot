@@ -217,21 +217,8 @@ function markStickerSent(groupJid, now = Date.now()) {
 // message must fall through to the normal handler untouched.
 // isAllowedGroup / loadAutoReplyConfig are passed in from index.js — the
 // exact pattern the auto-reel branch uses.
-function isViewOnceMessage(message) {
-    let content = message;
-    for (let depth = 0; depth < 4 && content && typeof content === "object"; depth++) {
-        if (content.viewOnceMessage || content.viewOnceMessageV2 || content.viewOnceMessageV2Extension) return true;
-        if (content.imageMessage?.viewOnce) return true;
-        content = content.ephemeralMessage?.message || content.documentWithCaptionMessage?.message || null;
-    }
-    return false;
-}
-
 async function tryAutoSticker(sock, msg, sender, isGroup, isAllowedGroup, loadAutoReplyConfig) {
     try {
-        // Image reply stays ON (owner order 2026-12-27), but a
-        // view-once image must never be resent as a sticker.
-        if (isViewOnceMessage(msg?.message)) return false;
         if (!isGroup) return false;
         if (msg.key && msg.key.fromMe) return false; // never sticker own images
         if (!msg.message) return false;

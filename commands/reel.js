@@ -73,12 +73,6 @@ module.exports = {
     name: "reel",
     description: "Send the video of an Instagram/Facebook reel, YouTube video or TikTok video (YouTube also sends the audio). Usage: .reel <video link>",
     async execute(sock, msg, sender, args) {
-        // HARD OFF (owner order 2026-12-27: reels off, command too).
-        const REELS_HARD_OFF = true;
-        if (REELS_HARD_OFF) {
-            if ((args || []).includes("__auto")) return; // auto path: silent
-            return await sock.sendMessage(sender, { text: "🎬 Reels are OFF." }, { quoted: msg });
-        }
         const url = extractReelUrl((args || []).join(" "));
         if (!url) {
             return await sock.sendMessage(sender, {

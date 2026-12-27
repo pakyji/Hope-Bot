@@ -118,11 +118,7 @@ async function toLondonnUrdu(text) {
     } catch (_e) { return text; }
 }
 
-// HARD OFF (owner order 2026-12-27: "voice note off karo").
-// No auto transcript, no spoken reply. .voice/.tts commands unaffected.
-const VOICE_NOTE_HARD_OFF = true;
 async function tryVoiceText(sock, msg, sender, isGroup, isAllowedGroup, loadAutoReplyConfig) {
-    if (VOICE_NOTE_HARD_OFF) return false;
     try {
         if (!isGroup || !msg.message || (msg.key && msg.key.fromMe)) return false;
         const audio = extractAudioMessage(msg.message);
